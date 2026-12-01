@@ -253,7 +253,7 @@ Vertical rhythm is generous and fluid: home sections are separated by 112px (`pt
 - **Game-loop steps:** a two-column grid from 900px (copy 5fr, artefact 7fr, 4rem gap, vertically centred); stacked below with a 1.75rem gap. Copy never exceeds 34rem.
 - **Manual:** a 15rem sticky TOC column plus the article from 1024px (4rem gap, TOC sticky at 6rem from the top). Below 1024px the TOC becomes a collapsible panel that starts closed on small screens.
 - **Manual index (home):** a hairline-ruled list, one column, two from 640px, three from 1024px, 60px rows.
-- **Hero:** height `min(100svh − 4rem, 52rem)`, copy vertically centred and left-aligned. Below 768px the copy drops to the bottom with 14rem of art showing above it.
+- **Hero:** height `min(100svh − 4rem, 52rem)`, copy vertically centred and left-aligned. Below 1024px the copy drops to the bottom with 7rem of art showing above it.
 - **Anchors:** `scroll-padding-top` and section `scroll-margin-top` of 5.5rem clear the 64px sticky header.
 
 ## Elevation & Depth
