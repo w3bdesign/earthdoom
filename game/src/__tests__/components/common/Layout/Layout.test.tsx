@@ -22,6 +22,7 @@ jest.mock("next/head", () => ({
 }));
 
 const mockUnseenMail = jest.fn();
+const mockGetPlayerByNick = jest.fn();
 jest.mock("@/utils/api", () => ({
   api: {
     paMail: {
@@ -29,7 +30,17 @@ jest.mock("@/utils/api", () => ({
         useQuery: (...args: unknown[]) => mockUnseenMail(...args),
       },
     },
+    paUsers: {
+      getPlayerByNick: {
+        useQuery: (...args: unknown[]) => mockGetPlayerByNick(...args),
+      },
+    },
   },
+}));
+
+const mockUseWarmCache = jest.fn();
+jest.mock("@/utils/useWarmCache", () => ({
+  useWarmCache: (nick: string) => mockUseWarmCache(nick),
 }));
 
 jest.mock("../../../../components/common/Header/Information", () => ({
@@ -41,8 +52,36 @@ jest.mock("../../../../components/common/Header/Information", () => ({
 
 describe("Layout", () => {
   beforeEach(() => {
+    jest.clearAllMocks();
     mockUseUser.mockReturnValue({ user: { username: "TestPlayer" } });
     mockUnseenMail.mockReturnValue({ data: { email: [] } });
+    mockGetPlayerByNick.mockReturnValue({ data: undefined });
+  });
+
+  it("falls back to the cached player when no paPlayer prop is given", () => {
+    const cached = createMockPaPlayer({ nick: "TestPlayer", tag: "VOID" });
+    mockGetPlayerByNick.mockReturnValue({ data: cached });
+    render(<Layout>content</Layout>);
+    expect(mockGetPlayerByNick).toHaveBeenCalledWith(
+      { nick: "TestPlayer" },
+      { enabled: true },
+    );
+    expect(screen.getByTestId("information")).toHaveTextContent("TestPlayer");
+    expect(screen.getByText("[VOID] TestPlayer")).toBeInTheDocument();
+  });
+
+  it("does not query the player when a paPlayer prop is given", () => {
+    const player = createMockPaPlayer({ nick: "TestPlayer" });
+    render(<Layout paPlayer={player}>content</Layout>);
+    expect(mockGetPlayerByNick).toHaveBeenCalledWith(
+      { nick: "TestPlayer" },
+      { enabled: false },
+    );
+  });
+
+  it("warms the cache for the signed-in player", () => {
+    render(<Layout>content</Layout>);
+    expect(mockUseWarmCache).toHaveBeenCalledWith("TestPlayer");
   });
 
   it("renders the page content in the main landmark", () => {
