@@ -12,13 +12,8 @@ jest.mock("@clerk/nextjs", () => ({
   ),
 }));
 
-jest.mock("next/router", () => ({
-  useRouter: () => ({ pathname: "/" }),
-}));
-
-jest.mock("next/head", () => ({
-  __esModule: true,
-  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+jest.mock("next/navigation", () => ({
+  usePathname: () => "/",
 }));
 
 const mockUnseenMail = jest.fn();
@@ -30,6 +25,11 @@ jest.mock("@/utils/api", () => ({
       },
     },
   },
+}));
+
+const mockPrefetchForHref = jest.fn();
+jest.mock("@/utils/usePrefetchForHref", () => ({
+  usePrefetchForHref: () => mockPrefetchForHref,
 }));
 
 jest.mock("../../../../components/common/Header/Information", () => ({

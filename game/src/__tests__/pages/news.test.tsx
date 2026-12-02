@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent, act } from "@testing-library/react";
-import News from "../../pages/news";
+import News from "@/app/(game)/news/_components/NewsView";
 import { createMockPaPlayer } from "../../test-utils/players";
 
 const mockUseUser = jest.fn();
@@ -19,7 +19,7 @@ const mockGetPlayerByNick = jest.fn();
 
 jest.mock("../../utils/api", () => ({
   api: {
-    useContext: () => ({
+    useUtils: () => ({
       paNews: {
         getAllNewsByUserId: {
           invalidate: mockInvalidate,

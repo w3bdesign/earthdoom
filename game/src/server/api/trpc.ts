@@ -14,9 +14,8 @@
  *
  * These allow you to access things when processing a request, like the database, the session, etc.
  */
-import { type CreateNextContextOptions } from "@trpc/server/adapters/next";
-
-import { getAuth, clerkClient } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
+import { getUsername } from "@/server/auth/username";
 import { prisma } from "@/server/db";
 
 import { env } from "@/env.mjs";
@@ -38,23 +37,11 @@ import { env } from "@/env.mjs";
  *
  * @see https://trpc.io/docs/context
  */
-export const createTRPCContext = async (opts: CreateNextContextOptions) => {
-  const session = getAuth(opts.req);
+export const createTRPCContext = async (_opts: { headers: Headers }) => {
+  const { userId, sessionClaims } = await auth();
 
-  const { userId } = session;
-
-  // Fetch the username from Clerk if user is authenticated
-  let username: string | undefined;
-  if (userId) {
-    try {
-      const client = await clerkClient();
-      const user = await client.users.getUser(userId);
-      username = user.username ?? undefined;
-    } catch (error) {
-      console.error("[TRPC Context] Failed to fetch user from Clerk:", error);
-      username = undefined;
-    }
-  }
+  // Cached / claim-based: avoids a Clerk API round trip on every request
+  const username = await getUsername(userId, sessionClaims);
 
   return {
     prisma,
@@ -102,6 +89,9 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
  */
 export const createTRPCRouter = t.router;
 
+/** Server-side caller factory (used for RSC prefetching). */
+export const createCallerFactory = t.createCallerFactory;
+
 /**
  * Public (unauthenticated) procedure
  *
@@ -121,10 +111,14 @@ const enforceUserIsAuthed = t.middleware(async ({ ctx, next }) => {
     });
   }
 
+  // In development an anonymous request acts as the seeded "admin" player; a
+  // signed-in developer keeps their own identity so ownership checks still match
+  const useDevAdmin = isDev && !ctx.userId;
+
   return next({
     ctx: {
-      userId: isDev ? "admin" : ctx.userId,
-      username: isDev ? "admin" : ctx.username,
+      userId: useDevAdmin ? "admin" : ctx.userId,
+      username: useDevAdmin ? "admin" : ctx.username,
     },
   });
 });

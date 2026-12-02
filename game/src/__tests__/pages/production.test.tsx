@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
-import ProductionPage from "../../pages/production";
+import ProductionPage from "@/app/(game)/production/page";
 
 const mockUsePlayerData = jest.fn();
 jest.mock("../../utils/usePlayerData", () => ({

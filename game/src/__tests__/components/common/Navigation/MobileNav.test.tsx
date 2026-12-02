@@ -4,8 +4,8 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import MobileNav from "../../../../components/common/Navigation/MobileNav";
 
 const mockPathname = { current: "/" };
-jest.mock("next/router", () => ({
-  useRouter: () => ({ pathname: mockPathname.current }),
+jest.mock("next/navigation", () => ({
+  usePathname: () => mockPathname.current,
 }));
 
 const tabBar = () => screen.getByRole("navigation", { name: "Primary" });

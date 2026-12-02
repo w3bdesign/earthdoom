@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/router";
+import { usePathname } from "next/navigation";
 import { LuEllipsis, LuX } from "react-icons/lu";
 
 import {
@@ -13,8 +13,14 @@ import NavLink from "./NavLink";
 import { isActive } from "./isActive";
 
 /** Phone navigation: a bottom tab bar plus a "More" sheet with every page. */
-const MobileNav = ({ unreadMail = 0 }: { unreadMail?: number }) => {
-  const { pathname } = useRouter();
+interface MobileNavProps {
+  unreadMail?: number;
+  /** Hover/focus/touch on a link: lets the layout prefetch that page's data */
+  onIntent?: (href: string) => void;
+}
+
+const MobileNav = ({ unreadMail = 0, onIntent }: MobileNavProps) => {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
@@ -90,6 +96,7 @@ const MobileNav = ({ unreadMail = 0 }: { unreadMail?: number }) => {
                             active={isActive(link.href, pathname)}
                             count={link.href === "/mail" ? unreadMail : 0}
                             onNavigate={() => setOpen(false)}
+                            onIntent={onIntent}
                           />
                         </li>
                       ),
@@ -115,6 +122,9 @@ const MobileNav = ({ unreadMail = 0 }: { unreadMail?: number }) => {
               href={link.href}
               aria-current={active ? "page" : undefined}
               className={tabClass(active)}
+              onMouseEnter={onIntent ? () => onIntent(link.href) : undefined}
+              onFocus={onIntent ? () => onIntent(link.href) : undefined}
+              onTouchStart={onIntent ? () => onIntent(link.href) : undefined}
             >
               <span className="relative">
                 <Icon aria-hidden className="h-5 w-5" />

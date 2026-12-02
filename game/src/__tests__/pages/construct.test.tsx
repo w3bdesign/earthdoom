@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, act } from "@testing-library/react";
-import Construction from "../../pages/construct";
+import Construction from "@/app/(game)/construct/page";
 
 const mockUsePlayerData = jest.fn();
 jest.mock("../../utils/usePlayerData", () => ({
@@ -15,7 +15,7 @@ const mockRefetch = jest.fn().mockResolvedValue(undefined);
 
 jest.mock("../../utils/api", () => ({
   api: {
-    useContext: () => ({
+    useUtils: () => ({
       paUsers: {
         getPlayerByNick: { invalidate: mockInvalidate, refetch: mockRefetch },
       },
@@ -124,7 +124,7 @@ describe("Construction page", () => {
     expect(screen.getByTestId("data-table")).toHaveTextContent("Construction");
   });
 
-  it("calls invalidate and refetch on mutation success", async () => {
+  it("invalidates on mutation success without a redundant refetch", async () => {
     mockUsePlayerData.mockReturnValue({
       paPlayer: createPlayer(),
       isAuthenticated: true,
@@ -136,7 +136,7 @@ describe("Construction page", () => {
     });
 
     expect(mockInvalidate).toHaveBeenCalled();
-    expect(mockRefetch).toHaveBeenCalled();
+    expect(mockRefetch).not.toHaveBeenCalled();
   });
 
   it("calls ToastComponent with error on mutation error", () => {

@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
-import AddUser from "../../pages/addUser/[[...index]]";
+import AddUser from "@/app/(game)/addUser/[[...index]]/page";
 
 interface UseUserReturn {
   user: { id?: string; username?: string | null } | null;
@@ -16,7 +16,7 @@ interface UseMutationReturn {
 }
 
 const mockPush = jest.fn();
-jest.mock("next/router", () => ({
+jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 

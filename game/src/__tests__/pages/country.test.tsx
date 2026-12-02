@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
-import Country from "../../pages/country";
+import Country from "@/app/(game)/country/_components/CountryView";
 
 const mockGetAll = jest.fn();
 

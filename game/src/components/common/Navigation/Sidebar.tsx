@@ -1,13 +1,19 @@
 import Link from "next/link";
-import { useRouter } from "next/router";
+import { usePathname } from "next/navigation";
 
 import { LINKS, LINK_GROUPS } from "../Header/constants/LINKS";
 import NavLink from "./NavLink";
 import { isActive } from "./isActive";
 
 /** Desktop navigation: a full sidebar from 1024px, an icon rail from 768px. */
-const Sidebar = ({ unreadMail = 0 }: { unreadMail?: number }) => {
-  const { pathname } = useRouter();
+interface SidebarProps {
+  unreadMail?: number;
+  /** Hover/focus/touch on a link: lets the layout prefetch that page's data */
+  onIntent?: (href: string) => void;
+}
+
+const Sidebar = ({ unreadMail = 0, onIntent }: SidebarProps) => {
+  const pathname = usePathname();
   const account = LINKS.filter((link) => link.group === "account");
 
   return (
@@ -46,6 +52,7 @@ const Sidebar = ({ unreadMail = 0 }: { unreadMail?: number }) => {
                     active={isActive(link.href, pathname)}
                     count={link.href === "/mail" ? unreadMail : 0}
                     collapsible
+                    onIntent={onIntent}
                   />
                 </li>
               ))}
@@ -59,6 +66,7 @@ const Sidebar = ({ unreadMail = 0 }: { unreadMail?: number }) => {
                 link={link}
                 active={isActive(link.href, pathname)}
                 collapsible
+                onIntent={onIntent}
               />
             </li>
           ))}
