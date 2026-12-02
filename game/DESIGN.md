@@ -164,7 +164,7 @@ A low-light navy palette with one cool accent and a small, strict set of semanti
 - **Signal Cyan** (`signal-cyan`): primary buttons, the active navigation item's tint and icon, links, the unread-mail badge, focus rings and text selection. It means "this is actionable" or "you are here". Its hover/pressed step is **Signal Cyan Bright** (`signal-cyan-strong`), and text on it is **Deep Signal Ink** (`signal-cyan-ink`).
 
 ### Secondary
-- **Hostile Coral** (`hostile-coral`): incoming attacks, attack actions, danger buttons, delete, affordability shortfalls ("Need 1,200 more credits"). Always tinted (10% fill, 40% border) behind coral text, never as a solid fill.
+- **Hostile Coral** (`hostile-coral`): incoming attacks, attack actions, danger buttons, delete, and cost amounts the player can't afford yet. Always tinted (10% fill, 40% border) behind coral text, never as a solid fill.
 - **Friendly Green** (`friendly-green`): defending fleets, defend actions, "Done" status, protection.
 - **Caution Amber** (`caution-amber`): time in progress ("5 ticks left", "In progress").
 
@@ -248,7 +248,7 @@ Confident and compact; one primary per area.
 - **Secondary:** Raised Navy with a Strong Hairline border and Console White text; hover darkens to Hairline.
 - **Danger:** coral tint (10%) with a coral border (40%) and coral text; hover deepens the tint to 20%. Used for Launch attack, Leave alliance, Delete all.
 - **Ghost:** text only in Slate Mist, Raised Navy on hover.
-- **Disabled:** 50% opacity and a not-allowed cursor; the reason is shown as text, not only a tooltip.
+- **Disabled:** 50% opacity and a not-allowed cursor. The reason must be visible: for a resource shortfall the coral cost already shows it, so the full sentence ("Need 1,200 more credits") is screen-reader text and a hover title only. Every other reason ("No undeveloped land") is shown as muted text under the button.
 - **Focus:** 2px Signal Cyan outline with 2px offset (global).
 
 ### Action Status
@@ -273,6 +273,7 @@ The signature pattern of the build tables: a status shown in place of the action
 - **Header:** Raised Navy row, 40px, 12px medium Slate Mist labels.
 - **Rows:** Hairline dividers, 12px vertical padding; numbers right-aligned; the item name is the semibold primary cell; the current player's row is highlighted with a 10% Signal Cyan tint.
 - **Costs:** a coloured resource dot before each amount; an amount the player can't afford turns coral.
+- **Unaffordable rows:** never hidden, so players can see what to save for. The name, description and ETA drop to 60% opacity; the cost and the action stay at full strength so the coral amount and the disabled button read clearly. Built or in-progress rows are not dimmed.
 
 ### Inputs / Fields
 - **Style:** 40px, Sunken Navy fill, 1px Field Edge border, 6px radius, 12px side padding, Slate Mist placeholder.
@@ -298,7 +299,8 @@ A sticky strip at the top of every signed-in page: Credits, Titanium, Energy, La
 - **Do** start every page with the shared header: title, one-line description, actions on the right.
 - **Do** put state colour on a tint with a full border (10% fill, 35–40% border), and pair it with an icon or text so colour is never the only signal.
 - **Do** keep every action and status in a table's Action column at the shared 128px minimum width.
-- **Do** explain why an action is unavailable in visible text next to the control ("Need 2,500 more credits"), linked with `aria-describedby`.
+- **Do** make clear why an action is unavailable: a coral cost for missing resources, muted text next to the control for anything else. Always link the full reason ("Need 2,500 more credits") to the control with `aria-describedby`.
+- **Don't** hide items the player can't afford yet, or repeat a resource shortfall in red text that the coral cost already shows.
 - **Do** format numbers with `formatNumber` and right-align them in tables.
 - **Do** use Lucide icons (`react-icons/lu`) at 16–18px, one stroke weight.
 - **Do** keep form-control borders on Field Edge so they stay at least 3:1 against panels.

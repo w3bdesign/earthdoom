@@ -251,6 +251,63 @@ describe("AdvancedDataTable - action button integration", () => {
   });
 });
 
+describe("AdvancedDataTable - unaffordable rows", () => {
+  const columns: AdvancedTableColumn[] = [
+    { label: "Name", accessor: "buildingName" },
+    { label: "Description", accessor: "buildingDescription" },
+    { label: "Cost", accessor: "buildingCost" },
+    { label: "Action", accessor: "", type: "button" },
+  ];
+
+  const renderTable = (player = defaultPlayer) =>
+    render(
+      <AdvancedDataTable
+        columns={columns}
+        data={[player]}
+        caption="Buildings"
+        renderData={[createBuildingFixture()]}
+        action={jest.fn()}
+        actionText="Build"
+      />,
+    );
+
+  it("dims the text but keeps the cost and action at full strength", () => {
+    const { container } = renderTable(
+      createMockPaPlayer({ crystal: 0, metal: 0 }),
+    );
+    const [name, description, cost, action] = Array.from(
+      container.querySelectorAll("tbody td"),
+    );
+    // The name cell holds the mobile cost, so only its name text is dimmed
+    expect(name).not.toHaveClass("opacity-60");
+    expect(screen.getByText("Test Building").parentElement).toHaveClass(
+      "opacity-60",
+    );
+    expect(description).toHaveClass("opacity-60");
+    expect(cost).not.toHaveClass("opacity-60");
+    expect(action).not.toHaveClass("opacity-60");
+  });
+
+  it("does not dim rows the player can afford", () => {
+    const { container } = renderTable();
+    expect(container.querySelector(".opacity-60")).not.toBeInTheDocument();
+  });
+
+  it("does not dim rows already built or in progress", () => {
+    const { container } = render(
+      <AdvancedDataTable
+        columns={columns}
+        data={[createMockPaPlayer({ crystal: 0, metal: 0, c_crystal: 1 })]}
+        caption="Buildings"
+        renderData={[createBuildingFixture({ needsFieldName: 1 })]}
+        action={jest.fn()}
+        actionText="Build"
+      />,
+    );
+    expect(container.querySelector(".opacity-60")).not.toBeInTheDocument();
+  });
+});
+
 describe("AdvancedDataTable - responsive build table", () => {
   const buildingColumns: AdvancedTableColumn[] = [
     { label: "Name", accessor: "buildingName" },
