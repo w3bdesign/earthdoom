@@ -1,40 +1,86 @@
 ---
 import Wordmark from "../common/Wordmark.astro";
-import NavLink from "../common/NavLink.astro";
-import { NAV_LINKS, PLAY_URL } from "../../consts";
+import Button from "../common/Button.astro";
+import { SECTIONS } from "../Manual/sections";
+import { NAV_LINKS, PLAY_URL, REGISTER_URL } from "../../consts";
 
 const year = new Date().getFullYear();
+
+const normalise = (path: string) => path.replace(/\/$/, "") || "/";
+const currentPath = normalise(Astro.url.pathname);
+
+/** Manual sections linked from every page. */
+const MANUAL_SHORTCUTS = ["getting-started", "land-development", "science-and-units", "combat-summary"];
+
+const columns = [
+  {
+    id: "footer-explore",
+    title: "Explore",
+    links: NAV_LINKS.map((link) => ({ href: link.href, label: link.label })),
+  },
+  {
+    id: "footer-manual",
+    title: "Manual",
+    links: SECTIONS.filter((section) => MANUAL_SHORTCUTS.includes(section.id)).map((section) => ({
+      href: `/manual/#${section.id}`,
+      label: section.title,
+    })),
+  },
+  {
+    id: "footer-play",
+    title: "Play",
+    links: [
+      { href: PLAY_URL, label: "Log in" },
+      { href: REGISTER_URL, label: "Create an account" },
+    ],
+  },
+];
+
+// Underlined at rest so they read as links without a hover; 44px tall for touch.
+const linkClass =
+  "inline-flex min-h-11 items-center text-base text-soft underline decoration-line-strong underline-offset-4 transition-colors duration-150 ease-out hover:text-ink hover:decoration-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink";
 ---
 
 <footer class="mt-24 border-t border-line bg-rail">
-  <div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-[minmax(0,1fr)_auto] md:gap-16 md:px-8">
-    <div>
+  <div class="mx-auto grid max-w-7xl gap-x-8 gap-y-12 px-4 py-14 md:px-8 md:py-16 lg:grid-cols-12">
+    <div class="lg:col-span-4">
       <Wordmark />
-      <p class="mt-4 max-w-3xl text-sm leading-relaxed text-muted">
-        Earth Doom is an epic war game that plunges you into a relentless fight for survival and dominance. Gain critical resources, research powerful technologies, and conquer enemy lands - all while defending against those who would conquer you.
+      <p class="mt-5 max-w-md text-base leading-relaxed text-soft">
+        A tick-based war game. Gather resources, research technologies and take land from real players, while
+        defending your own.
       </p>
+      <Button href={PLAY_URL} size="lg" class="mt-6">Play now</Button>
     </div>
 
-    <nav aria-labelledby="footer-nav-title" class="w-full md:w-auto">
-      <h2 id="footer-nav-title" class="text-xs font-medium text-muted">Explore</h2>
-      <!-- -ml-3 cancels the links' own padding so the text lines up with the heading. -->
-      <ul class="mt-2 -ml-3 flex flex-col items-start">
-        {
-          NAV_LINKS.map((link) => (
-            <li>
-              <NavLink href={link.href} class="text-soft!">{link.label}</NavLink>
-            </li>
-          ))
-        }
-        <li>
-          <!-- "!" so the accent wins over NavLink's own colour and weight. -->
-          <NavLink href={PLAY_URL} class="font-semibold! text-accent! hover:text-accent-strong!">Play now</NavLink>
-        </li>
-      </ul>
-    </nav>
+    <!-- Two columns on phones, three from sm, filling the rest of the width on desktop. -->
+    <div class="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 lg:col-span-7 lg:col-start-6">
+      {
+        columns.map((column) => (
+          <nav aria-labelledby={column.id}>
+            <h2 id={column.id} class="text-lg font-semibold text-ink [font-stretch:112%]">
+              {column.title}
+            </h2>
+            <ul class="mt-3 flex flex-col gap-1">
+              {column.links.map((link) => (
+                <li>
+                  <a
+                    href={link.href}
+                    class={linkClass}
+                    aria-current={normalise(link.href) === currentPath ? "page" : undefined}
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))
+      }
+    </div>
   </div>
+
   <div class="border-t border-line">
-    <p class="mx-auto max-w-7xl px-4 py-5 text-xs text-muted md:px-8">
+    <p class="mx-auto max-w-7xl px-4 py-5 text-sm text-muted md:px-8">
       © {year} Earth Doom
     </p>
   </div>
