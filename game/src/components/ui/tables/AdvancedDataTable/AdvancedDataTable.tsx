@@ -282,7 +282,7 @@ const PrimaryExtras: FC<{
       )}
       {hasDescription && typeof row.buildingDescription === "string" && (
         <span
-          className={`mt-1 line-clamp-2 text-xs font-normal text-muted lg:hidden ${dim}`}
+          className={`mt-1 block text-xs font-normal text-muted lg:hidden ${dim}`}
         >
           {row.buildingDescription}
         </span>
