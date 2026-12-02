@@ -1,5 +1,3 @@
-import { Toaster } from "react-hot-toast";
-
 import type { FC } from "react";
 import type { PaNews } from "@prisma/client";
 
@@ -44,7 +42,6 @@ const NewsTable: FC<INewsTableProps> = ({ news }) => {
               >
                 Delete
               </Button>
-              <Toaster />
             </td>
           </tr>
         ))}

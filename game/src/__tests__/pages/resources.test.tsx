@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, act } from "@testing-library/react";
-import Resources from "../../pages/resources";
+import Resources from "@/app/(game)/resources/page";
 
 const mockUsePlayerData = jest.fn();
 jest.mock("../../utils/usePlayerData", () => ({
@@ -15,7 +15,7 @@ const mockRefetch = jest.fn().mockResolvedValue(undefined);
 
 jest.mock("../../utils/api", () => ({
   api: {
-    useContext: () => ({
+    useUtils: () => ({
       paUsers: {
         getPlayerByNick: { invalidate: mockInvalidate, refetch: mockRefetch },
       },
@@ -211,7 +211,7 @@ describe("Resources page", () => {
     expect(screen.getByTestId("advanced-data-table")).toBeInTheDocument();
   });
 
-  it("calls invalidate and refetch on mutation success", async () => {
+  it("invalidates on mutation success without a redundant refetch", async () => {
     mockUsePlayerData.mockReturnValue({
       paPlayer: createPlayer(),
       isAuthenticated: true,
@@ -224,7 +224,7 @@ describe("Resources page", () => {
     });
 
     expect(mockInvalidate).toHaveBeenCalled();
-    expect(mockRefetch).toHaveBeenCalled();
+    expect(mockRefetch).not.toHaveBeenCalled();
   });
 
   it("shows success toast on mutation success", async () => {

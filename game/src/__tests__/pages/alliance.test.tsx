@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
-import AlliancePage from "../../pages/alliance";
+import AlliancePage from "@/app/(game)/alliance/_components/AllianceView";
 import { createMockPaPlayer } from "../../test-utils/players";
 
 const mockUseUser = jest.fn();

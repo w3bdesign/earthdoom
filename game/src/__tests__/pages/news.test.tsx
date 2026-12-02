@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent, act } from "@testing-library/react";
-import News from "../../pages/news";
+import News from "@/app/(game)/news/_components/NewsView";
 import { createMockPaPlayer } from "../../test-utils/players";
 
 const mockUseUser = jest.fn();
@@ -10,7 +10,16 @@ jest.mock("@clerk/nextjs", () => ({
 }));
 
 let capturedOnSuccess: (() => Promise<void>) | undefined;
-let capturedOnError: (() => void) | undefined;
+let capturedOnError:
+  | ((error?: unknown, variables?: unknown, context?: { rollback: () => void }) => void)
+  | undefined;
+let capturedOnMutate:
+  | ((variables: { nick: string }) => Promise<{ rollback: () => void }>)
+  | undefined;
+let capturedOnSettled: (() => Promise<void>) | undefined;
+const mockCancel = jest.fn().mockResolvedValue(undefined);
+const mockGetData = jest.fn();
+const mockSetData = jest.fn();
 const mockDeleteAllNews = jest.fn();
 const mockInvalidate = jest.fn().mockResolvedValue(undefined);
 const mockRefetch = jest.fn().mockResolvedValue(undefined);
@@ -19,11 +28,14 @@ const mockGetPlayerByNick = jest.fn();
 
 jest.mock("../../utils/api", () => ({
   api: {
-    useContext: () => ({
+    useUtils: () => ({
       paNews: {
         getAllNewsByUserId: {
           invalidate: mockInvalidate,
           refetch: mockRefetch,
+          cancel: mockCancel,
+          getData: mockGetData,
+          setData: mockSetData,
         },
       },
     }),
@@ -34,10 +46,14 @@ jest.mock("../../utils/api", () => ({
       deleteAllNews: {
         useMutation: (opts: {
           onSuccess?: () => Promise<void>;
-          onError?: () => void;
+          onError?: typeof capturedOnError;
+          onMutate?: typeof capturedOnMutate;
+          onSettled?: typeof capturedOnSettled;
         }) => {
           capturedOnSuccess = opts.onSuccess;
           capturedOnError = opts.onError;
+          capturedOnMutate = opts.onMutate;
+          capturedOnSettled = opts.onSettled;
           return { mutate: mockDeleteAllNews, isLoading: false };
         },
       },
@@ -228,5 +244,56 @@ describe("News page", () => {
     });
     render(<News />);
     expect(screen.getByTestId("combat-report")).toBeInTheDocument();
+  });
+
+  it("empties the list optimistically and restores it when the delete fails", async () => {
+    const previous = {
+      news: [{ id: 1, news: "Test news", time: 1000000, userId: 1, seen: 0 }],
+    };
+    setupWithNews(previous);
+    mockGetData.mockReturnValue(previous);
+    render(<News />);
+
+    let context: { rollback: () => void } | undefined;
+    await act(async () => {
+      context = await capturedOnMutate?.({ nick: "TestUser" });
+    });
+    expect(mockCancel).toHaveBeenCalledWith({ nick: "TestUser" });
+    expect(mockSetData).toHaveBeenLastCalledWith(
+      { nick: "TestUser" },
+      expect.any(Function),
+    );
+    const updater = mockSetData.mock.calls.at(-1)?.[1] as (old: unknown) => unknown;
+    expect(updater(previous)).toEqual({ news: [] });
+
+    act(() => capturedOnError?.(new Error("db"), { nick: "TestUser" }, context));
+    const restore = mockSetData.mock.calls.at(-1)?.[1] as (old: unknown) => unknown;
+    expect(mockSetData).toHaveBeenCalledTimes(2);
+    expect(restore({ news: [] })).toBe(previous);
+  });
+
+  it("refreshes the news list once the delete settles", async () => {
+    setupWithNews({ news: [] });
+    render(<News />);
+    await act(async () => {
+      await capturedOnSettled?.();
+    });
+    expect(mockInvalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips JSON news that is not a combat report", () => {
+    setupWithNews({
+      news: [
+        {
+          id: 1,
+          news: JSON.stringify({ title: "Something else" }),
+          time: 1000000,
+          userId: 1,
+          seen: 0,
+        },
+      ],
+    });
+    render(<News />);
+    expect(screen.queryByText("Combat report")).not.toBeInTheDocument();
   });
 });

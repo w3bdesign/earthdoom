@@ -4,8 +4,8 @@ import { render, screen, within } from "@testing-library/react";
 import Sidebar from "../../../../components/common/Navigation/Sidebar";
 
 const mockPathname = { current: "/construct" };
-jest.mock("next/router", () => ({
-  useRouter: () => ({ pathname: mockPathname.current }),
+jest.mock("next/navigation", () => ({
+  usePathname: () => mockPathname.current,
 }));
 
 describe("Sidebar", () => {

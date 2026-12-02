@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
-import MilitaryPage from "../../pages/military";
+import MilitaryPage from "@/app/(game)/military/_components/MilitaryView";
 
 const mockUsePlayerData = jest.fn();
 jest.mock("../../utils/usePlayerData", () => ({

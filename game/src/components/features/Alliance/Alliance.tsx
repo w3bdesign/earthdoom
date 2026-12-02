@@ -36,7 +36,7 @@ const findLeaderTag = (paTag: PaTag[], nick: string): PaTag | undefined =>
  * @returns {JSX.Element} - The rendered component.
  */
 const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
-  const ctx = api.useContext();
+  const ctx = api.useUtils();
 
   const createAllianceRef = useRef<HTMLInputElement>(null);
   const joinAllianceRef = useRef<HTMLInputElement>(null);
@@ -47,9 +47,7 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
 
   const invalidateAndRefetch = async () => {
     await ctx.paTag.getAll.invalidate();
-    await ctx.paTag.getAll.refetch();
     await ctx.paUsers.getPlayerByNick.invalidate();
-    await ctx.paUsers.getPlayerByNick.refetch();
   };
 
   const { mutate: createAlliance, isPending: isCreateAllianceLoading } =
@@ -87,7 +85,6 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
       onSuccess: async () => {
         showSuccess("Alliance left");
         await ctx.paUsers.getPlayerByNick.invalidate();
-        await ctx.paUsers.getPlayerByNick.refetch();
       },
       onError: () => {
         showError("Database error");

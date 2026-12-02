@@ -5,9 +5,12 @@ import type { FC } from "react";
 import type { PaMail } from "@prisma/client";
 
 import { api } from "@/utils/api";
+import { applyOptimistic } from "@/utils/optimistic";
 
 interface IMailTableProps {
   mail: PaMail[];
+  /** Owner of the inbox: the cache key for the optimistic delete */
+  nick: string;
 }
 
 /**
@@ -16,18 +19,35 @@ interface IMailTableProps {
  * @param {IMailTableProps} mail - the list of emails to display
  * @return {JSX.Element} - the email table component
  */
-const MailTable: FC<IMailTableProps> = ({ mail }) => {
-  const ctx = api.useContext();
+const MailTable: FC<IMailTableProps> = ({ mail, nick }) => {
+  const ctx = api.useUtils();
 
   const { mutate: deleteSingleMail, isPending: isDeletingMail } =
     api.paMail.deleteEmail.useMutation({
-      onSuccess: async () => {
-        ToastComponent({ message: "Mail deleted", type: "success" });
-        await ctx.paMail.getAllMailByNick.invalidate();
-        await ctx.paMail.getAllMailByNick.refetch();
+      // Optimistic: the row (and its unread badge count) disappears immediately
+      onMutate: async ({ id }) => {
+        const rollbacks = await Promise.all([
+          applyOptimistic(ctx.paMail.getAllMailByNick, { nick }, (old) => ({
+            mail: old.mail.filter((item) => item.id !== id),
+          })),
+          applyOptimistic(ctx.paMail.getUnseenMailByUserId, { nick }, (old) => ({
+            email: old.email.filter((item) => item.id !== id),
+          })),
+        ]);
+        return { rollback: () => rollbacks.forEach((undo) => undo()) };
       },
-      onError: () => {
+      onSuccess: () => {
+        ToastComponent({ message: "Mail deleted", type: "success" });
+      },
+      onError: (_error, _variables, context) => {
+        context?.rollback();
         ToastComponent({ message: "Failed to delete", type: "error" });
+      },
+      onSettled: async () => {
+        await Promise.all([
+          ctx.paMail.getAllMailByNick.invalidate(),
+          ctx.paMail.getUnseenMailByUserId.invalidate(),
+        ]);
       },
     });
 

@@ -27,7 +27,7 @@ interface IHandleInputChange {
  * @return {FC} The mail form component.
  */
 const NewMail: FC<INewMailProps> = ({ paPlayer, recipient }) => {
-  const ctx = api.useContext();
+  const ctx = api.useUtils();
   const [mailContent, setMailContent] = useState("");
   const [mailHeader, setMailHeader] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
@@ -37,7 +37,6 @@ const NewMail: FC<INewMailProps> = ({ paPlayer, recipient }) => {
       onSuccess: async () => {
         ToastComponent({ message: "Mail sent!", type: "success" });
         await ctx.paMail.getAllMailByNick.invalidate();
-        await ctx.paMail.getAllMailByNick.refetch();
       },
       onError: () => {
         ToastComponent({ message: "Error ...", type: "error" });

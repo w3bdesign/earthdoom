@@ -1,4 +1,3 @@
-import Head from "next/head";
 import Link from "next/link";
 import { SignedIn, useUser } from "@clerk/nextjs";
 
@@ -6,6 +5,7 @@ import type { ReactNode } from "react";
 import type { PaPlayer } from "@/types/player";
 
 import { api } from "@/utils/api";
+import { usePrefetchForHref } from "@/utils/usePrefetchForHref";
 import Information from "@/components/common/Header/Information";
 import Sidebar from "@/components/common/Navigation/Sidebar";
 import MobileNav from "@/components/common/Navigation/MobileNav";
@@ -39,14 +39,10 @@ const useUnreadMail = () => {
  */
 const Layout = ({ paPlayer, children }: ILayoutProps) => {
   const unreadMail = useUnreadMail();
+  const prefetchForHref = usePrefetchForHref();
 
   return (
     <>
-      <Head>
-        <title>Earth Doom</title>
-        <meta name="description" content="Earth Doom - www.earthdoom.com" />
-        <link rel="icon" href="/favicon.ico" />
-      </Head>
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-accent px-3 py-2 font-semibold text-accent-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -54,7 +50,7 @@ const Layout = ({ paPlayer, children }: ILayoutProps) => {
         Skip to content
       </a>
       <div className="min-h-screen bg-ground text-ink">
-        <Sidebar unreadMail={unreadMail} />
+        <Sidebar unreadMail={unreadMail} onIntent={prefetchForHref} />
         <div className="flex min-h-screen flex-col md:pl-16 lg:pl-60">
           <header className="flex h-12 items-center justify-between border-b border-line bg-rail px-4 md:hidden">
             <Link
@@ -82,7 +78,7 @@ const Layout = ({ paPlayer, children }: ILayoutProps) => {
           </main>
           <Footer />
         </div>
-        <MobileNav unreadMail={unreadMail} />
+        <MobileNav unreadMail={unreadMail} onIntent={prefetchForHref} />
       </div>
     </>
   );

@@ -5,7 +5,7 @@ import { createMockPaPlayer } from "../../test-utils/players";
 
 const mockPush = jest.fn();
 
-jest.mock("next/router", () => ({
+jest.mock("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
   }),
@@ -62,6 +62,25 @@ describe("RankingActions", () => {
     render(<RankingActions {...defaultProps} />);
     fireEvent.click(screen.getByRole("button", { name: "Mail OtherPlayer" }));
     expect(mockPush).toHaveBeenCalledWith("/mail?nick=OtherPlayer");
+  });
+
+  it("URL-encodes nicks with reserved characters in every action", () => {
+    render(<RankingActions {...defaultProps} playerNick="A&B x+y" />);
+    fireEvent.click(screen.getByRole("button", { name: /^Mail/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Attack/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Defend/ }));
+
+    expect(mockPush).toHaveBeenNthCalledWith(1, "/mail?nick=A%26B%20x%2By");
+    expect(mockPush).toHaveBeenNthCalledWith(
+      2,
+      "/military?target=A%26B%20x%2By&action=attack",
+    );
+    expect(mockPush).toHaveBeenNthCalledWith(
+      3,
+      "/military?target=A%26B%20x%2By&action=defend",
+    );
+    // Round-trips through URLSearchParams back to the exact nick
+    expect(new URLSearchParams("nick=A%26B%20x%2By").get("nick")).toBe("A&B x+y");
   });
 
   it("renders attack and defend buttons when player has troops", () => {

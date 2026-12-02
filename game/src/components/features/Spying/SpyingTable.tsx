@@ -95,13 +95,12 @@ const SpyingAmountInput: FC<{
 );
 
 const useSpyingMutation = () => {
-  const ctx = api.useContext();
+  const ctx = api.useUtils();
 
   return api.paSpying.spyingInitiate.useMutation({
     onSuccess: async () => {
       ToastComponent({ message: "Spying complete", type: "success" });
       await ctx.paUsers.getPlayerByNick.invalidate();
-      await ctx.paUsers.getPlayerByNick.refetch();
     },
     onError: () => {
       showError("Database error");

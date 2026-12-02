@@ -8,7 +8,7 @@
  * /api/trpc/* routes and returns HTML redirects, causing:
  * "JSON.parse: unexpected character at line 1 column 1 of the JSON data"
  * 
- * SOLUTION: Mark /api/trpc/* as public routes in middleware.ts, allowing
+ * SOLUTION: Mark /api/trpc/* as public routes in proxy.ts, allowing
  * tRPC to handle its own authentication via privateProcedure.
  */
 
@@ -19,8 +19,8 @@ describe("Middleware Configuration - Validation Tests", () => {
   let middlewareContent: string;
 
   beforeAll(() => {
-    // Read the actual middleware.ts file
-    const middlewarePath = path.join(__dirname, "../../middleware.ts");
+    // Read the actual proxy.ts file (Next 16 name for middleware)
+    const middlewarePath = path.join(__dirname, "../../proxy.ts");
     middlewareContent = fs.readFileSync(middlewarePath, "utf-8");
   });
 
@@ -31,6 +31,12 @@ describe("Middleware Configuration - Validation Tests", () => {
       const hasTrpcPublicRoute = middlewareContent.includes('"/api/trpc/(.*)"');
       
       expect(hasTrpcPublicRoute).toBe(true);
+    });
+
+    it("keeps the embedded sign-in and sign-up pages public", () => {
+      // Otherwise signed-out visitors are bounced away and never see <SignIn>/<SignUp>
+      expect(middlewareContent).toContain('"/login(.*)"');
+      expect(middlewareContent).toContain('"/register(.*)"');
     });
 
     it("should NOT use only placeholder routes", () => {

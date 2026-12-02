@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
-import RankingPage from "../../pages/ranking";
+import RankingPage from "@/app/(game)/ranking/_components/RankingView";
 import { createMockPaPlayer } from "../../test-utils/players";
 
 const mockUsePlayerData = jest.fn();
