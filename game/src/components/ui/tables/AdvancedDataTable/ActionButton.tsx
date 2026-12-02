@@ -10,7 +10,13 @@ import Button from "../../../common/Button";
 import ActionStatus, { ACTION_WIDTH } from "../../ActionStatus";
 import ToastComponent from "../../notifications/ToastComponent";
 
-import { canAffordToTrain, formatNumber } from "@/utils/functions";
+import { canAffordToTrain } from "@/utils/functions";
+import {
+  buildShortfall,
+  canAffordOne,
+  canBeOrdered,
+  isShortOfResources,
+} from "@/utils/affordability";
 
 interface IActionButtonProps {
   isLoading: boolean;
@@ -22,44 +28,6 @@ interface IActionButtonProps {
   inputAmountRef?: RefObject<HTMLInputElement | null>;
   disabled?: boolean;
   considerLand?: boolean;
-}
-
-/** Explain why the action can't be taken, e.g. "Need 1,200 more credits" */
-export function buildShortfall(
-  canAffordOne: boolean,
-  player: PaPlayerBase,
-  building: Building,
-  considerLand = false,
-): string | undefined {
-  if (canAffordOne) return undefined;
-
-  const parts: string[] = [];
-  if (
-    building.buildingCostCrystal > 0 &&
-    player.crystal < building.buildingCostCrystal
-  ) {
-    parts.push(
-      `${formatNumber(building.buildingCostCrystal - player.crystal)} more credits`,
-    );
-  }
-  if (
-    building.buildingCostTitanium > 0 &&
-    player.metal < building.buildingCostTitanium
-  ) {
-    parts.push(
-      `${formatNumber(building.buildingCostTitanium - player.metal)} more titanium`,
-    );
-  }
-  if (parts.length > 0) return `Need ${parts.join(" and ")}`;
-  if (considerLand && player.ui_roids < 1) return "No undeveloped land";
-  return "You cannot afford this";
-}
-
-/** Determine if the building's field name check should be skipped */
-function shouldSkipFieldNameCheck(building: Building): boolean {
-  return (
-    building.needsFieldName === 0 || building.needsFieldName === "undefined"
-  );
 }
 
 /** Get the numeric value from the input ref, defaulting to 0 */
@@ -150,37 +118,26 @@ const ActionButton: FC<IActionButtonProps> = ({
     return null;
   }
 
-  const skipFieldNameCheck = shouldSkipFieldNameCheck(building);
-  const showButton =
-    skipFieldNameCheck || player[building.buildingFieldName] === 0;
-
-  if (!showButton) {
+  if (!canBeOrdered(player, building)) {
     return (
       <BuildStatus fieldValue={Number(player[building.buildingFieldName])} />
     );
   }
 
-  const canAffordOne = canAffordToTrain(
-    paPlayer,
-    building.buildingCostCrystal,
-    building.buildingCostTitanium,
-    1,
-    considerLand,
-  );
-  const isDisabled = isLoading || disabled || !canAffordOne;
-  const shortfall = buildShortfall(
-    canAffordOne,
-    player,
-    building,
-    considerLand,
-  );
+  const canAfford = canAffordOne(player, building, considerLand);
+  const isDisabled = isLoading || disabled || !canAfford;
+  const shortfall = buildShortfall(canAfford, player, building, considerLand);
   const hintId = `shortfall-${building.buildingFieldName}`;
+  // A resource shortfall is already shown by the coral cost, so the sentence is
+  // only for screen readers and hover. Other reasons (such as land) stay visible.
+  const hintIsVisual = shortfall && !isShortOfResources(player, building);
 
   return (
     <div className="flex flex-col items-start gap-1">
       <Button
         disabled={isDisabled}
         aria-describedby={shortfall ? hintId : undefined}
+        title={shortfall}
         extraClasses={ACTION_WIDTH}
         onClick={() =>
           handleActionClick(
@@ -195,7 +152,10 @@ const ActionButton: FC<IActionButtonProps> = ({
         {isLoading && actionInProgress ? actionInProgress : actionText}
       </Button>
       {shortfall && (
-        <p id={hintId} className="text-xs text-hostile">
+        <p
+          id={hintId}
+          className={hintIsVisual ? "text-xs text-muted" : "sr-only"}
+        >
           {shortfall}
         </p>
       )}
