@@ -7,6 +7,14 @@ import { z } from "zod";
 const server = z.object({
   DATABASE_URL: z.url(),
   NODE_ENV: z.enum(["development", "test", "production"]),
+  /**
+   * Opt-in only: lets unauthenticated tRPC requests act as "admin" when NODE_ENV is "development".
+   * Treated as false unless set to exactly "true". Ignored outside development.
+   */
+  DEV_AUTH_BYPASS: z
+    .string()
+    .optional()
+    .transform((value) => value === "true"),
 });
 
 /**
@@ -26,6 +34,7 @@ const client = z.object({
 const processEnv = {
   DATABASE_URL: process.env.DATABASE_URL,
   NODE_ENV: process.env.NODE_ENV,
+  DEV_AUTH_BYPASS: process.env.DEV_AUTH_BYPASS,
   // NEXT_PUBLIC_CLIENTVAR: process.env.NEXT_PUBLIC_CLIENTVAR,
 };
 
