@@ -7,9 +7,6 @@ export const SITE_DESCRIPTION =
 /** Where "Play now" goes. */
 export const PLAY_URL = "https://game.earthdoom.com/login";
 
-/** The game's sign-up page. */
-export const REGISTER_URL = "https://game.earthdoom.com/register";
-
 /** Seconds between game ticks (the manual says "every sixty seconds or so"). */
 export const TICK_SECONDS = 60;
 
