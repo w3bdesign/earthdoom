@@ -128,8 +128,6 @@ const ActionButton: FC<IActionButtonProps> = ({
   const isDisabled = isLoading || disabled || !canAfford;
   const shortfall = buildShortfall(canAfford, player, building, considerLand);
   const hintId = `shortfall-${building.buildingFieldName}`;
-  // A resource shortfall is already shown by the coral cost, so the sentence is
-  // only for screen readers and hover. Other reasons (such as land) stay visible.
   const hintIsVisual = shortfall && !isShortOfResources(player, building);
 
   return (

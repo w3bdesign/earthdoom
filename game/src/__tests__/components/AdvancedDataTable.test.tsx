@@ -354,6 +354,70 @@ describe("AdvancedDataTable - responsive build table", () => {
     expect(header("Name")).not.toContain("hidden");
   });
 
+  it("uses a fixed layout from lg so columns don't shift between build pages", () => {
+    const { container } = render(
+      <AdvancedDataTable
+        columns={[
+          { label: "Name", accessor: "buildingName" },
+          { label: "Description", accessor: "buildingDescription" },
+          { label: "ETA", accessor: "buildingETA" },
+          { label: "Cost", accessor: "buildingCost" },
+          { label: "Action", accessor: "", type: "button" },
+        ]}
+        data={[defaultPlayer]}
+        caption="Construction"
+        renderData={[createBuildingFixture()]}
+      />,
+    );
+    expect(container.querySelector("table")).toHaveClass("lg:table-fixed");
+    const header = (name: string) =>
+      screen.getByRole("columnheader", { name }).className;
+    expect(header("Name")).toContain("lg:w-48");
+    expect(header("ETA")).toContain("lg:w-24");
+    expect(header("Cost")).toContain("lg:w-40");
+    expect(header("Action")).toContain("lg:w-40");
+    // The description takes the remaining space
+    expect(header("Description")).not.toMatch(/\bw-/);
+  });
+
+  it("waits until xl for a fixed layout when the table has an amount input", () => {
+    const { container } = render(
+      <AdvancedDataTable
+        columns={buildingColumns}
+        data={[defaultPlayer]}
+        caption="Houses"
+        renderData={[createBuildingFixture()]}
+      />,
+    );
+    expect(container.querySelector("table")).toHaveClass("xl:table-fixed");
+    expect(container.querySelector("table")).not.toHaveClass("lg:table-fixed");
+    expect(
+      screen.getByRole("columnheader", { name: "Amount" }).className,
+    ).toContain("xl:w-48");
+  });
+
+  it("keeps the auto layout for tables without a description", () => {
+    const { container } = render(
+      <AdvancedDataTable
+        columns={[
+          { label: "Name", accessor: "nick" },
+          { label: "Actions", accessor: "", type: "button" },
+        ]}
+        data={[defaultPlayer]}
+        caption="Ranking"
+      />,
+    );
+    expect(container.querySelector("table")?.className).not.toContain(
+      "table-fixed",
+    );
+    expect(
+      screen.getByRole("columnheader", { name: "Name" }).className,
+    ).not.toMatch(/\bw-/);
+    expect(
+      screen.getByRole("columnheader", { name: "Actions" }).className,
+    ).toContain("lg:w-40");
+  });
+
   it("hides columns marked hideOnMobile below 768px", () => {
     render(
       <AdvancedDataTable
