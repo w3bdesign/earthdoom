@@ -4,8 +4,7 @@ export const BUILDINGS: Building[] = [
   {
     buildingId: 1,
     buildingName: "Tax collectors",
-    buildingDescription:
-      "Automatically collects tax from civilians. Taxes generate credits which you need to produce units, do research and more.",
+    buildingDescription: "Collects tax from civilians, giving you credits each tick.",
     buildingFieldName: "c_crystal",
     buildingETA: 10,
     buildingCost: "Free",
@@ -16,7 +15,7 @@ export const BUILDINGS: Building[] = [
     buildingId: 2,
     buildingName: "Titanium extractor",
     buildingDescription:
-      "Enables titanium extractor, which gives you titanium each tick. ",
+      "Enables titanium extractor, which gives you titanium each tick.",
     buildingFieldName: "c_metal",
     buildingETA: 20,
     buildingCost: "500c",
