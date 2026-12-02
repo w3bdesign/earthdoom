@@ -190,7 +190,7 @@ const ProductionRow: FC<BuildingRowProps> = ({ paPlayer, production }) => {
             player={paPlayer}
           />
         </span>
-        <span className="mt-1 line-clamp-2 text-xs font-normal text-muted lg:hidden">
+        <span className="mt-1 block text-xs font-normal text-muted lg:hidden">
           {production.buildingDescription}
         </span>
       </td>
