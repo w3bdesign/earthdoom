@@ -181,6 +181,67 @@ const visibility = (col: AdvancedTableColumn): string => {
   return "";
 };
 
+/** The breakpoint from which a build table uses a fixed column layout */
+type FixedAt = "lg" | "xl";
+
+/**
+ * Fixed widths per column, so the columns sit in the same place on every page
+ * (Construct, Research, ...) instead of following the length of the text.
+ * The description takes whatever is left. Class names are written out in full
+ * so Tailwind can find them.
+ */
+const FIXED_WIDTHS: Record<FixedAt, Record<string, string>> = {
+  lg: {
+    buildingName: "lg:w-48",
+    buildingETA: "lg:w-24",
+    buildingCost: "lg:w-40",
+    inputNumber: "lg:w-48",
+    button: "lg:w-40",
+  },
+  xl: {
+    buildingName: "xl:w-48",
+    buildingETA: "xl:w-24",
+    buildingCost: "xl:w-40",
+    inputNumber: "xl:w-48",
+    button: "xl:w-40",
+  },
+};
+
+const TABLE_FIXED: Record<FixedAt, string> = {
+  lg: "lg:table-fixed",
+  xl: "xl:table-fixed",
+};
+
+/**
+ * Build tables (those with a description) get a fixed layout once the description
+ * is shown. Tables with an amount input need more room, so they wait until xl.
+ */
+const fixedLayoutFrom = (columns: AdvancedTableColumn[]): FixedAt | null => {
+  if (!columns.some((col) => col.accessor === "buildingDescription")) {
+    return null;
+  }
+  return columns.some((col) => col.type === "inputNumber") ? "xl" : "lg";
+};
+
+/** The width class of a column header, if the table uses a fixed layout */
+const columnWidth = (
+  col: AdvancedTableColumn,
+  fixedAt: FixedAt | null,
+): string => {
+  if (col.type === "button") {
+    // The action column keeps its width on all tables, such as the ranking
+    return fixedAt ? `lg:w-40 ${FIXED_WIDTHS[fixedAt].button}` : "lg:w-40";
+  }
+  if (!fixedAt) return "";
+  const key =
+    col.type === "inputNumber"
+      ? "inputNumber"
+      : typeof col.accessor === "string"
+        ? col.accessor
+        : "";
+  return FIXED_WIDTHS[fixedAt][key] ?? "";
+};
+
 /** Quietens the text of rows the player can't afford yet */
 const DIMMED = "opacity-60";
 
@@ -266,10 +327,13 @@ const AdvancedDataTable: FC<AdvancedDataTableProps> = ({
 
   const markedPrimary = columns.findIndex((col) => col.primary);
   const primaryIndex = markedPrimary === -1 ? 0 : markedPrimary;
+  const fixedAt = fixedLayoutFrom(columns);
 
   return (
     <div className="overflow-hidden rounded-lg border border-line bg-panel shadow-panel">
-      <table className="w-full text-left text-sm">
+      <table
+        className={`w-full text-left text-sm ${fixedAt ? TABLE_FIXED[fixedAt] : ""}`}
+      >
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="border-b border-line bg-raised">
@@ -279,7 +343,7 @@ const AdvancedDataTable: FC<AdvancedDataTableProps> = ({
                 scope="col"
                 className={`h-10 px-3 text-xs font-medium text-muted lg:px-4 ${visibility(col)} ${
                   col.align === "right" ? "text-right" : ""
-                } ${col.type === "button" ? "lg:w-40" : ""}`}
+                } ${columnWidth(col, fixedAt)}`}
               >
                 {col.label}
               </th>
@@ -314,7 +378,7 @@ const AdvancedDataTable: FC<AdvancedDataTableProps> = ({
                           col.align === "right" ? "text-right" : ""
                         } ${
                           isPrimary
-                            ? "font-semibold text-ink"
+                            ? "font-semibold break-words text-ink"
                             : col.accessor === "buildingDescription"
                               ? "max-w-sm text-muted"
                               : "text-ink"
