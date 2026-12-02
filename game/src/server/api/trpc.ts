@@ -103,6 +103,14 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
 export const createTRPCRouter = t.router;
 
 /**
+ * Creates a server-side caller for a router. Used in tests to exercise real procedures and
+ * middleware without going through HTTP.
+ *
+ * @see https://trpc.io/docs/server/server-side-calls
+ */
+export const createCallerFactory = t.createCallerFactory;
+
+/**
  * Public (unauthenticated) procedure
  *
  * This is the base piece you use to build new queries and mutations on your tRPC API. It does not
@@ -111,20 +119,39 @@ export const createTRPCRouter = t.router;
  */
 const publicProcedure = t.procedure;
 
-/** Reusable middleware that enforces users are logged in before running the procedure. */
+/**
+ * Reusable middleware that enforces users are logged in before running the procedure.
+ *
+ * A real Clerk session always wins. Only when there is no session, NODE_ENV is "development"
+ * and DEV_AUTH_BYPASS=true is explicitly set, the request falls back to a local "admin" identity.
+ */
 const enforceUserIsAuthed = t.middleware(async ({ ctx, next }) => {
-  const isDev = env.NODE_ENV === "development";
+  if (ctx.userId) {
+    return next({
+      ctx: {
+        userId: ctx.userId,
+        username: ctx.username,
+      },
+    });
+  }
 
-  if (!ctx.userId && !isDev) {
+  const devBypassEnabled =
+    env.NODE_ENV === "development" && env.DEV_AUTH_BYPASS === true;
+
+  if (!devBypassEnabled) {
     throw new TRPCError({
       code: "UNAUTHORIZED",
     });
   }
 
+  console.warn(
+    '[TRPC Auth] DEV_AUTH_BYPASS is enabled: unauthenticated request is acting as "admin". Never enable this outside local development.',
+  );
+
   return next({
     ctx: {
-      userId: isDev ? "admin" : ctx.userId,
-      username: isDev ? "admin" : ctx.username,
+      userId: "admin",
+      username: "admin",
     },
   });
 });
