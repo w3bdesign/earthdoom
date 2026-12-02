@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { PaPlayer } from "@/types/player";
 
 import { api } from "@/utils/api";
+import { useWarmCache } from "@/utils/useWarmCache";
 import Information from "@/components/common/Header/Information";
 import Sidebar from "@/components/common/Navigation/Sidebar";
 import MobileNav from "@/components/common/Navigation/MobileNav";
@@ -37,8 +38,20 @@ const useUnreadMail = () => {
  *
  * @return {JSX.Element} The JSX element containing the entire layout.
  */
-const Layout = ({ paPlayer, children }: ILayoutProps) => {
+const Layout = ({ paPlayer: paPlayerProp, children }: ILayoutProps) => {
   const unreadMail = useUnreadMail();
+  const { user } = useUser();
+  const nick = user?.username ?? "";
+
+  // While a page is still loading its own data it renders <Layout> without a player.
+  // Fall back to the cached player so the resource bar and alerts don't disappear.
+  const { data: cachedPlayer } = api.paUsers.getPlayerByNick.useQuery(
+    { nick },
+    { enabled: !!nick && !paPlayerProp },
+  );
+  const paPlayer = paPlayerProp ?? cachedPlayer ?? undefined;
+
+  useWarmCache(nick);
 
   return (
     <>

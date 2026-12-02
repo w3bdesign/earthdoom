@@ -49,12 +49,15 @@ export const api = createTRPCNext<AppRouter>({
       queryClientConfig: {
         defaultOptions: {
           queries: {
-            refetchOnMount: false, // Don't refetch on mount to avoid loading spinners
+            // Cached data is shown instantly; stale data is refreshed silently in the
+            // background (skeletons only appear when there is no cached data at all).
+            refetchOnMount: true,
             refetchOnWindowFocus: false,
             refetchInterval: 1000 * 60, // Refetch every 60 seconds
             refetchIntervalInBackground: true, // Keep fetching even when tab is in background
             staleTime: 1000 * 30, // Consider data fresh for 30 seconds
-            gcTime: 1000 * 60 * 2, // Keep cached data for 2 minutes (formerly cacheTime)
+            // Keep unused data for 10 minutes so returning to a page doesn't show a skeleton
+            gcTime: 1000 * 60 * 10,
           },
         },
       },
