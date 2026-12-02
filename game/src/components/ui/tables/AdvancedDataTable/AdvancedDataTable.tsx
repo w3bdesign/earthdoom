@@ -12,6 +12,7 @@ import Cost from "../../Cost";
 import ActionButton from "./ActionButton";
 import InputNumber from "./InputNumber";
 import { useMultipleRefs } from "@/utils/hooks";
+import { isUnavailable } from "@/utils/affordability";
 
 /** Base shape shared by all mutations that AdvancedDataTable can trigger */
 export interface BaseMutationVariables {
@@ -180,12 +181,21 @@ const visibility = (col: AdvancedTableColumn): string => {
   return "";
 };
 
+/** Quietens the text of rows the player can't afford yet */
+const DIMMED = "opacity-60";
+
+/** Cells that stay at full strength on unaffordable rows: the coral cost and the disabled button */
+const keepsFullOpacity = (col: AdvancedTableColumn): boolean =>
+  col.accessor === "buildingCost" || col.type === "button";
+
 /** The ETA and description shown under the name where their own columns are hidden */
 const PrimaryExtras: FC<{
   row: PaPlayerBase | Building;
   columns: AdvancedTableColumn[];
   player?: PaPlayerBase;
-}> = ({ row, columns, player }) => {
+  dimmed?: boolean;
+}> = ({ row, columns, player, dimmed = false }) => {
+  const dim = dimmed ? DIMMED : "";
   const hasCost = columns.some((col) => col.accessor === "buildingCost");
   const hasEta = columns.some((col) => col.accessor === "buildingETA");
   const hasDescription = columns.some(
@@ -194,7 +204,9 @@ const PrimaryExtras: FC<{
   return (
     <>
       {hasEta && typeof row.buildingETA === "number" && (
-        <span className="block text-xs font-normal text-muted md:hidden">
+        <span
+          className={`block text-xs font-normal text-muted md:hidden ${dim}`}
+        >
           {formatNumber(row.buildingETA)} ticks
         </span>
       )}
@@ -208,7 +220,9 @@ const PrimaryExtras: FC<{
         </span>
       )}
       {hasDescription && typeof row.buildingDescription === "string" && (
-        <span className="mt-1 line-clamp-2 text-xs font-normal text-muted lg:hidden">
+        <span
+          className={`mt-1 line-clamp-2 text-xs font-normal text-muted lg:hidden ${dim}`}
+        >
           {row.buildingDescription}
         </span>
       )}
@@ -277,6 +291,11 @@ const AdvancedDataTable: FC<AdvancedDataTableProps> = ({
             dataToMap.map((row, rowIndex) => {
               const highlighted = highlightRow?.(row) ?? false;
               const rowKey = String(row.buildingId ?? row.id ?? rowIndex);
+              // Unaffordable rows stay visible but quieter; the coral cost shows what is missing
+              const unavailable =
+                !!action &&
+                isBuilding(row) &&
+                isUnavailable(player, row, considerLand);
               return (
                 <tr
                   key={rowKey}
@@ -285,6 +304,9 @@ const AdvancedDataTable: FC<AdvancedDataTableProps> = ({
                 >
                   {columns.map((col, colIndex) => {
                     const isPrimary = colIndex === primaryIndex;
+                    // The primary cell also holds the mobile cost, so it dims its parts instead
+                    const dimCell =
+                      unavailable && !isPrimary && !keepsFullOpacity(col);
                     return (
                       <td
                         key={colIndex}
@@ -296,15 +318,30 @@ const AdvancedDataTable: FC<AdvancedDataTableProps> = ({
                             : col.accessor === "buildingDescription"
                               ? "max-w-sm text-muted"
                               : "text-ink"
-                        }`}
+                        } ${dimCell ? DIMMED : ""}`}
                       >
-                        <CellAccessorContent
-                          col={col}
-                          row={row}
-                          player={player}
-                        />
+                        {isPrimary && unavailable ? (
+                          <span className={DIMMED}>
+                            <CellAccessorContent
+                              col={col}
+                              row={row}
+                              player={player}
+                            />
+                          </span>
+                        ) : (
+                          <CellAccessorContent
+                            col={col}
+                            row={row}
+                            player={player}
+                          />
+                        )}
                         {isPrimary && (
-                          <PrimaryExtras row={row} columns={columns} />
+                          <PrimaryExtras
+                            row={row}
+                            columns={columns}
+                            player={player}
+                            dimmed={unavailable}
+                          />
                         )}
                         <CellInputNumber
                           col={col}
