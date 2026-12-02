@@ -1,5 +1,6 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { ToastComponent } from "@/components/ui";
 import AddUser from "@/app/(game)/addUser/[[...index]]/page";
 
 interface UseUserReturn {
@@ -149,5 +150,52 @@ describe("AddUser page", () => {
     render(<AddUser />);
 
     expect(mockMutate).not.toHaveBeenCalled();
+  });
+
+  describe("createPlayer mutation callbacks", () => {
+    type Callbacks = { onSuccess: () => Promise<void>; onError: (e: unknown) => void };
+    const callbacks = () => mockUseMutation.mock.calls[0]![0] as Callbacks;
+
+    it("toasts and redirects home after the player is created", async () => {
+      jest.useFakeTimers();
+      mockUseUser.mockReturnValue({ user: null });
+      render(<AddUser />);
+
+      const done = callbacks().onSuccess();
+      expect(ToastComponent).toHaveBeenCalledWith({ message: "Player created", type: "success" });
+      expect(mockPush).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(2000);
+        await done;
+      });
+      expect(mockPush).toHaveBeenCalledWith("/");
+      jest.useRealTimers();
+    });
+
+    it("shows an error toast when creating the player fails", () => {
+      jest.spyOn(console, "error").mockImplementation(() => undefined);
+      mockUseUser.mockReturnValue({ user: null });
+      render(<AddUser />);
+      callbacks().onError(new Error("boom"));
+      expect(ToastComponent).toHaveBeenCalledWith({
+        message: "Error creating player",
+        type: "error",
+      });
+    });
+  });
+
+  it("shows an error toast if starting the mutation throws", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    mockUseUser.mockReturnValue({ user: { id: "u1", username: "newbie" } });
+    mockMutate.mockImplementationOnce(() => {
+      throw new Error("sync failure");
+    });
+    render(<AddUser />);
+    await waitFor(() =>
+      expect(ToastComponent).toHaveBeenCalledWith({
+        message: "Error creating player",
+        type: "error",
+      }),
+    );
   });
 });

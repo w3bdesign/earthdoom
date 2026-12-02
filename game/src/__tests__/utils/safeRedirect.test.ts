@@ -20,4 +20,8 @@ describe("getSafeRedirect", () => {
   ])("rejects %s", (_name, search) => {
     expect(getSafeRedirect(search, origin)).toBeNull();
   });
+
+  it("returns null for a URL that cannot be parsed", () => {
+    expect(getSafeRedirect(`?redirect_url=${encodeURIComponent("http://[::1")}`, origin)).toBeNull();
+  });
 });

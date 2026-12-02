@@ -2,6 +2,9 @@ import { renderHook } from "@testing-library/react";
 
 const mockPrefetchMail = jest.fn();
 const mockPrefetchAll = jest.fn();
+const mockPrefetchNews = jest.fn();
+const mockPrefetchIncoming = jest.fn();
+const mockPrefetchTags = jest.fn();
 const mockUser = { current: { username: "admin" } as { username: string } | null };
 
 jest.mock("@clerk/nextjs", () => ({
@@ -11,7 +14,12 @@ jest.mock("@/utils/api", () => ({
   api: {
     useUtils: () => ({
       paMail: { getAllMailByNick: { prefetch: mockPrefetchMail } },
-      paUsers: { getAll: { prefetch: mockPrefetchAll } },
+      paNews: { getAllNewsByUserId: { prefetch: mockPrefetchNews } },
+      paUsers: {
+        getAll: { prefetch: mockPrefetchAll },
+        getContinentIncoming: { prefetch: mockPrefetchIncoming },
+      },
+      paTag: { getAll: { prefetch: mockPrefetchTags } },
     }),
   },
 }));
@@ -44,5 +52,16 @@ describe("usePrefetchForHref", () => {
     const { result } = renderHook(() => usePrefetchForHref());
     result.current("/mail");
     expect(mockPrefetchMail).not.toHaveBeenCalled();
+  });
+
+  it("maps every data page to its query", () => {
+    const { result } = renderHook(() => usePrefetchForHref());
+    ["/news", "/contnews", "/country", "/alliance"].forEach((href) =>
+      result.current(href),
+    );
+    expect(mockPrefetchNews).toHaveBeenCalledWith({ nick: "admin" });
+    expect(mockPrefetchIncoming).toHaveBeenCalledWith({ nick: "admin" });
+    expect(mockPrefetchAll).toHaveBeenCalledTimes(1);
+    expect(mockPrefetchTags).toHaveBeenCalledTimes(1);
   });
 });
