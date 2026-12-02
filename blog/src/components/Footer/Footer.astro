@@ -1,8 +1,7 @@
 ---
 import Wordmark from "../common/Wordmark.astro";
-import Button from "../common/Button.astro";
 import { SECTIONS } from "../Manual/sections";
-import { NAV_LINKS, PLAY_URL, REGISTER_URL } from "../../consts";
+import { NAV_LINKS } from "../../consts";
 
 const year = new Date().getFullYear();
 
@@ -26,14 +25,6 @@ const columns = [
       label: section.title,
     })),
   },
-  {
-    id: "footer-play",
-    title: "Play",
-    links: [
-      { href: PLAY_URL, label: "Log in" },
-      { href: REGISTER_URL, label: "Create an account" },
-    ],
-  },
 ];
 
 // Underlined at rest so they read as links without a hover; 44px tall for touch.
@@ -49,11 +40,10 @@ const linkClass =
         A tick-based war game. Gather resources, research technologies and take land from real players, while
         defending your own.
       </p>
-      <Button href={PLAY_URL} size="lg" class="mt-6">Play now</Button>
     </div>
 
-    <!-- Two columns on phones, three from sm, filling the rest of the width on desktop. -->
-    <div class="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 lg:col-span-7 lg:col-start-6">
+    <!-- Two link columns: under the description on phones, beside it from lg. -->
+    <div class="grid grid-cols-2 gap-x-8 gap-y-10 lg:col-span-6 lg:col-start-7">
       {
         columns.map((column) => (
           <nav aria-labelledby={column.id}>
