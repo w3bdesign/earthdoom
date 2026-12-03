@@ -1,6 +1,6 @@
 import { formatNumber } from "@/utils/functions";
 
-export interface Stat {
+interface Stat {
   label: string;
   value: number;
 }

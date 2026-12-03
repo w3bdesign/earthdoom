@@ -1,8 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
-import Button, {
-  Button as NamedButton,
-} from "../../../components/common/Button";
+import { Button } from "../../../components/common/Button";
 
 describe("Button component", () => {
   it("renders with default props", () => {
@@ -111,13 +109,6 @@ describe("Button component", () => {
     expect(className).toContain("bg-accent");
     expect(className).toContain("custom-class");
     expect(className).toContain("disabled:opacity-50");
-  });
-
-  it("named export renders the same as default export", () => {
-    render(<NamedButton>Named Export</NamedButton>);
-    const button = screen.getByRole("button", { name: /named export/i });
-    expect(button).toBeInTheDocument();
-    expect(button).toHaveClass("bg-accent");
   });
 
   it("danger variant applies a hover class", () => {

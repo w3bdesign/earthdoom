@@ -6,10 +6,10 @@ import type { Building } from "../../components/features/Construct/types/types";
 
 jest.mock("../../components/ui/notifications/ToastComponent", () => ({
   __esModule: true,
-  default: jest.fn(),
+  ToastComponent: jest.fn(),
 }));
 
-import ToastComponent from "../../components/ui/notifications/ToastComponent";
+import { ToastComponent } from "../../components/ui/notifications/ToastComponent";
 const mockToast = ToastComponent as jest.Mock;
 
 // --- Shared Fixtures & Helpers ---
@@ -310,9 +310,7 @@ describe("ActionButton - affordability hint", () => {
 
   it("hides a resource shortfall visually, since the cost already shows it", () => {
     const poorPlayer = createMockPaPlayer({ crystal: 10, metal: 5 });
-    renderInTable(
-      <ActionButton {...defaultProps} paPlayer={[poorPlayer]} />,
-    );
+    renderInTable(<ActionButton {...defaultProps} paPlayer={[poorPlayer]} />);
     expect(screen.getByText(/^Need /)).toHaveClass("sr-only");
   });
 
@@ -353,4 +351,3 @@ describe("ActionButton - affordability hint", () => {
     );
   });
 });
-

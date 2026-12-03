@@ -1,11 +1,10 @@
-import { ToastComponent } from "@/components/ui";
 import MessageTable from "@/components/ui/tables/MessageTable";
 
 import type { FC } from "react";
 import type { PaMail } from "@prisma/client";
 
 import { api } from "@/utils/api";
-import { applyOptimistic } from "@/utils/optimistic";
+import { applyOptimistic, optimisticFeedback } from "@/utils/optimistic";
 
 interface IMailTableProps {
   mail: PaMail[];
@@ -30,25 +29,25 @@ const MailTable: FC<IMailTableProps> = ({ mail, nick }) => {
           applyOptimistic(ctx.paMail.getAllMailByNick, { nick }, (old) => ({
             mail: old.mail.filter((item) => item.id !== id),
           })),
-          applyOptimistic(ctx.paMail.getUnseenMailByUserId, { nick }, (old) => ({
-            email: old.email.filter((item) => item.id !== id),
-          })),
+          applyOptimistic(
+            ctx.paMail.getUnseenMailByUserId,
+            { nick },
+            (old) => ({
+              email: old.email.filter((item) => item.id !== id),
+            }),
+          ),
         ]);
         return { rollback: () => rollbacks.forEach((undo) => undo()) };
       },
-      onSuccess: () => {
-        ToastComponent({ message: "Mail deleted", type: "success" });
-      },
-      onError: (_error, _variables, context) => {
-        context?.rollback();
-        ToastComponent({ message: "Failed to delete", type: "error" });
-      },
-      onSettled: async () => {
-        await Promise.all([
-          ctx.paMail.getAllMailByNick.invalidate(),
-          ctx.paMail.getUnseenMailByUserId.invalidate(),
-        ]);
-      },
+      ...optimisticFeedback({
+        success: "Mail deleted",
+        error: "Failed to delete",
+        settle: () =>
+          Promise.all([
+            ctx.paMail.getAllMailByNick.invalidate(),
+            ctx.paMail.getUnseenMailByUserId.invalidate(),
+          ]),
+      }),
     });
 
   if (mail.length === 0) {

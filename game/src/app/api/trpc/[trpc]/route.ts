@@ -20,4 +20,6 @@ const handler = (req: Request) =>
         : undefined,
   });
 
+// Next.js route handlers need one export per HTTP method.
+// fallow-ignore-next-line duplicate-export-alias
 export { handler as GET, handler as POST };

@@ -9,7 +9,7 @@ import type { PaUsers, PaTag } from "@prisma/client";
 import type { FC } from "react";
 
 import { api } from "@/utils/api";
-import ToastComponent from "@/components/ui/notifications/ToastComponent";
+import { ToastComponent } from "@/components/ui/notifications/ToastComponent";
 import showConfirmationToast from "@/components/ui/notifications/ConfirmationToast";
 
 interface IAllianceProps {

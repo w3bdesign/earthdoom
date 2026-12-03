@@ -5,12 +5,13 @@ import { LuEllipsis, LuX } from "react-icons/lu";
 
 import {
   LINKS,
+  linksInGroup,
   LINK_GROUPS,
   TAB_BAR_HREFS,
   TAB_BAR_LABELS,
 } from "../Header/constants/LINKS";
 import NavLink from "./NavLink";
-import { isActive } from "./isActive";
+import { isActive, navLinkState } from "./isActive";
 
 /** Phone navigation: a bottom tab bar plus a "More" sheet with every page. */
 interface MobileNavProps {
@@ -88,19 +89,16 @@ const MobileNav = ({ unreadMail = 0, onIntent }: MobileNavProps) => {
                     {group.label}
                   </h3>
                   <ul className="grid grid-cols-2 gap-1">
-                    {LINKS.filter((link) => link.group === group.id).map(
-                      (link) => (
-                        <li key={link.id}>
-                          <NavLink
-                            link={link}
-                            active={isActive(link.href, pathname)}
-                            count={link.href === "/mail" ? unreadMail : 0}
-                            onNavigate={() => setOpen(false)}
-                            onIntent={onIntent}
-                          />
-                        </li>
-                      ),
-                    )}
+                    {linksInGroup(group.id).map((link) => (
+                      <li key={link.id}>
+                        <NavLink
+                          link={link}
+                          {...navLinkState(link.href, pathname, unreadMail)}
+                          onNavigate={() => setOpen(false)}
+                          onIntent={onIntent}
+                        />
+                      </li>
+                    ))}
                   </ul>
                 </div>
               ))}

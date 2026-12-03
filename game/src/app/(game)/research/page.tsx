@@ -5,7 +5,7 @@ import type { TMutateType } from "@/components/ui/tables/AdvancedDataTable/Advan
 import { api } from "@/utils/api";
 import { usePlayerData } from "@/utils/usePlayerData";
 import { Button, AdvancedDataTable, ToastComponent } from "@/components/ui";
-import { BUILDINGS } from "@/components/features/Research/constants/RESEARCH";
+import { RESEARCH } from "@/components/features/Research/constants/RESEARCH";
 import PageShell from "@/components/common/PageShell";
 import PageHeader from "@/components/ui/PageHeader";
 
@@ -50,7 +50,7 @@ const ResearchPage = () => {
           columns={columns}
           data={[paPlayer]}
           caption="Research"
-          renderData={BUILDINGS}
+          renderData={RESEARCH}
           action={mutate as unknown as TMutateType}
           actionText="Research"
           actionInProgress="Researching ..."

@@ -1,8 +1,7 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
-
 import { api } from "@/utils/api";
+import { usePlayerData } from "@/utils/usePlayerData";
 
 import { Layout } from "@/components/common/Layout";
 import { PageHeader, RenderIncoming } from "@/components/ui";
@@ -13,23 +12,14 @@ import { PageHeader, RenderIncoming } from "@/components/ui";
  * @return {JSX.Element} A React component that renders incoming continent news.
  */
 const ContNews = () => {
-  const { user, isSignedIn } = useUser();
-
-  if (!isSignedIn || !user.username) {
-    return null;
-  }
-
-  const { data: paPlayer } = api.paUsers.getPlayerByNick.useQuery({
-    nick: user.username,
-  });
+  const { paPlayer, user, isAuthenticated } = usePlayerData();
 
   const { data: paNews, isLoading } = api.paUsers.getContinentIncoming.useQuery(
-    {
-      nick: user.username,
-    },
+    { nick: user?.username ?? "" },
+    { enabled: isAuthenticated },
   );
 
-  if (!paPlayer) {
+  if (!isAuthenticated || !paPlayer) {
     return null;
   }
 

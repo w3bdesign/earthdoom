@@ -15,7 +15,7 @@ import { useMultipleRefs } from "@/utils/hooks";
 import { isUnavailable } from "@/utils/affordability";
 
 /** Base shape shared by all mutations that AdvancedDataTable can trigger */
-export interface BaseMutationVariables {
+interface BaseMutationVariables {
   buildingFieldName: string;
   buildingETA: number;
   buildingCostCrystal: number;
@@ -39,9 +39,7 @@ export interface TMutateType {
 export interface AdvancedTableColumn {
   label: string;
   accessor:
-    | string
-    | ReactElement
-    | ((row: PaPlayerBase | Building) => ReactElement);
+    string | ReactElement | ((row: PaPlayerBase | Building) => ReactElement);
   type?: string;
   /** Right-align the column on wide screens (numbers) */
   align?: "left" | "right";

@@ -6,9 +6,9 @@ import type { TMutateType } from "./AdvancedDataTable";
 
 import { LuCheck, LuHourglass } from "react-icons/lu";
 
-import Button from "../../../common/Button";
+import { Button } from "../../../common/Button";
 import ActionStatus, { ACTION_WIDTH } from "../../ActionStatus";
-import ToastComponent from "../../notifications/ToastComponent";
+import { ToastComponent } from "../../notifications/ToastComponent";
 
 import { canAffordToTrain } from "@/utils/functions";
 import {

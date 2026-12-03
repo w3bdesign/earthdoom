@@ -1,11 +1,11 @@
 "use client";
 
 import { api } from "@/utils/api";
-import { applyOptimistic } from "@/utils/optimistic";
+import { applyOptimistic, optimisticFeedback } from "@/utils/optimistic";
 import { usePlayerData } from "@/utils/usePlayerData";
 import { Layout } from "@/components/common/Layout";
 import MailTable from "@/components/features/Mail/MailTable";
-import { Button, ToastComponent } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import PageHeader from "@/components/ui/PageHeader";
 import Panel from "@/components/ui/Panel";
@@ -46,19 +46,14 @@ const Mail = ({ recipientNick }: MailViewProps) => {
       ]);
       return { rollback: () => rollbacks.forEach((undo) => undo()) };
     },
-    onSuccess: () => {
-      ToastComponent({ message: "Mail marked as seen", type: "success" });
-    },
-    onError: (_error, _variables, context) => {
-      context?.rollback();
-      ToastComponent({ message: "Database error", type: "error" });
-    },
-    onSettled: async () => {
-      await Promise.all([
-        ctx.paMail.getAllMailByNick.invalidate(),
-        ctx.paMail.getUnseenMailByUserId.invalidate(),
-      ]);
-    },
+    ...optimisticFeedback({
+      success: "Mail marked as seen",
+      settle: () =>
+        Promise.all([
+          ctx.paMail.getAllMailByNick.invalidate(),
+          ctx.paMail.getUnseenMailByUserId.invalidate(),
+        ]),
+    }),
   });
 
   if (!isAuthenticated) {
@@ -89,9 +84,7 @@ const Mail = ({ recipientNick }: MailViewProps) => {
         }
       />
       <div className="flex flex-col gap-4">
-        {recipientNick && (
-          <NewMailSection paPlayer={paPlayer} recipientNick={recipientNick} />
-        )}
+        {recipientNick && <NewMailSection recipientNick={recipientNick} />}
         <MailTableSection mail={paMail.mail} nick={nick} />
       </div>
     </Layout>
@@ -119,15 +112,9 @@ const MailTableSection = ({
 );
 
 /** New mail composition section */
-const NewMailSection = ({
-  paPlayer,
-  recipientNick,
-}: {
-  paPlayer: Parameters<typeof NewMail>[0]["paPlayer"];
-  recipientNick: string;
-}) => (
+const NewMailSection = ({ recipientNick }: { recipientNick: string }) => (
   <Panel title={`New mail to ${recipientNick}`}>
-    <NewMail paPlayer={paPlayer} recipient={recipientNick} />
+    <NewMail recipient={recipientNick} />
   </Panel>
 );
 

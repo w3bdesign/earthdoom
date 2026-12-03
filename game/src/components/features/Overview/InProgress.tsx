@@ -6,7 +6,7 @@ import Link from "next/link";
 import Badge from "@/components/ui/Badge";
 import Panel from "@/components/ui/Panel";
 import { BUILDINGS } from "@/components/features/Construct/constants/BUILDINGS";
-import { BUILDINGS as RESEARCH } from "@/components/features/Research/constants/RESEARCH";
+import { RESEARCH } from "@/components/features/Research/constants/RESEARCH";
 import { PRODUCTION } from "@/components/features/Production/constants/PRODUCTION";
 
 import { formatNumber } from "@/utils/functions";
@@ -23,7 +23,7 @@ interface Job {
  * Buildings and research count down from their ETA to 1 (done); units in production
  * store the amount and a separate ETA field.
  */
-export const getJobs = (paPlayer: PaPlayer): Job[] => {
+const getJobs = (paPlayer: PaPlayer): Job[] => {
   const started = [
     ...BUILDINGS.map((b) => ({ ...b, kind: "Construction" as const })),
     ...RESEARCH.map((r) => ({ ...r, kind: "Research" as const })),

@@ -53,6 +53,24 @@ describe("getUsername", () => {
     await expect(getUsername("u1")).resolves.toBe("alice");
   });
 
+  it("falls back to Clerk when the session claim is empty", async () => {
+    await expect(getUsername("u1", { username: "" })).resolves.toBe("alice");
+    expect(mockGetUser).toHaveBeenCalledWith("u1");
+  });
+
+  it("evicts the oldest entry once 1000 users are cached", async () => {
+    mockGetUser.mockImplementation(async (id: string) => ({ username: id }));
+    for (let i = 0; i < 1000; i++) await getUsername(`u${i}`);
+    expect(mockGetUser).toHaveBeenCalledTimes(1000);
+
+    await getUsername("u1000"); // pushes out u0
+    await getUsername("u1"); // still cached
+    expect(mockGetUser).toHaveBeenCalledTimes(1001);
+
+    await getUsername("u0"); // looked up again
+    expect(mockGetUser).toHaveBeenCalledTimes(1002);
+  });
+
   it("does not cache a missing username (new accounts)", async () => {
     mockGetUser.mockResolvedValueOnce({ username: null });
     await expect(getUsername("u1")).resolves.toBeUndefined();
