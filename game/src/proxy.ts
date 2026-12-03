@@ -3,7 +3,7 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 // Define public routes that can be accessed without authentication
 const isPublicRoute = createRouteMatcher([
   "/api/trpc/(.*)", // tRPC handles its own auth
-  "/login(.*)", // embedded <SignIn>
+  "/login(.*)", // Earth Doom's sign-in form
   "/register(.*)", // embedded <SignUp>
 ]);
 

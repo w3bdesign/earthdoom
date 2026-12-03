@@ -1,6 +1,6 @@
 "use client";
 
-import { UserButton, SignUp, SignedIn, SignedOut } from "@clerk/nextjs";
+import { Show, SignUp, UserButton } from "@clerk/nextjs";
 
 /**
  * Renders the Register component that displays a form for users to sign up.
@@ -10,12 +10,12 @@ import { UserButton, SignUp, SignedIn, SignedOut } from "@clerk/nextjs";
 const Register = () => {
   return (
     <>
-      <SignedOut>
+      <Show when="signed-out">
         <SignUp path="/register" routing="path" fallbackRedirectUrl="/addUser" />
-      </SignedOut>
-      <SignedIn>
+      </Show>
+      <Show when="signed-in">
         <UserButton />
-      </SignedIn>
+      </Show>
     </>
   );
 };

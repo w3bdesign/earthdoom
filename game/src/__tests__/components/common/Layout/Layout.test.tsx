@@ -7,7 +7,7 @@ import { createMockPaPlayer } from "../../../../test-utils/players";
 const mockUseUser = jest.fn();
 jest.mock("@clerk/nextjs", () => ({
   useUser: () => mockUseUser(),
-  SignedIn: ({ children }: { children: React.ReactNode }) => (
+  Show: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="signed-in">{children}</div>
   ),
 }));

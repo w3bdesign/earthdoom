@@ -2,24 +2,14 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ClerkLoading, SignIn, useUser } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
 
 import LoadingSpinner from "@/components/common/Loader/LoadingSpinner";
-import Skeleton from "@/components/ui/Skeleton";
 
 import { api } from "@/utils/api";
 import { getSafeRedirect } from "@/utils/safeRedirect";
 
-/**
- * Same footprint as Clerk's sign-in card (25rem wide), shown while Clerk's
- * script loads so the form appears in place instead of after a spinner.
- */
-const SignInPlaceholder = () => (
-  <div role="status" aria-live="polite" className="w-full max-w-[25rem]">
-    <span className="sr-only">Loading sign-in...</span>
-    <Skeleton className="h-[28rem] w-full" />
-  </div>
-);
+import SignInForm from "./SignInForm";
 
 const RedirectingLayout = () => (
   <div className="mt-12">
@@ -41,9 +31,10 @@ const usePlayerQuery = (username: string | null | undefined) =>
   );
 
 /**
- * Embedded Clerk sign-in for signed-out visitors (the server page already
- * redirects visitors who arrive signed in). Once the visitor signs in here, they
- * are sent to `redirect_url` (or the home page) or, without a player yet, to addUser.
+ * Sign-in for signed-out visitors (the server page already redirects visitors who
+ * arrive signed in). Shows Earth Doom's own form, which renders straight away, so
+ * there is no loading placeholder. Once the visitor signs in, they are sent to
+ * `redirect_url` (or the home page) or, without a player yet, to addUser.
  */
 const SignInPanel = () => {
   const router = useRouter();
@@ -60,14 +51,7 @@ const SignInPanel = () => {
 
   if (user) return <RedirectingLayout />;
 
-  return (
-    <>
-      <ClerkLoading>
-        <SignInPlaceholder />
-      </ClerkLoading>
-      <SignIn path="/login" routing="path" signUpUrl="/register" />
-    </>
-  );
+  return <SignInForm />;
 };
 
 export default SignInPanel;

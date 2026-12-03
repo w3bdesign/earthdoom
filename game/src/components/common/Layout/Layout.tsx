@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SignedIn, useUser } from "@clerk/nextjs";
+import { Show, useUser } from "@clerk/nextjs";
 
 import type { ReactNode } from "react";
 import type { PaPlayer } from "@/types/player";
@@ -66,9 +66,9 @@ const Layout = ({ paPlayer, children }: ILayoutProps) => {
               </span>
             )}
           </header>
-          <SignedIn>
+          <Show when="signed-in">
             <Information paPlayer={paPlayer} />
-          </SignedIn>
+          </Show>
           <main
             id="main"
             tabIndex={-1}
