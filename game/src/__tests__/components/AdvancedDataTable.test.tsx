@@ -7,7 +7,7 @@ import type { Building } from "../../components/features/Construct/types/types";
 
 jest.mock("../../components/ui/notifications/ToastComponent", () => ({
   __esModule: true,
-  default: jest.fn(),
+  ToastComponent: jest.fn(),
 }));
 
 // --- Shared Fixtures ---

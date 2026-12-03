@@ -2,17 +2,11 @@ import { useRef, useState } from "react";
 import { api } from "@/utils/api";
 
 import type { FC, ChangeEvent, FormEvent } from "react";
-import type { PaUsers } from "@prisma/client";
 
 import { Button, ToastComponent } from "@/components/ui";
 import Field, { INPUT_CLASS } from "@/components/ui/Field";
 
-interface PaPlayer extends PaUsers {
-  [key: string]: number | string | null;
-}
-
 interface INewMailProps {
-  paPlayer: PaPlayer;
   recipient: string;
 }
 
@@ -26,7 +20,7 @@ interface IHandleInputChange {
  * @param {INewMailProps} props - The component props.
  * @return {FC} The mail form component.
  */
-const NewMail: FC<INewMailProps> = ({ paPlayer, recipient }) => {
+const NewMail: FC<INewMailProps> = ({ recipient }) => {
   const ctx = api.useUtils();
   const [mailContent, setMailContent] = useState("");
   const [mailHeader, setMailHeader] = useState("");

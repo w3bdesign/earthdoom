@@ -61,7 +61,7 @@ jest.mock("../../components/ui", () => ({
 }));
 
 jest.mock("../../components/features/Research/constants/RESEARCH", () => ({
-  BUILDINGS: [],
+  RESEARCH: [],
 }));
 
 const createPlayer = (overrides = {}) => ({

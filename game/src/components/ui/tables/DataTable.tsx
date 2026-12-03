@@ -2,12 +2,12 @@ import type { PaPlayer } from "@/components/features/Military/Military";
 
 import { Stringifier } from "@/utils/functions";
 
-export interface TableColumn {
+interface TableColumn {
   label: string;
   accessor: string;
 }
 
-export interface DataTableProps {
+interface DataTableProps {
   columns: TableColumn[];
   data: PaPlayer[];
   caption: string;

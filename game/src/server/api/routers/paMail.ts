@@ -3,25 +3,22 @@ import { TRPCError } from "@trpc/server";
 
 import { z } from "zod";
 
-import { assertOwnNick, getOwnPlayerId } from "./ownership";
+import { nickInput } from "./inputs";
+import { findOwnPlayerIdFor, getOwnPlayerId } from "./ownership";
 
 export const paMailRouter = createTRPCRouter({
   getUnseenMailByUserId: privateProcedure
-    .input(z.object({ nick: z.string() }))
+    .input(nickInput)
     .query(async ({ ctx, input }) => {
-      assertOwnNick(ctx, input.nick);
-      const user = await ctx.prisma.paUsers.findUnique({
-        where: { nick: input.nick },
-        select: { id: true },
-      });
+      const userId = await findOwnPlayerIdFor(ctx, input.nick);
 
       // No player yet (e.g. right after sign-up): there is no mailbox. Without
       // this guard `sentTo: undefined` would drop the filter and match everyone.
-      if (!user) return { email: [] };
+      if (userId === null) return { email: [] };
 
       const mails = await ctx.prisma.paMail.findMany({
         where: {
-          sentTo: user.id,
+          sentTo: userId,
           seen: 0,
         },
         orderBy: { time: "desc" },
@@ -31,15 +28,11 @@ export const paMailRouter = createTRPCRouter({
       return { email: mails };
     }),
   getAllMailByNick: privateProcedure
-    .input(z.object({ nick: z.string() }))
+    .input(nickInput)
     .query(async ({ ctx, input }) => {
-      assertOwnNick(ctx, input.nick);
-      const user = await ctx.prisma.paUsers.findUnique({
-        where: { nick: input.nick },
-        select: { id: true },
-      });
+      const userId = await findOwnPlayerIdFor(ctx, input.nick);
 
-      if (!user) {
+      if (userId === null) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: `Player "${input.nick}" not found`,
@@ -48,7 +41,7 @@ export const paMailRouter = createTRPCRouter({
 
       const mail = await ctx.prisma.paMail.findMany({
         where: {
-          sentTo: user.id,
+          sentTo: userId,
         },
         orderBy: { time: "desc" },
       });

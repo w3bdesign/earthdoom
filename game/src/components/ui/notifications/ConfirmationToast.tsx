@@ -1,6 +1,6 @@
 import { toast } from "react-hot-toast";
 
-import Button from "@/components/common/Button";
+import { Button } from "@/components/common/Button";
 
 interface ConfirmationToastProps {
   message: string;
@@ -9,7 +9,7 @@ interface ConfirmationToastProps {
   cancelText?: string;
 }
 
-export const showConfirmationToast = ({
+const showConfirmationToast = ({
   message,
   onConfirm,
   confirmText = "Confirm",

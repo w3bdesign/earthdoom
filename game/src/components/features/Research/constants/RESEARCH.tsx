@@ -1,4 +1,4 @@
-export const BUILDINGS = [
+export const RESEARCH = [
   {
     buildingId: 1,
     buildingName: "Improved tax revenue",

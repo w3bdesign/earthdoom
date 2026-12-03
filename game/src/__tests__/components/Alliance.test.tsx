@@ -6,7 +6,7 @@ import type { PaUsers, PaTag } from "@prisma/client";
 // Mock the ToastComponent
 jest.mock("../../components/ui/notifications/ToastComponent", () => ({
   __esModule: true,
-  default: jest.fn(),
+  ToastComponent: jest.fn(),
 }));
 
 // Mock the ConfirmationToast

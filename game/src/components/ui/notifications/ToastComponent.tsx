@@ -16,5 +16,3 @@ export const ToastComponent = ({
 
   return toast[toastType](message, rest as DefaultToastOptions);
 };
-
-export default ToastComponent;

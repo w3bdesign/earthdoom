@@ -1,8 +1,7 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
-
 import { api } from "@/utils/api";
+import { usePlayerData } from "@/utils/usePlayerData";
 
 import { Layout } from "@/components/common/Layout";
 import Alliance from "@/components/features/Alliance";
@@ -14,17 +13,15 @@ import { PageSkeleton } from "@/components/ui/Skeleton";
  * @return {JSX.Element} The rendered Alliance page.
  */
 const AlliancePage = () => {
-  const { user, isSignedIn } = useUser();
+  const { paPlayer, isAuthenticated } = usePlayerData();
 
-  if (!isSignedIn || !user.username) {
-    return null;
-  }
-
-  const { data: paPlayer } = api.paUsers.getPlayerByNick.useQuery({
-    nick: user.username,
+  const { data: paTag, isLoading } = api.paTag.getAll.useQuery(undefined, {
+    enabled: isAuthenticated,
   });
 
-  const { data: paTag, isLoading } = api.paTag.getAll.useQuery();
+  if (!isAuthenticated) {
+    return null;
+  }
 
   if (!paPlayer) {
     return (

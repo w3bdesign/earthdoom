@@ -47,5 +47,3 @@ export const Button: React.FC<IButtonProps> = ({
     </button>
   );
 };
-
-export default Button;

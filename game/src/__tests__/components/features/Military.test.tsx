@@ -7,11 +7,16 @@ import type { PaPlayer } from "@/types/player";
 
 const mockLookup = jest.fn();
 let capturedMilitaryOnSuccess:
-  | ((data: unknown, variables: { target: string; mode: string }) => Promise<void>)
+  | ((
+      data: unknown,
+      variables: { target: string; mode: string },
+    ) => Promise<void>)
   | undefined;
 const mockAddNews = jest.fn();
 const mockFetchPlayer = jest.fn();
 const mockGetPlayerData = jest.fn();
+const mockSendFleet = jest.fn();
+const mockRetreat = jest.fn();
 
 jest.mock("@/utils/api", () => ({
   api: {
@@ -35,13 +40,15 @@ jest.mock("@/utils/api", () => ({
     },
     paMilitary: {
       militaryAction: {
-        useMutation: (opts: { onSuccess: typeof capturedMilitaryOnSuccess }) => {
+        useMutation: (opts: {
+          onSuccess: typeof capturedMilitaryOnSuccess;
+        }) => {
           capturedMilitaryOnSuccess = opts.onSuccess;
-          return { mutate: jest.fn(), isPending: false };
+          return { mutate: mockSendFleet, isPending: false };
         },
       },
       retreatTroops: {
-        useMutation: () => ({ mutate: jest.fn(), isPending: false }),
+        useMutation: () => ({ mutate: mockRetreat, isPending: false }),
       },
     },
   },
@@ -127,12 +134,18 @@ describe("Military", () => {
     render(<Military paPlayer={player} />);
 
     await act(async () => {
-      await capturedMilitaryOnSuccess?.(undefined, { target: "Cached", mode: "defend" });
+      await capturedMilitaryOnSuccess?.(undefined, {
+        target: "Cached",
+        mode: "defend",
+      });
     });
 
     expect(mockFetchPlayer).not.toHaveBeenCalled();
     expect(mockAddNews).toHaveBeenCalledWith(
-      expect.objectContaining({ sentTo: 7, header: "Incoming defending fleet" }),
+      expect.objectContaining({
+        sentTo: 7,
+        header: "Incoming defending fleet",
+      }),
     );
   });
 
@@ -142,8 +155,93 @@ describe("Military", () => {
     render(<Military paPlayer={player} />);
 
     await expect(
-      capturedMilitaryOnSuccess?.(undefined, { target: "Gone", mode: "attack" }),
+      capturedMilitaryOnSuccess?.(undefined, {
+        target: "Gone",
+        mode: "attack",
+      }),
     ).resolves.toBeUndefined();
     expect(mockAddNews).not.toHaveBeenCalled();
+  });
+
+  describe("sending a fleet", () => {
+    const submit = () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: /launch attack|send defence/i }),
+      );
+    const typeTarget = (value: string) =>
+      fireEvent.change(screen.getByRole("textbox", { name: /target/i }), {
+        target: { value },
+      });
+
+    it("asks for a target before sending", () => {
+      render(<Military paPlayer={player} />);
+      submit();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Enter the nick of the player to attack",
+      );
+      expect(mockSendFleet).not.toHaveBeenCalled();
+    });
+
+    it("clears the error when the target changes", () => {
+      render(<Military paPlayer={player} />);
+      submit();
+      typeTarget("Rival");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("attacks with the energy cost of the whole fleet", () => {
+      render(<Military paPlayer={player} />);
+      typeTarget("  Rival ");
+      submit();
+      expect(mockSendFleet).toHaveBeenCalledWith({
+        Userid: 7,
+        target: "Rival",
+        mode: "attack",
+        energyCost: 45, // 5 ships × 9 energy
+      });
+    });
+
+    it("defends for free", () => {
+      render(<Military paPlayer={player} initialTarget="Ally" />);
+      fireEvent.click(screen.getByRole("radio", { name: /defend/i }));
+      expect(screen.getByText("Free")).toBeInTheDocument();
+      submit();
+      expect(mockSendFleet).toHaveBeenCalledWith({
+        Userid: 7,
+        target: "Ally",
+        mode: "defend",
+      });
+    });
+
+    it("blocks an attack the player cannot power", () => {
+      const poor = { ...player, energy: 20 } as PaPlayer;
+      render(<Military paPlayer={poor} initialTarget="Rival" />);
+      const button = screen.getByRole("button", { name: /launch attack/i });
+      expect(button).toBeDisabled();
+      fireEvent.submit(button.closest("form")!);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "You need 25 more energy to attack",
+      );
+      expect(mockSendFleet).not.toHaveBeenCalled();
+    });
+  });
+
+  it("points to Production when the player has no ships", () => {
+    render(<Military paPlayer={{ ...player, astropods: 0 } as PaPlayer} />);
+    expect(
+      screen.getByRole("link", { name: /train units in production/i }),
+    ).toHaveAttribute("href", "/production");
+  });
+
+  it("lets an attacking fleet retreat", () => {
+    render(<Military paPlayer={{ ...player, war: 3 } as PaPlayer} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retreat" }));
+    expect(mockRetreat).toHaveBeenCalledWith({ Userid: 7 });
+  });
+
+  it("does not offer a retreat to a defending fleet", () => {
+    render(<Military paPlayer={{ ...player, def: 3 } as PaPlayer} />);
+    expect(screen.getByText("Fleet away")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retreat" })).toBeNull();
   });
 });

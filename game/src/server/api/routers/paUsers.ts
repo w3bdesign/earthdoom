@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
+import type { PrismaClient } from "@prisma/client";
 
 import { createTRPCRouter, privateProcedure } from "@/server/api/trpc";
+
+import { buildingCostInput } from "./inputs";
+import { requireOwnPlayerId } from "./ownership";
 
 /** Allowed dynamic field names for research on PaUsers */
 const researchFields = [
@@ -45,12 +49,48 @@ const productionETAFields = [
   "p_missiles_eta",
 ] as const;
 
+/**
+ * Lists the fleets heading for `nick`, one line each, as shown in the overview's
+ * incoming panel. Friendly fleets are defending them, hostile ones attacking.
+ */
+const describeIncomingFleets = async (
+  prisma: PrismaClient,
+  nick: string,
+  label: "Friendly" | "Hostile",
+) => {
+  const user = await prisma.paUsers.findUnique({
+    where: { nick },
+    select: { id: true },
+  });
+  // Without this guard `def`/`war: undefined` would drop the filter and match everyone.
+  if (!user) return "";
+
+  const fleets = await prisma.paUsers.findMany({
+    where: label === "Friendly" ? { def: user.id } : { war: user.id },
+  });
+
+  return fleets
+    .map((fleet) => {
+      const ships =
+        fleet.astropods +
+        fleet.infinitys +
+        fleet.wraiths +
+        fleet.warfrigs +
+        fleet.destroyers +
+        fleet.scorpions;
+      const rawEta = label === "Friendly" ? fleet.defeta : fleet.wareta;
+      const eta = rawEta >= 5 ? rawEta - 5 : 0;
+      return `${label} incoming fleet of ${ships} units: ${fleet.nick} #${fleet.id} (ETA: ${eta} ticks)`;
+    })
+    .join("\n \n");
+};
+
 export const paUsersRouter = createTRPCRouter({
   createPlayer: privateProcedure
     .input(z.object({ nick: z.string() }))
     .mutation(async ({ ctx, input }) => {
       const timestamp = new Date().toISOString();
-      
+
       console.log("[CreatePlayer] Starting player creation", {
         timestamp,
         requestedNick: input.nick,
@@ -67,7 +107,7 @@ export const paUsersRouter = createTRPCRouter({
           authenticatedUsername: ctx.username,
         };
         console.error("[CreatePlayer] FORBIDDEN - Nick mismatch", error);
-        
+
         throw new TRPCError({
           code: "FORBIDDEN",
           message: "Nick must match your authenticated username",
@@ -87,7 +127,7 @@ export const paUsersRouter = createTRPCRouter({
             playerId: existingPlayer.id,
             userId: ctx.userId,
           });
-          
+
           throw new TRPCError({
             code: "CONFLICT",
             message: "Player with this username already exists",
@@ -129,7 +169,8 @@ export const paUsersRouter = createTRPCRouter({
 
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to create player. Please try again or contact support.",
+          message:
+            "Failed to create player. Please try again or contact support.",
           cause: error,
         });
       }
@@ -221,73 +262,23 @@ export const paUsersRouter = createTRPCRouter({
   getFriendlies: privateProcedure
     .input(z.object({ nick: z.string() }))
     .query(async ({ ctx, input }) => {
-      const user = await ctx.prisma.paUsers.findUnique({
-        where: { nick: input.nick },
-        select: { id: true },
-      });
-
-      const users = await ctx.prisma.paUsers.findMany({
-        where: {
-          def: user?.id,
-        },
-      });
-
-      const forsvar = users
-        .map((defender) => {
-          const ships =
-            defender.astropods +
-            defender.infinitys +
-            defender.wraiths +
-            defender.warfrigs +
-            defender.destroyers +
-            defender.scorpions;
-          const eta = defender.defeta >= 5 ? defender.defeta - 5 : 0;
-          return `Friendly incoming fleet of ${ships} units: ${defender.nick} #${defender.id} (ETA: ${eta} ticks)`;
-        })
-        .join("\n \n");
-
-      if (users.length === 0) {
-        return { defenders: "" };
-      }
-
       return {
-        defenders: forsvar,
+        defenders: await describeIncomingFleets(
+          ctx.prisma,
+          input.nick,
+          "Friendly",
+        ),
       };
     }),
   getHostiles: privateProcedure
     .input(z.object({ nick: z.string() }))
     .query(async ({ ctx, input }) => {
-      const user = await ctx.prisma.paUsers.findUnique({
-        where: { nick: input.nick },
-        select: { id: true },
-      });
-
-      const users = await ctx.prisma.paUsers.findMany({
-        where: {
-          war: user?.id,
-        },
-      });
-
-      const krig = users
-        .map((defender) => {
-          const ships =
-            defender.astropods +
-            defender.infinitys +
-            defender.wraiths +
-            defender.warfrigs +
-            defender.destroyers +
-            defender.scorpions;
-          const eta = defender.wareta >= 5 ? defender.wareta - 5 : 0;
-          return `Hostile incoming fleet of ${ships} units: ${defender.nick} #${defender.id} (ETA: ${eta} ticks)`;
-        })
-        .join("\n \n");
-
-      if (users.length === 0) {
-        return { hostiles: "" };
-      }
-
       return {
-        hostiles: krig,
+        hostiles: await describeIncomingFleets(
+          ctx.prisma,
+          input.nick,
+          "Hostile",
+        ),
       };
     }),
 
@@ -298,10 +289,12 @@ export const paUsersRouter = createTRPCRouter({
         where: { nick: input.nick },
         select: { id: true, x: true },
       });
+      // Without this guard `motd: undefined` would drop the filter and match everyone.
+      if (!user) return { hostiles: "", friendly: "" };
 
       const hostiles = await ctx.prisma.paUsers.findMany({
         where: {
-          motd: user?.x,
+          motd: user.x,
           war: { gt: 0 },
         },
         select: { war: true, wareta: true, nick: true, id: true },
@@ -309,7 +302,7 @@ export const paUsersRouter = createTRPCRouter({
 
       const friendly = await ctx.prisma.paUsers.findMany({
         where: {
-          motd: user?.x,
+          motd: user.x,
           def: { gt: 0 },
         },
         select: { def: true, defeta: true, nick: true, id: true },
@@ -335,9 +328,7 @@ export const paUsersRouter = createTRPCRouter({
     .input(
       z.object({
         buildingFieldName: z.enum(researchFields),
-        buildingCostCrystal: z.number(),
-        buildingCostTitanium: z.number(),
-        buildingETA: z.number(),
+        ...buildingCostInput,
       }),
     )
 
@@ -349,17 +340,10 @@ export const paUsersRouter = createTRPCRouter({
         buildingETA,
       } = input;
 
-      const player = await ctx.prisma.paUsers.findUnique({
-        where: { nick: ctx.username ?? "" },
-        select: { id: true },
-      });
-
-      if (!player) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Player not found" });
-      }
+      const playerId = await requireOwnPlayerId(ctx);
 
       return await ctx.prisma.paUsers.update({
-        where: { id: player.id },
+        where: { id: playerId },
         data: {
           [buildingFieldName]: buildingETA,
           crystal: { decrement: buildingCostCrystal },
@@ -375,10 +359,8 @@ export const paUsersRouter = createTRPCRouter({
       z.object({
         buildingFieldName: z.enum(productionFields),
         buildingFieldNameETA: z.enum(productionETAFields),
-        buildingCostCrystal: z.number(),
-        buildingCostTitanium: z.number(),
+        ...buildingCostInput,
         unitAmount: z.number(),
-        buildingETA: z.number(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -391,17 +373,10 @@ export const paUsersRouter = createTRPCRouter({
         buildingETA,
       } = input;
 
-      const player = await ctx.prisma.paUsers.findUnique({
-        where: { nick: ctx.username ?? "" },
-        select: { id: true },
-      });
-
-      if (!player) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Player not found" });
-      }
+      const playerId = await requireOwnPlayerId(ctx);
 
       const data = await ctx.prisma.paUsers.update({
-        where: { id: player.id },
+        where: { id: playerId },
         data: {
           [buildingFieldName]: {
             increment: unitAmount,

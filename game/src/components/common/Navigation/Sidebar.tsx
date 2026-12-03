@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { LINKS, LINK_GROUPS } from "../Header/constants/LINKS";
+import { LINK_GROUPS, linksInGroup } from "../Header/constants/LINKS";
 import NavLink from "./NavLink";
-import { isActive } from "./isActive";
+import { isActive, navLinkState } from "./isActive";
 import BrandMark from "@/components/common/Brand/BrandMark";
 
 /** Desktop navigation: a full sidebar from 1024px, an icon rail from 768px. */
@@ -15,7 +15,7 @@ interface SidebarProps {
 
 const Sidebar = ({ unreadMail = 0, onIntent }: SidebarProps) => {
   const pathname = usePathname();
-  const account = LINKS.filter((link) => link.group === "account");
+  const account = linksInGroup("account");
 
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-16 flex-col border-r border-line bg-rail md:flex lg:w-60">
@@ -41,12 +41,11 @@ const Sidebar = ({ unreadMail = 0, onIntent }: SidebarProps) => {
               {group.label}
             </h2>
             <ul className="flex flex-col gap-0.5">
-              {LINKS.filter((link) => link.group === group.id).map((link) => (
+              {linksInGroup(group.id).map((link) => (
                 <li key={link.id}>
                   <NavLink
                     link={link}
-                    active={isActive(link.href, pathname)}
-                    count={link.href === "/mail" ? unreadMail : 0}
+                    {...navLinkState(link.href, pathname, unreadMail)}
                     collapsible
                     onIntent={onIntent}
                   />

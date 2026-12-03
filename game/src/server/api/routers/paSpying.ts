@@ -1,9 +1,11 @@
 import { z } from "zod";
-import { TRPCError } from "@trpc/server";
 
 import { createTRPCRouter, privateProcedure } from "@/server/api/trpc";
 
 import { calculateLand } from "@/utils/functions";
+
+import { buildingCostInput } from "./inputs";
+import { requireOwnPlayerId } from "./ownership";
 
 /** Allowed dynamic field names for spying/energy on PaUsers */
 const spyingFields = ["ui_roids", "sats"] as const;
@@ -14,9 +16,7 @@ export const paSpyingRouter = createTRPCRouter({
     .input(
       z.object({
         buildingFieldName: z.enum(spyingFields),
-        buildingCostCrystal: z.number(),
-        buildingCostTitanium: z.number(),
-        buildingETA: z.number(),
+        ...buildingCostInput,
         unitAmount: z.number().optional(),
         spyingType: z.enum(["land"]).optional(), // TODO Add more types and make it required
       }),
@@ -25,14 +25,7 @@ export const paSpyingRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const { buildingFieldName, buildingCostCrystal, unitAmount } = input;
 
-      const player = await ctx.prisma.paUsers.findUnique({
-        where: { nick: ctx.username ?? "" },
-        select: { id: true },
-      });
-
-      if (!player) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Player not found" });
-      }
+      const playerId = await requireOwnPlayerId(ctx);
 
       const unitAmountDefault = unitAmount || 0;
 
@@ -40,7 +33,7 @@ export const paSpyingRouter = createTRPCRouter({
 
       return await ctx.prisma.paUsers.update({
         where: {
-          id: player.id,
+          id: playerId,
         },
         data: {
           [buildingFieldName]: {

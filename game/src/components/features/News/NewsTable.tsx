@@ -1,13 +1,12 @@
 import React from "react";
 
-import { ToastComponent } from "@/components/ui";
 import MessageTable from "@/components/ui/tables/MessageTable";
 
 import type { FC } from "react";
 import type { PaNews } from "@prisma/client";
 
 import { api } from "@/utils/api";
-import { applyOptimistic } from "@/utils/optimistic";
+import { applyOptimistic, optimisticFeedback } from "@/utils/optimistic";
 
 interface INewsTableProps {
   isDeletingAll: boolean;
@@ -30,16 +29,10 @@ const NewsTable: FC<INewsTableProps> = ({ news, isDeletingAll, nick }) => {
         );
         return { rollback };
       },
-      onSuccess: () => {
-        ToastComponent({ message: "News deleted", type: "success" });
-      },
-      onError: (_error, _variables, context) => {
-        context?.rollback();
-        ToastComponent({ message: "Database error", type: "error" });
-      },
-      onSettled: async () => {
-        await ctx.paNews.getAllNewsByUserId.invalidate();
-      },
+      ...optimisticFeedback({
+        success: "News deleted",
+        settle: () => ctx.paNews.getAllNewsByUserId.invalidate(),
+      }),
     });
 
   const isOnlyCombatReport = news.every(

@@ -1,3 +1,5 @@
+import { ToastComponent } from "@/components/ui";
+
 /**
  * The slice of tRPC's `useUtils()` procedure helpers an optimistic update needs.
  * Keeping it structural lets components pass `utils.paMail.getAllMailByNick` directly.
@@ -28,3 +30,37 @@ export async function applyOptimistic<TInput, TData>(
   procedure.setData(input, (old) => (old ? update(old) : old));
   return () => procedure.setData(input, () => previous);
 }
+
+interface OptimisticFeedbackOptions {
+  /** Toast shown when the server confirms the change */
+  success: string;
+  /** Toast shown when it fails, after the optimistic change is rolled back */
+  error?: string;
+  /** Refetches the affected queries once the mutation settles either way */
+  settle: () => Promise<unknown>;
+}
+
+/**
+ * The `onSuccess` / `onError` / `onSettled` trio shared by optimistic mutations.
+ * Spread it next to an `onMutate` that returns `{ rollback }` from `applyOptimistic`.
+ */
+export const optimisticFeedback = ({
+  success,
+  error = "Database error",
+  settle,
+}: OptimisticFeedbackOptions) => ({
+  onSuccess: () => {
+    ToastComponent({ message: success, type: "success" });
+  },
+  onError: (
+    _error: unknown,
+    _variables: unknown,
+    context: { rollback: () => void } | undefined,
+  ) => {
+    context?.rollback();
+    ToastComponent({ message: error, type: "error" });
+  },
+  onSettled: async () => {
+    await settle();
+  },
+});

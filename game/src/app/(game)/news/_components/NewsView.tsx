@@ -6,7 +6,7 @@ import { useUser } from "@clerk/nextjs";
 import type { PaNews } from "@prisma/client";
 
 import { api } from "@/utils/api";
-import { applyOptimistic } from "@/utils/optimistic";
+import { applyOptimistic, optimisticFeedback } from "@/utils/optimistic";
 
 import { Layout } from "@/components/common/Layout";
 import LoadingSpinner from "@/components/common/Loader/LoadingSpinner";
@@ -14,7 +14,7 @@ import NewsTable from "@/components/features/News/NewsTable";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import PageHeader from "@/components/ui/PageHeader";
 import Panel from "@/components/ui/Panel";
-import { Button, ToastComponent } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { CombatReport } from "@/components/features/News";
 import { isJSON } from "@/utils/functions";
 
@@ -115,16 +115,10 @@ const News = () => {
         );
         return { rollback };
       },
-      onSuccess: () => {
-        ToastComponent({ message: "News deleted", type: "success" });
-      },
-      onError: (_error, _variables, context) => {
-        context?.rollback();
-        ToastComponent({ message: "Database error", type: "error" });
-      },
-      onSettled: async () => {
-        await ctx.paNews.getAllNewsByUserId.invalidate();
-      },
+      ...optimisticFeedback({
+        success: "News deleted",
+        settle: () => ctx.paNews.getAllNewsByUserId.invalidate(),
+      }),
     });
 
   if (!paNews || !paPlayer) {
@@ -181,7 +175,8 @@ const News = () => {
         />
         <div className="flex flex-col gap-4">
           <Panel flush>
-            {paNews && renderNews(isLoading, paNews, isDeletingAll, user.username)}
+            {paNews &&
+              renderNews(isLoading, paNews, isDeletingAll, user.username)}
           </Panel>
           {combatReports &&
             combatReports.map((report) =>

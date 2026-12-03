@@ -16,7 +16,7 @@ import {
   LuLogOut,
 } from "react-icons/lu";
 
-export type LinkGroup = "empire" | "military" | "community" | "account";
+type LinkGroup = "empire" | "military" | "community" | "account";
 
 export interface ILinks {
   id: number;
@@ -122,3 +122,7 @@ export const TAB_BAR_LABELS: Record<string, string> = {
   "/military": "Military",
   "/mail": "Mail",
 };
+
+/** The links shown under one navigation group heading. */
+export const linksInGroup = (group: LinkGroup) =>
+  LINKS.filter((link) => link.group === group);

@@ -3,6 +3,9 @@ import { TRPCError } from "@trpc/server";
 
 import { createTRPCRouter, privateProcedure } from "@/server/api/trpc";
 
+import { buildingCostInput } from "./inputs";
+import { requireOwnPlayerId } from "./ownership";
+
 /** Allowed dynamic field names for construction on PaConstruct */
 const constructFields = [
   "c_crystal",
@@ -26,10 +29,8 @@ export const paConstructRouter = createTRPCRouter({
   constructBuilding: privateProcedure
     .input(
       z.object({
-        buildingCostCrystal: z.number(),
-        buildingCostTitanium: z.number(),
         buildingFieldName: z.enum(constructFields),
-        buildingETA: z.number(),
+        ...buildingCostInput,
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -40,18 +41,11 @@ export const paConstructRouter = createTRPCRouter({
         buildingETA,
       } = input;
 
-      const player = await ctx.prisma.paUsers.findUnique({
-        where: { nick: ctx.username ?? "" },
-        select: { id: true },
-      });
-
-      if (!player) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Player not found" });
-      }
+      const playerId = await requireOwnPlayerId(ctx);
 
       // Fetch the associated PaConstruct for the user
       const paConstruct = await ctx.prisma.paUsers
-        .findUnique({ where: { id: player.id } })
+        .findUnique({ where: { id: playerId } })
         .construction();
 
       if (!paConstruct) {
@@ -74,7 +68,7 @@ export const paConstructRouter = createTRPCRouter({
       // Update the PaUsers
       return await ctx.prisma.paUsers.update({
         where: {
-          id: player.id,
+          id: playerId,
         },
         data: {
           crystal: { decrement: buildingCostCrystal },
@@ -117,9 +111,7 @@ export const paConstructRouter = createTRPCRouter({
     .input(
       z.object({
         buildingFieldName: z.enum(developLandFields),
-        buildingCostCrystal: z.number(),
-        buildingCostTitanium: z.number(),
-        buildingETA: z.number(),
+        ...buildingCostInput,
         unitAmount: z.number().optional(),
       }),
     )

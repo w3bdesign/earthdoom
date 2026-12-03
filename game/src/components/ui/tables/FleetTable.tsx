@@ -26,7 +26,7 @@ interface FleetStatus {
 /**
  * Determines the fleet status based on player state and target data.
  */
-export const getFleetStatus = (
+const getFleetStatus = (
   paPlayer: PaUsers,
   attackTarget: TargetPlayer | null | undefined,
   defendTarget: TargetPlayer | null | undefined,
