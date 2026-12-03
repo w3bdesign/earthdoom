@@ -23,7 +23,7 @@ const Sidebar = ({ unreadMail = 0, onIntent }: SidebarProps) => {
         href="/"
         className="flex h-14 items-center gap-2 border-b border-line px-4 md:justify-center lg:justify-start"
       >
-        <BrandMark />
+        <BrandMark size={32} />
         <span className="text-sm font-bold tracking-[0.18em] text-ink uppercase font-stretch-125% md:sr-only lg:not-sr-only">
           Earth Doom
         </span>

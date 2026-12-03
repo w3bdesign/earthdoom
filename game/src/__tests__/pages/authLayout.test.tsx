@@ -14,8 +14,10 @@ describe("(auth) layout", () => {
     expect(screen.getByTestId("clerk-form")).toBeInTheDocument();
     const brand = screen.getByRole("link", { name: "Earth Doom" });
     expect(brand).toHaveAttribute("href", "/");
-    // Logo badge is shown but hidden from screen readers (the name is the label)
-    expect(brand.querySelector('[aria-hidden="true"]')).toHaveTextContent("E");
+    // The round logo is shown as decoration (empty alt); the wordmark is the label
+    const logo = brand.querySelector("img");
+    expect(logo).toHaveAttribute("alt", "");
+    expect(logo).toHaveAttribute("width", "36");
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });

@@ -1,11 +1,26 @@
-/** The "E" logo badge shown next to the Earth Doom wordmark. Decorative. */
-const BrandMark = () => (
-  <span
-    aria-hidden
-    className="grid h-7 w-7 place-items-center rounded-sm bg-accent text-sm font-bold text-accent-ink"
-  >
-    E
-  </span>
+import Image from "next/image";
+
+import logo from "../../../../public/logo.png";
+
+interface BrandMarkProps {
+  /** Rendered width and height in px (the blog uses 36 in its 64px header). */
+  size?: number;
+}
+
+/**
+ * The round Earth Doom logo, the same art as the blog's header and footer
+ * (`blog/src/assets/logo.png`). Decorative: the wordmark next to it is the label.
+ */
+const BrandMark = ({ size = 36 }: BrandMarkProps) => (
+  <Image
+    src={logo}
+    alt=""
+    width={size}
+    height={size}
+    priority
+    className="shrink-0"
+    style={{ width: size, height: size }}
+  />
 );
 
 export default BrandMark;
