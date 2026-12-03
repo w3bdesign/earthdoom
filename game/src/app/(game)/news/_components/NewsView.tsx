@@ -91,19 +91,18 @@ const renderNews = (
 const News = () => {
   const ctx = api.useUtils();
   const { user, isSignedIn } = useUser();
-  const nick = user?.username ?? "";
-  const isAuthenticated = !!isSignedIn && !!nick;
 
-  // All hooks run unconditionally (rules of hooks); queries wait for the nick.
-  const { data: paNews, isLoading } = api.paNews.getAllNewsByUserId.useQuery(
-    { nick },
-    { enabled: isAuthenticated },
-  );
+  if (!isSignedIn || !user.username) {
+    return null;
+  }
 
-  const { data: paPlayer } = api.paUsers.getPlayerByNick.useQuery(
-    { nick },
-    { enabled: isAuthenticated },
-  );
+  const { data: paNews, isLoading } = api.paNews.getAllNewsByUserId.useQuery({
+    nick: user.username,
+  });
+
+  const { data: paPlayer } = api.paUsers.getPlayerByNick.useQuery({
+    nick: user.username,
+  });
 
   const { mutate: deleteAllNews, isPending: isDeletingAll } =
     api.paNews.deleteAllNews.useMutation({
@@ -127,10 +126,6 @@ const News = () => {
         await ctx.paNews.getAllNewsByUserId.invalidate();
       },
     });
-
-  if (!isAuthenticated) {
-    return null;
-  }
 
   if (!paNews || !paPlayer) {
     return (
@@ -175,8 +170,8 @@ const News = () => {
                 disabled={isDeletingAll}
                 variant="danger"
                 onClick={() => {
-                  if (!nick) return;
-                  deleteAllNews({ nick });
+                  if (!user || !user.username) return;
+                  deleteAllNews({ nick: user.username });
                 }}
               >
                 Delete all
