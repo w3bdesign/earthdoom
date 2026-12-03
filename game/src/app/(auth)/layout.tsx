@@ -2,9 +2,11 @@ import Link from "next/link";
 
 import type { ReactNode } from "react";
 
+import BrandMark from "@/components/common/Brand/BrandMark";
+
 /**
  * Shell for the sign-in and sign-up pages. Signed-out visitors see only the
- * brand and the Clerk form: no game navigation, resource bar or mail badge.
+ * brand (logo + wordmark) and the Clerk form: no game navigation, resource bar or mail badge.
  */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
@@ -12,8 +14,9 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <header className="flex h-16 items-center">
         <Link
           href="/"
-          className="text-sm font-bold tracking-[0.18em] uppercase font-stretch-125%"
+          className="flex items-center gap-3 text-sm font-bold tracking-[0.18em] uppercase font-stretch-125%"
         >
+          <BrandMark />
           Earth Doom
         </Link>
       </header>
