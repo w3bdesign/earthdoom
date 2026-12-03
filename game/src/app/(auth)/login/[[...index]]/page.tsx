@@ -4,28 +4,19 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { SignIn, useUser } from "@clerk/nextjs";
 
-import { Layout } from "@/components/common/Layout";
 import LoadingSpinner from "@/components/common/Loader/LoadingSpinner";
 
 import { api } from "@/utils/api";
 import { getSafeRedirect } from "@/utils/safeRedirect";
 
 const LoadingLayout = () => (
-  <Layout>
-    <div className="container mb-6 flex flex-col items-center justify-center">
-      <div className="mt-12">
-        <LoadingSpinner />
-      </div>
-    </div>
-  </Layout>
+  <div className="mt-12">
+    <LoadingSpinner />
+  </div>
 );
 
 const SignInLayout = () => (
-  <Layout>
-    <div className="mt-6 flex h-[55vh] items-center justify-center">
-      <SignIn path="/login" routing="path" signUpUrl="/register" />
-    </div>
-  </Layout>
+  <SignIn path="/login" routing="path" signUpUrl="/register" />
 );
 
 const getRedirectDestination = (hasExistingPlayer: boolean): string => {
