@@ -1,63 +1,61 @@
-"use client";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { SignIn, useUser } from "@clerk/nextjs";
-
-import LoadingSpinner from "@/components/common/Loader/LoadingSpinner";
-
-import { api } from "@/utils/api";
+import { getViewer, trpc } from "@/trpc/server";
 import { getSafeRedirect } from "@/utils/safeRedirect";
 
-const LoadingLayout = () => (
-  <div className="mt-12">
-    <LoadingSpinner />
-  </div>
-);
+import SignInPanel from "./SignInPanel";
 
-const SignInLayout = () => (
-  <SignIn path="/login" routing="path" signUpUrl="/register" />
-);
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-const getRedirectDestination = (hasExistingPlayer: boolean): string => {
-  if (!hasExistingPlayer) return "/addUser";
-  return (
-    getSafeRedirect(window.location.search, window.location.origin) ?? "/"
-  );
+/** The origin the visitor used, so `redirect_url` can be checked as same-origin. */
+const getRequestOrigin = async (): Promise<string> => {
+  const requestHeaders = await headers();
+  const host =
+    requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  const proto =
+    requestHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim() ?? "https";
+  return `${proto}://${host ?? ""}`;
 };
 
-const usePlayerQuery = (username: string | null | undefined) =>
-  api.paUsers.getPlayerByNick.useQuery(
-    { nick: username || "" },
-    { enabled: !!username },
-  );
+const getRedirectSearch = async (searchParams: SearchParams) => {
+  const raw = (await searchParams).redirect_url;
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return value ? `?${new URLSearchParams({ redirect_url: value }).toString()}` : "";
+};
+
+/** The viewer's player, or undefined if the lookup failed (the client then decides). */
+const findPlayer = async (nick: string) => {
+  try {
+    return await trpc.paUsers.getPlayerByNick({ nick });
+  } catch {
+    return undefined;
+  }
+};
 
 /**
- * Renders the Login page.
- * Signed-out visitors get the embedded Clerk sign-in; signed-in users are
- * redirected to `redirect_url` (or the home page) or, without a player yet, to addUser.
- *
- * @return {JSX.Element} The Login page component.
+ * Login page. Auth is decided on the server: signed-in visitors are redirected
+ * before anything renders, so signed-out visitors get the sign-in form straight
+ * away instead of a spinner while Clerk works out that nobody is signed in.
  */
-// fallow-ignore-next-line complexity
-const Login = () => {
-  const router = useRouter();
-  const { user, isLoaded: isUserLoaded } = useUser();
-  const { data: paPlayer, isLoading: isPlayerLoading } = usePlayerQuery(
-    user?.username,
-  );
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const viewer = await getViewer();
 
-  const isReady = isUserLoaded && !isPlayerLoading;
-  const hasExistingPlayer = !!paPlayer?.id;
+  if (viewer) {
+    const player = await findPlayer(viewer.nick);
+    if (player === null) redirect("/addUser");
+    if (player) {
+      const destination = getSafeRedirect(
+        await getRedirectSearch(searchParams),
+        await getRequestOrigin(),
+      );
+      redirect(destination ?? "/");
+    }
+  }
 
-  useEffect(() => {
-    if (!isReady || !user) return;
-    void router.push(getRedirectDestination(hasExistingPlayer));
-  }, [user, isReady, hasExistingPlayer, router]);
-
-  if (isUserLoaded && !user) return <SignInLayout />;
-
-  return <LoadingLayout />;
-};
-
-export default Login;
+  return <SignInPanel />;
+}
