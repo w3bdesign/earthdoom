@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
-import Logout from "../../pages/logout";
+import Logout from "@/app/(game)/logout/page";
 
 const mockSignOut = jest.fn();
 

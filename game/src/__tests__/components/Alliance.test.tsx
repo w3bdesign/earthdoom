@@ -26,7 +26,7 @@ const mockRefetch = jest.fn();
 
 jest.mock("../../utils/api", () => ({
   api: {
-    useContext: () => ({
+    useUtils: () => ({
       paTag: {
         getAll: {
           invalidate: mockInvalidate,

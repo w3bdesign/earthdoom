@@ -14,6 +14,18 @@ const mail: ILinks = {
 };
 
 describe("NavLink", () => {
+  it("reports intent (hover, focus, touch) with its href so data can be prefetched", () => {
+    const onIntent = jest.fn();
+    render(<NavLink link={mail} active={false} onIntent={onIntent} />);
+    const link = screen.getByRole("link", { name: "Mail" });
+    fireEvent.mouseEnter(link);
+    fireEvent.focus(link);
+    fireEvent.touchStart(link);
+    expect(onIntent).toHaveBeenCalledTimes(3);
+    expect(onIntent).toHaveBeenCalledWith("/mail");
+  });
+
+
   it("renders a link with its text", () => {
     render(<NavLink link={mail} active={false} />);
     const link = screen.getByRole("link", { name: "Mail" });

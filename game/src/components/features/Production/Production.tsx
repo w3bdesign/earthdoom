@@ -115,7 +115,7 @@ function getProductionStatus(
 const TD = "px-3 py-3 align-middle text-ink lg:px-4";
 
 const ProductionRow: FC<BuildingRowProps> = ({ paPlayer, production }) => {
-  const ctx = api.useContext();
+  const ctx = api.useUtils();
   const { isLoaded } = useUser();
   const unitAmountRef = useRef<HTMLInputElement>(null);
 
@@ -123,7 +123,6 @@ const ProductionRow: FC<BuildingRowProps> = ({ paPlayer, production }) => {
     onSuccess: async () => {
       ToastComponent({ message: "Training started", type: "success" });
       await ctx.paUsers.getPlayerByNick.invalidate();
-      await ctx.paUsers.getPlayerByNick.refetch();
     },
     onError: () => {
       ToastComponent({ message: "Database error", type: "error" });

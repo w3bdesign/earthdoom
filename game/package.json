@@ -1,5 +1,5 @@
 {
-  "name": "earthdoom-game",
+  "name": "earthdoom-game-app",
   "version": "0.5.0",
   "private": true,
   "scripts": {
@@ -20,7 +20,6 @@
     "@tanstack/react-query": "^5.101.0",
     "@tanstack/react-query-devtools": "^5.62.14",
     "@trpc/client": "^11.17.0",
-    "@trpc/next": "^11.17.0",
     "@trpc/react-query": "^11.17.0",
     "@trpc/server": "^11.17.0",
     "chart.js": "^4.5.1",
@@ -32,6 +31,7 @@
     "react-hot-toast": "^2.4.1",
     "react-icons": "^5.4.0",
     "react-use": "^17.6.0",
+    "server-only": "^0.0.1",
     "superjson": "2.2.7",
     "zod": "^4.0.0"
   },

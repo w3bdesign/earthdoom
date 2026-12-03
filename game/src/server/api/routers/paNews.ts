@@ -1,13 +1,11 @@
 import { createTRPCRouter, privateProcedure } from "@/server/api/trpc";
 
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
-export const paNewsRouter = createTRPCRouter({
-  getAll: privateProcedure.query(async ({ ctx }) => {
-    const news = await ctx.prisma.paNews.findMany();
-    return { news };
-  }),
+import { assertOwnNick, findOwnPlayerId, getOwnPlayerId } from "./ownership";
 
+export const paNewsRouter = createTRPCRouter({
   addNews: privateProcedure
     .input(
       z.object({
@@ -32,14 +30,14 @@ export const paNewsRouter = createTRPCRouter({
   getAllNewsByUserId: privateProcedure
     .input(z.object({ nick: z.string() }))
     .query(async ({ ctx, input }) => {
-      const user = await ctx.prisma.paUsers.findUnique({
-        where: { nick: input.nick },
-        select: { id: true },
-      });
+      assertOwnNick(ctx, input.nick);
+      const owner = await findOwnPlayerId(ctx);
+      // Without a player there is no news; `sentTo: undefined` would match everyone
+      if (owner === null) return { news: [] };
 
       const news = await ctx.prisma.paNews.findMany({
         where: {
-          sentTo: user?.id,
+          sentTo: owner,
         },
         orderBy: { time: "desc" },
       });
@@ -50,25 +48,27 @@ export const paNewsRouter = createTRPCRouter({
   deleteSingleNews: privateProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ ctx, input }) => {
-      const deleteNews = await ctx.prisma.paNews.delete({
-        where: {
-          id: input.id,
-        },
+      const owner = await getOwnPlayerId(ctx);
+      const deleteNews = await ctx.prisma.paNews.deleteMany({
+        where: { id: input.id, sentTo: owner },
       });
+      if (deleteNews.count === 0) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "News not found" });
+      }
       return { deleteNews };
     }),
 
   deleteAllNews: privateProcedure
     .input(z.object({ nick: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      const user = await ctx.prisma.paUsers.findUnique({
-        where: { nick: input.nick },
-        select: { id: true },
-      });
+      assertOwnNick(ctx, input.nick);
+      // getOwnPlayerId throws without a player, so the filter is never undefined
+      // (an undefined `sentTo` would delete every player's news)
+      const owner = await getOwnPlayerId(ctx);
 
       const deleteNews = await ctx.prisma.paNews.deleteMany({
         where: {
-          sentTo: user?.id,
+          sentTo: owner,
         },
       });
       return { deleteNews };

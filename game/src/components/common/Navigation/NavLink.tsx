@@ -10,6 +10,8 @@ interface NavLinkProps {
   /** Icon-only on medium screens (collapsed sidebar) */
   collapsible?: boolean;
   onNavigate?: () => void;
+  /** Called on hover/focus/touch so the page's data can be prefetched */
+  onIntent?: (href: string) => void;
 }
 
 /** A sidebar or sheet link with an icon, the current-page state and an optional count. */
@@ -19,10 +21,12 @@ const NavLink = ({
   count = 0,
   collapsible = false,
   onNavigate,
+  onIntent,
 }: NavLinkProps) => {
   const { href, text, target, icon: Icon } = link;
   const label = count > 0 ? `${text}, ${count} unread` : text;
   const hide = collapsible ? "md:sr-only lg:not-sr-only" : "";
+  const intent = onIntent ? () => onIntent(href) : undefined;
 
   return (
     <Link
@@ -33,6 +37,9 @@ const NavLink = ({
       aria-label={collapsible ? label : undefined}
       title={collapsible ? text : undefined}
       onClick={onNavigate}
+      onMouseEnter={intent}
+      onFocus={intent}
+      onTouchStart={intent}
       className={`group relative flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors ${
         collapsible ? "md:justify-center md:px-0 lg:justify-start lg:px-3" : ""
       } ${

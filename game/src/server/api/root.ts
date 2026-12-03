@@ -1,4 +1,4 @@
-import { createTRPCRouter } from "@/server/api/trpc";
+import { createCallerFactory, createTRPCRouter } from "@/server/api/trpc";
 
 // Import all routers
 import { paUsersRouter } from "@/server/api/routers/paUsers";
@@ -26,3 +26,6 @@ export const appRouter = createTRPCRouter({
 
 // export type definition of API
 export type AppRouter = typeof appRouter;
+
+/** Server-side caller for the whole API (RSC prefetching). */
+export const createCaller = createCallerFactory(appRouter);

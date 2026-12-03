@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useDebounce } from "react-use";
 import Link from "next/link";
 import { LuShield, LuSwords } from "react-icons/lu";
 
@@ -14,11 +15,18 @@ import Panel from "@/components/ui/Panel";
 
 export type { PaPlayer } from "@/types/player";
 
+export type Mode = "attack" | "defend";
+
 interface IMilitaryProps {
   paPlayer: PaPlayer;
+  /** Pre-filled target nick, e.g. from `/military?target=` (Ranking page) */
+  initialTarget?: string;
+  /** Pre-selected mode, e.g. from `/military?action=defend` */
+  initialMode?: Mode;
 }
 
-type Mode = "attack" | "defend";
+/** Wait this long after the last keystroke before looking the target up */
+const TARGET_LOOKUP_DEBOUNCE_MS = 300;
 
 const ENERGY_PER_SHIP = 9;
 
@@ -62,35 +70,56 @@ const ModeSwitch: FC<{ mode: Mode; onChange: (mode: Mode) => void }> = ({
   </fieldset>
 );
 
-const Military: FC<IMilitaryProps> = ({ paPlayer }) => {
-  const ctx = api.useContext();
+const Military: FC<IMilitaryProps> = ({
+  paPlayer,
+  initialTarget = "",
+  initialMode = "attack",
+}) => {
+  const ctx = api.useUtils();
 
-  const [mode, setMode] = useState<Mode>("attack");
-  const [target, setTarget] = useState<string>("");
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [target, setTarget] = useState<string>(initialTarget);
+  // Debounced nick used to warm the cache for the target (one request per pause, not per key)
+  const [lookupNick, setLookupNick] = useState<string>(initialTarget.trim());
+  useDebounce(() => setLookupNick(target.trim()), TARGET_LOOKUP_DEBOUNCE_MS, [
+    target,
+  ]);
   const [error, setError] = useState<string>("");
 
   const { mutate: addNews } = api.paNews.addNews.useMutation({
     onSuccess: async () => {
       ToastComponent({ message: "News added", type: "success" });
       await ctx.paNews.getAllNewsByUserId.invalidate();
-      await ctx.paNews.getAllNewsByUserId.refetch();
     },
     onError: () => {
       ToastComponent({ message: "Error ...", type: "error" });
     },
   });
 
-  const { data: targetedPlayer } = api.paUsers.getPlayerByNick.useQuery(
-    { nick: target },
-    { enabled: target.length > 3 },
+  // Warms the cache so the target is known by the time the fleet is sent
+  api.paUsers.getPlayerByNick.useQuery(
+    { nick: lookupNick },
+    { enabled: lookupNick.length > 3 },
   );
 
   const { mutate: militaryAction, isPending: isLoading } =
     api.paMilitary.militaryAction.useMutation({
       onSuccess: async (_data, variables) => {
         ToastComponent({ message: "Troops are on their way", type: "success" });
-        await ctx.paUsers.getPlayerByNick.invalidate();
-        await ctx.paUsers.getPlayerByNick.refetch();
+        // Resolve the player that was actually targeted (usually already cached
+        // by the debounced lookup), not whatever the input holds now. Done before
+        // invalidating so the cached entry is still usable.
+        const targetNick = { nick: variables.target };
+        let targetedPlayer = ctx.paUsers.getPlayerByNick.getData(targetNick);
+        if (!targetedPlayer) {
+          try {
+            targetedPlayer = await ctx.paUsers.getPlayerByNick.fetch(targetNick);
+          } catch {
+            // The attack itself succeeded; a failed lookup only skips the news item
+            targetedPlayer = undefined;
+          }
+        }
+        void ctx.paUsers.getPlayerByNick.invalidate();
 
         if (targetedPlayer) {
           addNews(
@@ -118,7 +147,6 @@ const Military: FC<IMilitaryProps> = ({ paPlayer }) => {
       onSuccess: async () => {
         ToastComponent({ message: "Troops are returning", type: "success" });
         await ctx.paUsers.getPlayerByNick.invalidate();
-        await ctx.paUsers.getPlayerByNick.refetch();
       },
       onError: () => {
         ToastComponent({ message: "Error ...", type: "error" });

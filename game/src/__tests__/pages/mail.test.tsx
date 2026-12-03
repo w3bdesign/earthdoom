@@ -1,35 +1,63 @@
 import React from "react";
 import { render, screen, act, fireEvent } from "@testing-library/react";
-import Mail from "../../pages/mail";
+import Mail from "@/app/(game)/mail/_components/MailView";
 
 const mockUsePlayerData = jest.fn();
 jest.mock("../../utils/usePlayerData", () => ({
   usePlayerData: () => mockUsePlayerData(),
 }));
 
-let capturedMarkSeenOnSuccess: (() => Promise<void>) | undefined;
-let capturedMarkSeenOnError: (() => void) | undefined;
+type Rollback = { rollback: () => void } | undefined;
+let capturedMarkSeenOnSuccess: (() => Promise<void> | void) | undefined;
+let capturedMarkSeenOnError:
+  | ((error?: unknown, variables?: unknown, context?: Rollback) => void)
+  | undefined;
+let capturedMarkSeenOnMutate: (() => Promise<Rollback>) | undefined;
+let capturedMarkSeenOnSettled: (() => Promise<void>) | undefined;
 const mockMarkAsSeen = jest.fn();
 const mockGetAllMail = jest.fn();
 const mockInvalidate = jest.fn().mockResolvedValue(undefined);
+const mockInvalidateUnseen = jest.fn().mockResolvedValue(undefined);
 const mockRefetch = jest.fn().mockResolvedValue(undefined);
+
+/** Minimal in-memory stand-in for the tRPC cache helpers used optimistically */
+const mockCache = new Map<string, unknown>();
+const mockCachedProc = (name: string) => ({
+  cancel: jest.fn().mockResolvedValue(undefined),
+  getData: () => mockCache.get(name),
+  setData: (_input: unknown, updater: (old: unknown) => unknown) => {
+    mockCache.set(name, updater(mockCache.get(name)));
+  },
+});
 
 jest.mock("../../utils/api", () => ({
   api: {
-    useContext: () => ({
+    useUtils: () => ({
       paMail: {
-        getAllMailByNick: { invalidate: mockInvalidate, refetch: mockRefetch },
+        getAllMailByNick: {
+          ...mockCachedProc("all"),
+          invalidate: mockInvalidate,
+          refetch: mockRefetch,
+        },
+        getUnseenMailByUserId: {
+          ...mockCachedProc("unseen"),
+          invalidate: mockInvalidateUnseen,
+        },
       },
     }),
     paMail: {
       getAllMailByNick: { useQuery: () => mockGetAllMail() },
       markAsSeen: {
         useMutation: (opts: {
-          onSuccess?: () => Promise<void>;
-          onError?: () => void;
+          onMutate?: () => Promise<Rollback>;
+          onSuccess?: () => Promise<void> | void;
+          onError?: (e?: unknown, v?: unknown, c?: Rollback) => void;
+          onSettled?: () => Promise<void>;
         }) => {
+          capturedMarkSeenOnMutate = opts.onMutate;
           capturedMarkSeenOnSuccess = opts.onSuccess;
           capturedMarkSeenOnError = opts.onError;
+          capturedMarkSeenOnSettled = opts.onSettled;
           return { mutate: mockMarkAsSeen, isLoading: false };
         },
       },
@@ -37,9 +65,6 @@ jest.mock("../../utils/api", () => ({
   },
 }));
 
-jest.mock("next/router", () => ({
-  useRouter: () => ({ query: {} }),
-}));
 
 jest.mock("../../components/common/Layout", () => ({
   Layout: ({ children }: { children: React.ReactNode }) => (
@@ -123,6 +148,19 @@ describe("Mail page", () => {
     mockGetAllMail.mockReturnValue({ data: null, isLoading: false });
   });
 
+  it("shows the new-mail form when a ?nick= recipient is passed in", () => {
+    setupWithMail({ mail: [] });
+    render(<Mail recipientNick="Rival" />);
+    expect(screen.getByText("New mail to Rival")).toBeInTheDocument();
+    expect(screen.getByTestId("new-mail")).toBeInTheDocument();
+  });
+
+  it("hides the new-mail form without a ?nick= recipient", () => {
+    setupWithMail({ mail: [] });
+    render(<Mail />);
+    expect(screen.queryByTestId("new-mail")).not.toBeInTheDocument();
+  });
+
   it("renders null when user is not authenticated", () => {
     mockUsePlayerData.mockReturnValue({
       paPlayer: null,
@@ -191,16 +229,54 @@ describe("Mail page", () => {
     expect(mockMarkAsSeen).toHaveBeenCalledWith({ sentTo: 1 });
   });
 
-  it("calls invalidate and refetch on markAsSeen success", async () => {
+  it("invalidates inbox and unread badge once settled, without a redundant refetch", async () => {
     setupWithMail({ mail: [] });
     render(<Mail />);
 
     await act(async () => {
-      await capturedMarkSeenOnSuccess?.();
+      await capturedMarkSeenOnSettled?.();
     });
 
     expect(mockInvalidate).toHaveBeenCalled();
-    expect(mockRefetch).toHaveBeenCalled();
+    expect(mockInvalidateUnseen).toHaveBeenCalled();
+    expect(mockRefetch).not.toHaveBeenCalled();
+  });
+
+  it("marks everything seen and clears the badge before the server answers", async () => {
+    mockCache.set("all", { mail: [{ id: 1, seen: 0 }, { id: 2, seen: 0 }] });
+    mockCache.set("unseen", { email: [{ id: 1 }, { id: 2 }] });
+    setupWithMail({ mail: [] });
+    render(<Mail />);
+
+    await act(async () => {
+      await capturedMarkSeenOnMutate?.();
+    });
+
+    expect(mockCache.get("all")).toEqual({
+      mail: [
+        { id: 1, seen: 1 },
+        { id: 2, seen: 1 },
+      ],
+    });
+    expect(mockCache.get("unseen")).toEqual({ email: [] });
+  });
+
+  it("rolls the optimistic update back when markAsSeen fails", async () => {
+    const before = { mail: [{ id: 1, seen: 0 }] };
+    const unseenBefore = { email: [{ id: 1 }] };
+    mockCache.set("all", before);
+    mockCache.set("unseen", unseenBefore);
+    setupWithMail({ mail: [] });
+    render(<Mail />);
+
+    let context: Rollback;
+    await act(async () => {
+      context = await capturedMarkSeenOnMutate?.();
+    });
+    act(() => capturedMarkSeenOnError?.(new Error("db"), undefined, context));
+
+    expect(mockCache.get("all")).toBe(before);
+    expect(mockCache.get("unseen")).toBe(unseenBefore);
   });
 
   it("shows success toast on markAsSeen success", async () => {

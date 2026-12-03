@@ -3,22 +3,25 @@ import { TRPCError } from "@trpc/server";
 
 import { z } from "zod";
 
+import { assertOwnNick, getOwnPlayerId } from "./ownership";
+
 export const paMailRouter = createTRPCRouter({
-  getAll: privateProcedure.query(async ({ ctx }) => {
-    const mails = await ctx.prisma.paMail.findMany();
-    return { email: mails };
-  }),
   getUnseenMailByUserId: privateProcedure
     .input(z.object({ nick: z.string() }))
     .query(async ({ ctx, input }) => {
+      assertOwnNick(ctx, input.nick);
       const user = await ctx.prisma.paUsers.findUnique({
         where: { nick: input.nick },
         select: { id: true },
       });
 
+      // No player yet (e.g. right after sign-up): there is no mailbox. Without
+      // this guard `sentTo: undefined` would drop the filter and match everyone.
+      if (!user) return { email: [] };
+
       const mails = await ctx.prisma.paMail.findMany({
         where: {
-          sentTo: user?.id,
+          sentTo: user.id,
           seen: 0,
         },
         orderBy: { time: "desc" },
@@ -30,6 +33,7 @@ export const paMailRouter = createTRPCRouter({
   getAllMailByNick: privateProcedure
     .input(z.object({ nick: z.string() }))
     .query(async ({ ctx, input }) => {
+      assertOwnNick(ctx, input.nick);
       const user = await ctx.prisma.paUsers.findUnique({
         where: { nick: input.nick },
         select: { id: true },
@@ -88,18 +92,23 @@ export const paMailRouter = createTRPCRouter({
   deleteEmail: privateProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ ctx, input }) => {
-      const { id } = input;
-
-      return await ctx.prisma.paMail.delete({
-        where: {
-          id,
-        },
+      const owner = await getOwnPlayerId(ctx);
+      const { count } = await ctx.prisma.paMail.deleteMany({
+        where: { id: input.id, sentTo: owner },
       });
+      if (count === 0) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Mail not found" });
+      }
+      return { count };
     }),
   markAsSeen: privateProcedure
     .input(z.object({ sentTo: z.number() }))
     .mutation(async ({ ctx, input }) => {
       const { sentTo } = input;
+      const owner = await getOwnPlayerId(ctx);
+      if (sentTo !== owner) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Not your mailbox" });
+      }
 
       return await ctx.prisma.paMail.updateMany({
         where: {

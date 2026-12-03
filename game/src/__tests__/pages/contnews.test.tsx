@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
-import ContNews from "../../pages/contnews";
+import ContNews from "@/app/(game)/contnews/_components/ContNewsView";
 import { createMockPaPlayer } from "../../test-utils/players";
 
 const mockUseUser = jest.fn();

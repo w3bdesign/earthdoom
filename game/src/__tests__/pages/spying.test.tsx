@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, act } from "@testing-library/react";
-import Spying from "../../pages/spying";
+import Spying from "@/app/(game)/spying/page";
 
 const mockUsePlayerData = jest.fn();
 jest.mock("../../utils/usePlayerData", () => ({
@@ -17,7 +17,7 @@ const mockRefetch = jest.fn().mockResolvedValue(undefined);
 
 jest.mock("../../utils/api", () => ({
   api: {
-    useContext: () => ({
+    useUtils: () => ({
       paUsers: {
         getPlayerByNick: { invalidate: mockInvalidate, refetch: mockRefetch },
       },
@@ -124,7 +124,7 @@ describe("Spying page", () => {
     expect(screen.getByTestId("data-table")).toHaveTextContent("Spying");
   });
 
-  it("calls invalidate and refetch on mutation success", async () => {
+  it("invalidates on mutation success without a redundant refetch", async () => {
     mockUsePlayerData.mockReturnValue({
       paPlayer: createPlayer({ ui_roids: 3 }),
       isAuthenticated: true,
@@ -137,7 +137,7 @@ describe("Spying page", () => {
     });
 
     expect(mockInvalidate).toHaveBeenCalled();
-    expect(mockRefetch).toHaveBeenCalled();
+    expect(mockRefetch).not.toHaveBeenCalled();
   });
 
   it("shows success toast with land found count on mutation success", async () => {

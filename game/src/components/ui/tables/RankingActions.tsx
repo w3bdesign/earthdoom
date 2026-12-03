@@ -2,7 +2,7 @@ import type { FC } from "react";
 import type { IconType } from "react-icons";
 import type { PaPlayerBase } from "@/types/player";
 
-import { useRouter } from "next/router";
+import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { LuMail, LuSwords, LuShield } from "react-icons/lu";
 
@@ -72,11 +72,11 @@ const RankingActions: FC<RankingActionsProps> = ({
   const hasTroops = computeShipCount(currentPlayer) > 0;
   const isProtected = ENABLE_NEWBIE_PROTECTION && newbie > 0;
 
-  const navigateToMail = () => router.push(`/mail?nick=${playerNick}`);
+  const navigateToMail = () => router.push(`/mail?nick=${encodeURIComponent(playerNick)}`);
   const navigateToAttack = () =>
-    router.push(`/military?target=${playerNick}&action=attack`);
+    router.push(`/military?target=${encodeURIComponent(playerNick)}&action=attack`);
   const navigateToDefend = () =>
-    router.push(`/military?target=${playerNick}&action=defend`);
+    router.push(`/military?target=${encodeURIComponent(playerNick)}&action=defend`);
 
   const attackTooltip = isProtected
     ? `Player is protected for ${newbie} more ticks`
