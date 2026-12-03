@@ -54,6 +54,11 @@ export const clerkAppearance: Appearance = {
       boxShadow: `0 0 0 1px ${t.field}`,
       "&:focus": { boxShadow: `0 0 0 1px ${t.accent}, 0 0 0 4px ${t.accent}4d` },
     },
+    // Hide the "Secured by Clerk" badge, which is a sibling of the
+    // "Don't have an account? Sign up" row; keep that row
+    footer: {
+      "& > :not(.cl-footerAction)": { display: "none" },
+    },
     socialButtonsBlockButton: {
       backgroundColor: t.raised,
       boxShadow: `0 0 0 1px ${t.line}`,
