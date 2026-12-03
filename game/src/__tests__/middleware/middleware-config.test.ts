@@ -46,4 +46,29 @@ describe("Middleware Configuration - Validation Tests", () => {
       expect(hasTrpcRoute).toBe(true);
     });
   });
+
+  describe("Matcher", () => {
+    jest.mock("@clerk/nextjs/server", () => ({
+      clerkMiddleware: () => () => undefined,
+      createRouteMatcher: () => () => false,
+    }));
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { config } = require("../../proxy") as { config: { matcher: string[] } };
+    const runsProxy = (pathname: string) =>
+      config.matcher.some((m) => new RegExp(`^${m}$`).test(pathname));
+
+    it.each(["/", "/mail", "/military", "/login", "/api/trpc/paUsers.getAll"])(
+      "runs for %s",
+      (pathname) => expect(runsProxy(pathname)).toBe(true),
+    );
+
+    it.each([
+      // Turbopack dev chunks are named after packages; these used to be redirected
+      "/_next/static/chunks/node_modules_%40trpc_client_dist_1c53kpch560-s._.js",
+      "/_next/static/chunks/2t8d-lz347ni7.css",
+      "/favicon.ico",
+      "/site.webmanifest",
+      "/apple-touch-icon.png",
+    ])("skips static file %s", (pathname) => expect(runsProxy(pathname)).toBe(false));
+  });
 });

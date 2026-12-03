@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 
 import { TRPCReactProvider } from "@/utils/trpc-provider";
+import { clerkAppearance } from "@/utils/clerk-appearance";
 
 import "@/styles/globals.css";
 
@@ -43,14 +44,17 @@ export const viewport: Viewport = {
   themeColor: "#0a0f16",
 };
 
-/** Root layout: html shell, font, auth + data providers. */
+/**
+ * Root layout: html shell, font, auth + data providers. The font variable sits on
+ * <html> so Clerk popovers (portalled to <body>) get Archivo too.
+ */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={archivo.variable}>
       <body>
-        <ClerkProvider>
+        <ClerkProvider appearance={clerkAppearance}>
           <TRPCReactProvider>
-            <div className={`${archivo.variable} font-sans`}>{children}</div>
+            <div className="font-sans">{children}</div>
           </TRPCReactProvider>
         </ClerkProvider>
       </body>
