@@ -1,0 +1,12 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "extends": "./.fallowrc.json",
+  "health": {
+    "coverage": "coverage/fallow/coverage-final.json"
+  },
+  "rules": {
+    "complexity-cyclomatic": "error",
+    "complexity-cognitive": "error",
+    "complexity-crap": "error"
+  }
+}
