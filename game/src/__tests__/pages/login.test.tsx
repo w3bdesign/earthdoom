@@ -11,12 +11,11 @@ jest.mock("next/navigation", () => ({
 const mockUseUser = jest.fn();
 jest.mock("@clerk/nextjs", () => ({
   useUser: () => mockUseUser(),
-  ClerkLoading: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="clerk-loading">{children}</div>
-  ),
-  SignIn: (props: { path: string; signUpUrl: string }) => (
-    <div data-testid="sign-in" data-path={props.path} data-sign-up={props.signUpUrl} />
-  ),
+}));
+
+jest.mock("@/app/(auth)/login/[[...index]]/SignInForm", () => ({
+  __esModule: true,
+  default: () => <div data-testid="sign-in-form" />,
 }));
 
 const mockPlayerQuery = jest.fn();
@@ -39,24 +38,15 @@ describe("Login SignInPanel", () => {
     mockPlayerQuery.mockReturnValue({ data: undefined, isLoading: false });
   });
 
-  it("shows the embedded Clerk sign-in to signed-out visitors, never a spinner", () => {
-    mockUseUser.mockReturnValue({ user: null, isLoaded: true });
+  it.each([
+    ["signed-out visitors", { user: null, isLoaded: true }],
+    ["visitors while Clerk loads", { user: undefined, isLoaded: false }],
+  ])("shows the sign-in form to %s, never a spinner", (_, clerkUser) => {
+    mockUseUser.mockReturnValue(clerkUser);
     render(<SignInPanel />);
-    const signIn = screen.getByTestId("sign-in");
-    expect(signIn).toHaveAttribute("data-path", "/login");
-    expect(signIn).toHaveAttribute("data-sign-up", "/register");
+    expect(screen.getByTestId("sign-in-form")).toBeInTheDocument();
     expect(screen.queryByTestId("spinner")).not.toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
-  });
-
-  it("shows a sign-in placeholder (not a spinner) while Clerk is still loading", () => {
-    mockUseUser.mockReturnValue({ user: undefined, isLoaded: false });
-    render(<SignInPanel />);
-    expect(screen.getByTestId("clerk-loading")).toContainElement(
-      screen.getByRole("status"),
-    );
-    expect(screen.getByText("Loading sign-in...")).toBeInTheDocument();
-    expect(screen.queryByTestId("spinner")).not.toBeInTheDocument();
   });
 
   it("waits for the player lookup after signing in", () => {

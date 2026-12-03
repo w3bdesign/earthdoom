@@ -37,7 +37,8 @@ export const clerkAppearance: Appearance = {
     colorInputForeground: t.ink,
     colorPrimary: t.accent,
     colorPrimaryForeground: t["accent-ink"],
-    colorRing: t.accent,
+    // v7 draws the ring at full opacity; 4d (30%) keeps it as soft as the focus shadow
+    colorRing: `${t.accent}4d`,
     colorDanger: t.hostile,
     colorSuccess: t.friendly,
     colorWarning: t.caution,

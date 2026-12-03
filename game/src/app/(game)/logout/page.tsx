@@ -1,8 +1,6 @@
 "use client";
 
-import { SignInButton, SignedIn, SignedOut } from "@clerk/nextjs";
-
-import { useClerk } from "@clerk/nextjs";
+import { Show, SignInButton, useClerk } from "@clerk/nextjs";
 
 import { Layout } from "@/components/common/Layout";
 import { Button } from "@/components/ui";
@@ -21,19 +19,19 @@ const Logout = () => {
       <Layout>
         <PageHeader title="Log out" />
         <Panel>
-          <SignedIn>
+          <Show when="signed-in">
             <p className="mb-4 text-sm text-muted">
               Your empire keeps running while you are away.
             </p>
             <Button variant="secondary" onClick={() => signOut()}>
               Log out
             </Button>
-          </SignedIn>
-          <SignedOut>
+          </Show>
+          <Show when="signed-out">
             <SignInButton>
               <Button>Sign in</Button>
             </SignInButton>
-          </SignedOut>
+          </Show>
         </Panel>
       </Layout>
     </>

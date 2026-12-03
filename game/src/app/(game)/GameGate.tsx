@@ -1,6 +1,6 @@
 "use client";
 
-import { RedirectToSignIn, SignedIn, SignedOut } from "@clerk/nextjs";
+import { RedirectToSignIn, Show } from "@clerk/nextjs";
 import { Toaster, type ToasterProps } from "react-hot-toast";
 
 import type { ReactNode } from "react";
@@ -14,14 +14,9 @@ const TOAST_OPTIONS: ToasterProps["toastOptions"] = {
 /** Every game page requires a signed-in user; signed-out visitors go to sign in. */
 export default function GameGate({ children }: { children: ReactNode }) {
   return (
-    <>
-      <SignedIn>
-        <Toaster position="top-center" toastOptions={TOAST_OPTIONS} />
-        {children}
-      </SignedIn>
-      <SignedOut>
-        <RedirectToSignIn />
-      </SignedOut>
-    </>
+    <Show when="signed-in" fallback={<RedirectToSignIn />}>
+      <Toaster position="top-center" toastOptions={TOAST_OPTIONS} />
+      {children}
+    </Show>
   );
 }

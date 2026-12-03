@@ -6,11 +6,8 @@ const mockSignOut = jest.fn();
 
 jest.mock("@clerk/nextjs", () => ({
   useClerk: () => ({ signOut: mockSignOut }),
-  SignedIn: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="signed-in">{children}</div>
-  ),
-  SignedOut: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="signed-out">{children}</div>
+  Show: ({ when, children }: { when: string; children: React.ReactNode }) => (
+    <div data-testid={when}>{children}</div>
   ),
   SignInButton: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="sign-in-button">{children}</div>
@@ -47,13 +44,13 @@ describe("Logout page", () => {
     expect(screen.getByTestId("layout")).toBeInTheDocument();
   });
 
-  it("renders SignedIn section with sign out button", () => {
+  it("renders the signed-in section with a log out button", () => {
     render(<Logout />);
     expect(screen.getByTestId("signed-in")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
   });
 
-  it("renders SignedOut section with sign in button", () => {
+  it("renders the signed-out section with a sign in button", () => {
     render(<Logout />);
     expect(screen.getByTestId("signed-out")).toBeInTheDocument();
     expect(screen.getByText("Sign in")).toBeInTheDocument();

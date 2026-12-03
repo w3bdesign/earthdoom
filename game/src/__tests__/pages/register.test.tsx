@@ -8,10 +8,8 @@ jest.mock("@clerk/nextjs", () => ({
     <div data-testid="sign-up" data-path={props.path} data-redirect={props.fallbackRedirectUrl} />
   ),
   UserButton: () => <div data-testid="user-button" />,
-  SignedIn: ({ children }: { children: React.ReactNode }) =>
-    mockSignedIn.current ? <>{children}</> : null,
-  SignedOut: ({ children }: { children: React.ReactNode }) =>
-    mockSignedIn.current ? null : <>{children}</>,
+  Show: ({ when, children }: { when: string; children: React.ReactNode }) =>
+    (when === "signed-in") === mockSignedIn.current ? <>{children}</> : null,
 }));
 
 jest.mock("@/components/common/Layout", () => ({
