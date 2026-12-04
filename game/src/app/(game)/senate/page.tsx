@@ -13,7 +13,7 @@ const Senate = () => {
       />
       <Panel>
         <p className="text-sm text-muted">
-          The senate isn't available yet. Check back after a future update.
+          The senate isn&apos;t available yet. Check back after a future update.
         </p>
       </Panel>
     </Layout>

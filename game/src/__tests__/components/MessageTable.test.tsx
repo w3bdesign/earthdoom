@@ -12,11 +12,11 @@ describe("MessageTable", () => {
   const defaultProps = {
     items: mockItems,
     isDeleting: false,
-    onDelete: jest.fn(),
+    onDelete: vi.fn(),
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("renders null when items array is empty", () => {
@@ -76,7 +76,7 @@ describe("MessageTable", () => {
   });
 
   it("calls onDelete with correct id when Delete button is clicked", () => {
-    const onDelete = jest.fn();
+    const onDelete = vi.fn();
     render(<MessageTable {...defaultProps} onDelete={onDelete} />);
     const deleteButtons = screen.getAllByRole("button", { name: /delete/i });
     fireEvent.click(deleteButtons[1]!);

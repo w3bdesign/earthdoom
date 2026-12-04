@@ -5,7 +5,7 @@ import showConfirmationToast from "../../components/ui/notifications/Confirmatio
 
 describe("ConfirmationToast", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     // Start every test with an empty toast store
     act(() => {
       toast.remove();
@@ -22,7 +22,7 @@ describe("ConfirmationToast", () => {
   });
 
   it("displays the confirmation message", async () => {
-    const onConfirm = jest.fn();
+    const onConfirm = vi.fn();
 
     render(<Toaster />);
     
@@ -39,7 +39,7 @@ describe("ConfirmationToast", () => {
   });
 
   it("displays custom button text", async () => {
-    const onConfirm = jest.fn();
+    const onConfirm = vi.fn();
 
     render(<Toaster />);
     
@@ -59,7 +59,7 @@ describe("ConfirmationToast", () => {
   });
 
   it("calls onConfirm when confirm button is clicked", async () => {
-    const onConfirm = jest.fn();
+    const onConfirm = vi.fn();
 
     render(<Toaster />);
     
@@ -82,7 +82,7 @@ describe("ConfirmationToast", () => {
   });
 
   it("does not call onConfirm when cancel button is clicked", async () => {
-    const onConfirm = jest.fn();
+    const onConfirm = vi.fn();
 
     render(<Toaster />);
     
@@ -105,7 +105,7 @@ describe("ConfirmationToast", () => {
   });
 
   it("uses default button text when not provided", async () => {
-    const onConfirm = jest.fn();
+    const onConfirm = vi.fn();
 
     render(<Toaster />);
     

@@ -1,19 +1,20 @@
-import React from "react";
+import type React from "react";
 import { render, screen, act } from "@testing-library/react";
 import Construction from "@/app/(game)/construct/page";
+import { ToastComponent } from "../../components/ui";
 
-const mockUsePlayerData = jest.fn();
-jest.mock("../../utils/usePlayerData", () => ({
+const mockUsePlayerData = vi.fn();
+vi.mock("../../utils/usePlayerData", () => ({
   usePlayerData: () => mockUsePlayerData(),
 }));
 
 let capturedOnSuccess: (() => Promise<void>) | undefined;
 let capturedOnError: (() => void) | undefined;
-const mockMutate = jest.fn();
-const mockInvalidate = jest.fn().mockResolvedValue(undefined);
-const mockRefetch = jest.fn().mockResolvedValue(undefined);
+const mockMutate = vi.fn();
+const mockInvalidate = vi.fn().mockResolvedValue(undefined);
+const mockRefetch = vi.fn().mockResolvedValue(undefined);
 
-jest.mock("../../utils/api", () => ({
+vi.mock("../../utils/api", () => ({
   api: {
     useUtils: () => ({
       paUsers: {
@@ -35,7 +36,7 @@ jest.mock("../../utils/api", () => ({
   },
 }));
 
-jest.mock("../../components/common/PageShell", () => ({
+vi.mock("../../components/common/PageShell", () => ({
   __esModule: true,
   default: ({
     isAuthenticated,
@@ -52,15 +53,15 @@ jest.mock("../../components/common/PageShell", () => ({
   },
 }));
 
-jest.mock("../../components/ui", () => ({
+vi.mock("../../components/ui", () => ({
   Button: () => <button>Button</button>,
   AdvancedDataTable: ({ caption }: { caption: string }) => (
     <div data-testid="data-table">{caption}</div>
   ),
-  ToastComponent: jest.fn(),
+  ToastComponent: vi.fn(),
 }));
 
-jest.mock("../../components/features/Construct/constants/BUILDINGS", () => ({
+vi.mock("../../components/features/Construct/constants/BUILDINGS", () => ({
   BUILDINGS: [],
 }));
 
@@ -94,7 +95,7 @@ const createPlayer = (overrides = {}) => ({
 });
 
 describe("Construction page", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("renders not-authenticated when user is not logged in", () => {
     mockUsePlayerData.mockReturnValue({
@@ -140,7 +141,6 @@ describe("Construction page", () => {
   });
 
   it("calls ToastComponent with error on mutation error", () => {
-    const { ToastComponent } = jest.requireMock("../../components/ui");
     mockUsePlayerData.mockReturnValue({
       paPlayer: createPlayer(),
       isAuthenticated: true,
@@ -156,7 +156,6 @@ describe("Construction page", () => {
   });
 
   it("calls ToastComponent with success on mutation success", async () => {
-    const { ToastComponent } = jest.requireMock("../../components/ui");
     mockUsePlayerData.mockReturnValue({
       paPlayer: createPlayer(),
       isAuthenticated: true,

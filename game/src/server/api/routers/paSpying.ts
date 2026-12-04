@@ -7,10 +7,10 @@ import { createTRPCRouter, privateProcedure } from "@/server/api/trpc";
 
 import { calculateLand } from "@/utils/functions";
 import {
-  BDU_LABELS,
+  type BDU_LABELS,
   INFILTRATION,
   INFILTRATION_TYPES,
-  UNIT_LABELS,
+  type UNIT_LABELS,
 } from "@/components/features/Spying/constants/SPYING";
 
 import { SPYING_CATALOG } from "./catalog";

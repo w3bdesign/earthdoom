@@ -1,4 +1,5 @@
-import type { DeepMockProxy } from "jest-mock-extended";
+import type { Mock } from "vitest";
+import type { DeepMockProxy } from "vitest-mock-extended";
 import type { PrismaClient, PaUsers, PaConstruct } from "@/generated/prisma/client";
 import type { inferProcedureInput } from "@trpc/server";
 import type { AppRouter } from "../../../../server/api/root";
@@ -8,8 +9,8 @@ import type { ZodType } from "zod";
 import {
   mockDeep as actualMockDeep,
   mockReset as actualMockReset,
-} from "jest-mock-extended";
-import { z } from "zod";
+} from "vitest-mock-extended";
+import { type z } from "zod";
 import { TRPCError } from "@trpc/server";
 import {
   createMockConstruct,
@@ -50,7 +51,7 @@ type RouterResolver<TInput, TOutput> = (
 ) => Promise<TOutput>;
 
 // Mock the entire trpc module
-jest.mock("../../../../server/api/trpc", () => ({
+vi.mock("../../../../server/api/trpc", () => ({
   createTRPCRouter: (routes: Record<string, unknown>) => ({
     createCaller: (ctx: RouterContext) => {
       const router: Record<string, RouterResolver<unknown, unknown>> = {};
@@ -69,25 +70,22 @@ jest.mock("../../../../server/api/trpc", () => ({
     },
   }),
   publicProcedure: {
-    input: (schema: ZodType) => ({
+    input: (_schema: ZodType) => ({
       mutation: (
-        resolver: RouterResolver<z.infer<typeof schema>, unknown>,
+        resolver: RouterResolver<z.infer<typeof _schema>, unknown>,
       ) => ({
         resolve: resolver,
       }),
     }),
   },
   privateProcedure: {
-    input: (schema: ZodType) => ({
-      query: (resolver: RouterResolver<z.infer<typeof schema>, unknown>) => ({
+    input: (_schema: ZodType) => ({
+      query: (resolver: RouterResolver<z.infer<typeof _schema>, unknown>) => ({
         resolve: resolver,
       }),
     }),
   },
 }));
-
-// Import the actual router for integration tests
-import { paUsersRouter as actualPaUsersRouter } from "../../../../server/api/routers/paUsers";
 
 // Define the router with typed procedures for unit tests
 const paUsersRouter = {
@@ -131,11 +129,11 @@ const paUsersRouter = {
 
 describe("paUsers router", () => {
   beforeAll(() => {
-    jest.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   afterAll(() => {
-    (console.error as jest.Mock).mockRestore();
+    (console.error as Mock).mockRestore();
   });
 
   beforeEach(() => {

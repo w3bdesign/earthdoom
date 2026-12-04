@@ -1,8 +1,8 @@
-import React from "react";
+import type React from "react";
 import { render, screen } from "@testing-library/react";
 import Senate from "@/app/(game)/senate/page";
 
-jest.mock("../../components/common/Layout", () => ({
+vi.mock("../../components/common/Layout", () => ({
   Layout: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="layout">{children}</div>
   ),

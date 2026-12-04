@@ -1,4 +1,5 @@
-import React from "react";
+import type { Mock } from "vitest";
+import type React from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import Production from "@/components/features/Production/Production";
@@ -6,18 +7,18 @@ import { ToastComponent } from "@/components/ui";
 import { createMockPaPlayer } from "@/test-utils/players";
 import type { PaPlayer } from "@/types/player";
 
-const mockMutate = jest.fn();
-const mockInvalidate = jest.fn().mockResolvedValue(undefined);
-const mockUseUser = jest.fn();
+const mockMutate = vi.fn();
+const mockInvalidate = vi.fn().mockResolvedValue(undefined);
+const mockUseUser = vi.fn();
 let mockIsPending = false;
 let capturedOptions:
   { onSuccess: () => Promise<void>; onError: () => void } | undefined;
 
-jest.mock("@clerk/nextjs", () => ({
+vi.mock("@clerk/nextjs", () => ({
   useUser: () => mockUseUser(),
 }));
 
-jest.mock("@/utils/api", () => ({
+vi.mock("@/utils/api", () => ({
   api: {
     useUtils: () => ({
       paUsers: { getPlayerByNick: { invalidate: mockInvalidate } },
@@ -33,15 +34,15 @@ jest.mock("@/utils/api", () => ({
   },
 }));
 
-jest.mock("@/components/ui", () => ({
+vi.mock("@/components/ui", () => ({
   Button: ({ children, ...props }: React.ComponentProps<"button">) => (
     <button {...props}>{children}</button>
   ),
-  ToastComponent: jest.fn(),
+  ToastComponent: vi.fn(),
 }));
 
 // Two units: one paid in credits only, one that also costs titanium and needs a war factory
-jest.mock("@/components/features/Production/constants/PRODUCTION", () => ({
+vi.mock("@/components/features/Production/constants/PRODUCTION", () => ({
   PRODUCTION: [
     {
       buildingId: 1,
@@ -70,7 +71,7 @@ jest.mock("@/components/features/Production/constants/PRODUCTION", () => ({
   ],
 }));
 
-const toast = ToastComponent as jest.Mock;
+const toast = ToastComponent as Mock;
 
 const makePlayer = (overrides: Record<string, unknown> = {}) =>
   ({
@@ -89,7 +90,7 @@ const rowFor = (name: string) =>
 
 describe("Production", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockIsPending = false;
     capturedOptions = undefined;
     mockUseUser.mockReturnValue({ isLoaded: true });

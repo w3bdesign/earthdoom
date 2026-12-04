@@ -1,10 +1,10 @@
-import React from "react";
+import type React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Country from "@/app/(game)/country/_components/CountryView";
 
-const mockGetAll = jest.fn();
+const mockGetAll = vi.fn();
 
-jest.mock("../../utils/api", () => ({
+vi.mock("../../utils/api", () => ({
   api: {
     paUsers: {
       getAll: {
@@ -14,13 +14,13 @@ jest.mock("../../utils/api", () => ({
   },
 }));
 
-jest.mock("../../components/common/Layout", () => ({
+vi.mock("../../components/common/Layout", () => ({
   Layout: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="layout">{children}</div>
   ),
 }));
 
-jest.mock("next/link", () => ({
+vi.mock("next/link", () => ({
   __esModule: true,
   default: ({
     children,
@@ -49,7 +49,7 @@ const player = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("Country page", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("renders the layout", () => {
     mockGetAll.mockReturnValue({ data: null });

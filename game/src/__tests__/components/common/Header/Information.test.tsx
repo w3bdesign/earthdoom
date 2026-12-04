@@ -1,16 +1,16 @@
-import React from "react";
+import type React from "react";
 import { render, screen } from "@testing-library/react";
 import Information from "../../../../components/common/Header/Information";
 import { createMockPaPlayer } from "../../../../test-utils/players";
 
 // Mock @clerk/nextjs
-const mockUseUser = jest.fn();
-jest.mock("@clerk/nextjs", () => ({
+const mockUseUser = vi.fn();
+vi.mock("@clerk/nextjs", () => ({
   useUser: () => mockUseUser(),
 }));
 
 // Mock next/link
-jest.mock("next/link", () => {
+vi.mock("next/link", () => {
   const MockLink = ({
     children,
     href,
@@ -25,15 +25,15 @@ jest.mock("next/link", () => {
     </a>
   );
   MockLink.displayName = "MockLink";
-  return MockLink;
+  return { default: MockLink };
 });
 
 // Mock the api utility
-const mockGetHostilesUseQuery = jest.fn();
-const mockGetFriendliesUseQuery = jest.fn();
-const mockGetUnseenMailUseQuery = jest.fn();
+const mockGetHostilesUseQuery = vi.fn();
+const mockGetFriendliesUseQuery = vi.fn();
+const mockGetUnseenMailUseQuery = vi.fn();
 
-jest.mock("@/utils/api", () => ({
+vi.mock("@/utils/api", () => ({
   api: {
     paUsers: {
       getHostiles: {
@@ -53,7 +53,7 @@ jest.mock("@/utils/api", () => ({
 
 describe("Information component", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockUseUser.mockReturnValue({ user: { username: "TestPlayer" } });
     mockGetHostilesUseQuery.mockReturnValue({ data: null, isLoading: false });
     mockGetFriendliesUseQuery.mockReturnValue({ data: null });

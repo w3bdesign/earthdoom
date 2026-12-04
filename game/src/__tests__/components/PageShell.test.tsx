@@ -1,15 +1,15 @@
-import React from "react";
+import type React from "react";
 import { render, screen } from "@testing-library/react";
 import PageShell from "../../components/common/PageShell";
 import { createMockPaPlayer } from "../../test-utils/players";
 
-jest.mock("../../components/common/Layout", () => ({
+vi.mock("../../components/common/Layout", () => ({
   Layout: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="layout">{children}</div>
   ),
 }));
 
-jest.mock("../../components/common/Loader/LoadingSpinner", () => ({
+vi.mock("../../components/common/Loader/LoadingSpinner", () => ({
   __esModule: true,
   default: () => <div data-testid="loading-spinner">Loading...</div>,
 }));

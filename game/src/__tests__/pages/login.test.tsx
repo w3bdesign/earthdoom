@@ -3,23 +3,23 @@ import { render, screen } from "@testing-library/react";
 
 import SignInPanel from "@/app/(auth)/login/[[...index]]/SignInPanel";
 
-const mockPush = jest.fn();
-jest.mock("next/navigation", () => ({
+const mockPush = vi.fn();
+vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-const mockUseUser = jest.fn();
-jest.mock("@clerk/nextjs", () => ({
+const mockUseUser = vi.fn();
+vi.mock("@clerk/nextjs", () => ({
   useUser: () => mockUseUser(),
 }));
 
-jest.mock("@/app/(auth)/login/[[...index]]/SignInForm", () => ({
+vi.mock("@/app/(auth)/login/[[...index]]/SignInForm", () => ({
   __esModule: true,
   default: () => <div data-testid="sign-in-form" />,
 }));
 
-const mockPlayerQuery = jest.fn();
-jest.mock("@/utils/api", () => ({
+const mockPlayerQuery = vi.fn();
+vi.mock("@/utils/api", () => ({
   api: {
     paUsers: {
       getPlayerByNick: { useQuery: (...args: unknown[]) => mockPlayerQuery(...args) },
@@ -27,14 +27,14 @@ jest.mock("@/utils/api", () => ({
   },
 }));
 
-jest.mock("@/components/common/Loader/LoadingSpinner", () => ({
+vi.mock("@/components/common/Loader/LoadingSpinner", () => ({
   __esModule: true,
   default: () => <div data-testid="spinner" />,
 }));
 
 describe("Login SignInPanel", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockPlayerQuery.mockReturnValue({ data: undefined, isLoading: false });
   });
 
@@ -70,7 +70,7 @@ describe("Login SignInPanel", () => {
       data: undefined,
       isLoading: false,
       isError: true,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     });
     render(<SignInPanel />);
     expect(mockPush).not.toHaveBeenCalled();

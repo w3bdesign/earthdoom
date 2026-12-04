@@ -12,8 +12,15 @@
  * tRPC to handle its own authentication via privateProcedure.
  */
 
+// proxy.ts wires Clerk at import time; the Matcher tests only need its config.
+vi.mock("@clerk/nextjs/server", () => ({
+  clerkMiddleware: () => () => undefined,
+  createRouteMatcher: () => () => false,
+}));
+
 import * as fs from "fs";
 import * as path from "path";
+import { config } from "../../proxy";
 
 describe("Middleware Configuration - Validation Tests", () => {
   let middlewareContent: string;
@@ -48,12 +55,6 @@ describe("Middleware Configuration - Validation Tests", () => {
   });
 
   describe("Matcher", () => {
-    jest.mock("@clerk/nextjs/server", () => ({
-      clerkMiddleware: () => () => undefined,
-      createRouteMatcher: () => () => false,
-    }));
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { config } = require("../../proxy") as { config: { matcher: string[] } };
     const runsProxy = (pathname: string) =>
       config.matcher.some((m) => new RegExp(`^${m}$`).test(pathname));
 

@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import { RenderIncoming } from "../../components/ui/notifications/RenderIncoming";
 
-jest.mock("../../components/common/Loader/LoadingSpinner", () => ({
+vi.mock("../../components/common/Loader/LoadingSpinner", () => ({
   __esModule: true,
   default: () => <div data-testid="loading-spinner">Loading...</div>,
 }));

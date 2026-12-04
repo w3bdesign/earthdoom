@@ -1,18 +1,18 @@
-import React from "react";
+import type React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import Military from "@/components/features/Military/Military";
 import { createMockPaPlayer } from "@/test-utils/players";
 import type { PaPlayer } from "@/types/player";
 
-const mockLookup = jest.fn();
-const mockAddNews = jest.fn();
-const mockInvalidatePlayer = jest.fn().mockResolvedValue(undefined);
+const mockLookup = vi.fn();
+const mockAddNews = vi.fn();
+const mockInvalidatePlayer = vi.fn().mockResolvedValue(undefined);
 let capturedMilitaryOnSuccess: (() => Promise<void>) | undefined;
-const mockSendFleet = jest.fn();
-const mockRetreat = jest.fn();
+const mockSendFleet = vi.fn();
+const mockRetreat = vi.fn();
 
-jest.mock("@/utils/api", () => ({
+vi.mock("@/utils/api", () => ({
   api: {
     useUtils: () => ({
       paUsers: {
@@ -44,11 +44,11 @@ jest.mock("@/utils/api", () => ({
   },
 }));
 
-jest.mock("@/components/ui", () => ({
+vi.mock("@/components/ui", () => ({
   Button: ({ children, ...props }: React.ComponentProps<"button">) => (
     <button {...props}>{children}</button>
   ),
-  ToastComponent: jest.fn(),
+  ToastComponent: vi.fn(),
 }));
 
 const player = createMockPaPlayer({
@@ -62,8 +62,8 @@ const player = createMockPaPlayer({
 
 describe("Military", () => {
   beforeEach(() => {
-    jest.useRealTimers();
-    jest.clearAllMocks();
+    vi.useRealTimers();
+    vi.clearAllMocks();
     mockLookup.mockReturnValue({ data: undefined });
   });
 

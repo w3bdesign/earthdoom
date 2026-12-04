@@ -1,18 +1,19 @@
-import React from "react";
+import type React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import InfiltrationPanel from "@/components/features/Spying/InfiltrationPanel";
 import { createMockPaPlayer } from "@/test-utils/players";
 import type { PaPlayer } from "@/types/player";
 import type { ScanReport } from "@/server/api/routers/paSpying";
+import { ToastComponent } from "@/components/ui";
 
-const mockScan = jest.fn();
-const mockInvalidatePlayer = jest.fn().mockResolvedValue(undefined);
+const mockScan = vi.fn();
+const mockInvalidatePlayer = vi.fn().mockResolvedValue(undefined);
 let capturedOnSuccess: ((report: ScanReport) => Promise<void>) | undefined;
 let capturedOnError:
   ((error: { message: string; data?: { code: string } }) => void) | undefined;
 
-jest.mock("@/utils/api", () => ({
+vi.mock("@/utils/api", () => ({
   api: {
     useUtils: () => ({
       paUsers: {
@@ -36,11 +37,11 @@ jest.mock("@/utils/api", () => ({
   },
 }));
 
-jest.mock("@/components/ui", () => ({
+vi.mock("@/components/ui", () => ({
   Button: ({ children, ...props }: React.ComponentProps<"button">) => (
     <button {...props}>{children}</button>
   ),
-  ToastComponent: jest.fn(),
+  ToastComponent: vi.fn(),
 }));
 
 const makePlayer = (overrides = {}) =>
@@ -57,7 +58,7 @@ const scanButton = (name: string) =>
   screen.queryByRole("button", { name: `Scan with ${name}` });
 
 describe("InfiltrationPanel", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("hides unit and BDU infiltration until their research is done", () => {
     render(<InfiltrationPanel paPlayer={makePlayer()} />);
@@ -90,7 +91,6 @@ describe("InfiltrationPanel", () => {
   });
 
   it("does not scan without a nick or without enough energy", () => {
-    const { ToastComponent } = jest.requireMock("@/components/ui");
     const { rerender } = render(<InfiltrationPanel paPlayer={makePlayer()} />);
     fireEvent.click(scanButton("basic infiltration")!);
     expect(ToastComponent).toHaveBeenLastCalledWith({
@@ -131,7 +131,6 @@ describe("InfiltrationPanel", () => {
   });
 
   it("shows the server's message for a known error", () => {
-    const { ToastComponent } = jest.requireMock("@/components/ui");
     render(<InfiltrationPanel paPlayer={makePlayer()} />);
     capturedOnError?.({
       message: "No such player",

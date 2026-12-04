@@ -1,14 +1,14 @@
 import { renderHook } from "@testing-library/react";
 import { usePlayerData } from "../../utils/usePlayerData";
 
-const mockUseUser = jest.fn();
-const mockUseQuery = jest.fn();
+const mockUseUser = vi.fn();
+const mockUseQuery = vi.fn();
 
-jest.mock("@clerk/nextjs", () => ({
+vi.mock("@clerk/nextjs", () => ({
   useUser: () => mockUseUser(),
 }));
 
-jest.mock("../../utils/api", () => ({
+vi.mock("../../utils/api", () => ({
   api: {
     paUsers: {
       getPlayerByNick: {
@@ -19,7 +19,7 @@ jest.mock("../../utils/api", () => ({
 }));
 
 describe("usePlayerData", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("returns isAuthenticated false when not signed in", () => {
     mockUseUser.mockReturnValue({

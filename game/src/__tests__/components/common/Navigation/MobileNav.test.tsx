@@ -4,7 +4,7 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import MobileNav from "../../../../components/common/Navigation/MobileNav";
 
 const mockPathname = { current: "/" };
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname.current,
 }));
 

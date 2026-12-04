@@ -12,8 +12,8 @@
     "prisma:generate": "prisma generate",
     "format": "prettier --write \"**/*.{ts,tsx,json}\"",
     "refresh": "rm -rf node_modules && rm package-lock.json && npm i && npm run format",
-    "test": "jest",
-    "fallow": "jest --coverage --coverageReporters=json --coverageDirectory=coverage/fallow --collectCoverageFrom=\"src/**/*.{ts,tsx}\" --collectCoverageFrom=\"!src/**/__tests__/**\" --collectCoverageFrom=\"!src/**/*.d.ts\" --collectCoverageFrom=\"!src/generated/**\" --coverageThreshold=\"{}\" && fallow -c .fallowrc.ci.json"
+    "test": "vitest run",
+    "fallow": "vitest run --mode fallow --coverage --coverage.reporter=json --coverage.reportsDirectory=coverage/fallow && fallow -c .fallowrc.ci.json"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.10.13",
@@ -39,30 +39,29 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.1.0",
     "@types/eslint": "^9.6.1",
-    "@types/jest": "^30.0.0",
     "@types/node": "^26.0.0",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@typescript-eslint/eslint-plugin": "^8.74.0",
     "@typescript-eslint/parser": "^8.74.0",
-    "babel-jest": "^30.4.1",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-istanbul": "^5.1.2",
     "dotenv": "^18.0.10",
     "eslint": "^10.4.1",
     "eslint-config-next": "16.4.6",
     "fallow": "3.53.0",
-    "jest": "^30.4.2",
-    "jest-environment-jsdom": "^30.4.1",
-    "jest-mock-extended": "^4.0.1",
+    "jsdom": "^31.0.1",
     "postcss": "^8.5.10",
     "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "prisma": "^7.10.1",
     "tailwindcss": "^4.3.5",
-    "ts-jest": "^29.4.11",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2",
+    "vitest-mock-extended": "^6.0.1"
   },
   "ct3aMetadata": {
     "initVersion": "7.15.0"

@@ -1,5 +1,5 @@
-const mockGetUser = jest.fn();
-jest.mock("@clerk/nextjs/server", () => ({
+const mockGetUser = vi.fn();
+vi.mock("@clerk/nextjs/server", () => ({
   clerkClient: async () => ({ users: { getUser: mockGetUser } }),
 }));
 
@@ -7,7 +7,7 @@ import { clearUsernameCache, getUsername } from "@/server/auth/username";
 
 describe("getUsername", () => {
   beforeEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
     clearUsernameCache();
     mockGetUser.mockReset().mockResolvedValue({ username: "alice" });
   });
@@ -39,15 +39,15 @@ describe("getUsername", () => {
   });
 
   it("looks the user up again after the 1 minute TTL", async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     await getUsername("u1");
-    jest.advanceTimersByTime(60 * 1000 + 1);
+    vi.advanceTimersByTime(60 * 1000 + 1);
     await getUsername("u1");
     expect(mockGetUser).toHaveBeenCalledTimes(2);
   });
 
   it("returns undefined and does not cache when Clerk fails", async () => {
-    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     mockGetUser.mockRejectedValueOnce(new Error("clerk down"));
     await expect(getUsername("u1")).resolves.toBeUndefined();
     await expect(getUsername("u1")).resolves.toBe("alice");

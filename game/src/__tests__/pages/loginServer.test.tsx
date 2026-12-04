@@ -8,21 +8,21 @@ class RedirectError extends Error {
   }
 }
 
-const mockRedirect = jest.fn((url: string) => {
+const mockRedirect = vi.fn((url: string) => {
   throw new RedirectError(url);
 });
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   redirect: (url: string) => mockRedirect(url),
 }));
 
-const mockHeaders = jest.fn();
-jest.mock("next/headers", () => ({
+const mockHeaders = vi.fn();
+vi.mock("next/headers", () => ({
   headers: () => mockHeaders(),
 }));
 
-const mockGetViewer = jest.fn();
-const mockGetPlayerByNick = jest.fn();
-jest.mock("@/trpc/server", () => ({
+const mockGetViewer = vi.fn();
+const mockGetPlayerByNick = vi.fn();
+vi.mock("@/trpc/server", () => ({
   getViewer: () => mockGetViewer(),
   trpc: {
     paUsers: {
@@ -31,7 +31,7 @@ jest.mock("@/trpc/server", () => ({
   },
 }));
 
-jest.mock("@/app/(auth)/login/[[...index]]/SignInPanel", () => ({
+vi.mock("@/app/(auth)/login/[[...index]]/SignInPanel", () => ({
   __esModule: true,
   default: () => <div data-testid="sign-in-panel" />,
 }));
@@ -51,7 +51,7 @@ const expectRedirect = async (promise: Promise<unknown>, url: string) => {
 
 describe("Login server page", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockHeaders.mockResolvedValue(ORIGIN_HEADERS);
   });
 

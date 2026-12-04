@@ -1,5 +1,4 @@
 import type {
-  PaPlayer,
   PaPlayerBase,
   PaUserWithConstruct,
 } from "@/types/player";
@@ -65,7 +64,7 @@ export const isJSON = (str: string): boolean => {
   let value: unknown = str;
   try {
     value = JSON.parse(str);
-  } catch (err) {
+  } catch {
     return false;
   }
   return typeof value === "object" && value !== null;

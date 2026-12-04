@@ -1,15 +1,15 @@
-import React from "react";
+import type React from "react";
 import { render, screen } from "@testing-library/react";
 import RankingPage from "@/app/(game)/ranking/_components/RankingView";
 import { createMockPaPlayer } from "../../test-utils/players";
 
-const mockUsePlayerData = jest.fn();
-jest.mock("../../utils/usePlayerData", () => ({
+const mockUsePlayerData = vi.fn();
+vi.mock("../../utils/usePlayerData", () => ({
   usePlayerData: () => mockUsePlayerData(),
 }));
 
-const mockGetAll = jest.fn();
-jest.mock("../../utils/api", () => ({
+const mockGetAll = vi.fn();
+vi.mock("../../utils/api", () => ({
   api: {
     paUsers: {
       getAll: { useQuery: () => mockGetAll() },
@@ -17,7 +17,7 @@ jest.mock("../../utils/api", () => ({
   },
 }));
 
-jest.mock("../../components/common/PageShell", () => ({
+vi.mock("../../components/common/PageShell", () => ({
   __esModule: true,
   default: ({
     isAuthenticated,
@@ -46,7 +46,7 @@ interface MockTableProps {
   highlightRow?: (row: Record<string, unknown>) => boolean;
 }
 
-jest.mock("../../components/ui", () => ({
+vi.mock("../../components/ui", () => ({
   AdvancedDataTable: ({
     caption,
     columns,
@@ -85,7 +85,7 @@ jest.mock("../../components/ui", () => ({
   },
 }));
 
-jest.mock("../../components/ui/tables/RankingActions", () => ({
+vi.mock("../../components/ui/tables/RankingActions", () => ({
   __esModule: true,
   default: ({ playerNick }: { playerNick: string }) => (
     <div data-testid="ranking-actions">{playerNick}</div>
@@ -105,7 +105,7 @@ function setupAuthenticated(rankings: unknown[] | null = null) {
 
 describe("Ranking page", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockGetAll.mockReturnValue({ data: null, isLoading: false });
   });
 

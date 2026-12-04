@@ -86,8 +86,10 @@ export const existingSessionId = (
 ): string | undefined => {
   if (!error || !isClerkAPIResponseError(error)) return undefined;
   for (const e of error.errors) {
-    if (e.code === "identifier_already_signed_in" && e.meta?.sessionId) {
-      return e.meta.sessionId;
+    // Clerk types `meta` loosely on this error class; sessionId is a string id
+    const meta = e.meta as { sessionId?: string } | undefined;
+    if (e.code === "identifier_already_signed_in" && meta?.sessionId) {
+      return meta.sessionId;
     }
     if (e.code === "session_exists" && lastActiveSessionId) {
       return lastActiveSessionId;
