@@ -19,7 +19,11 @@ Deletes all data from every table in the `public` schema. The tables themselves 
 - python-dotenv
 
 #### Usage
-1. Set up your database URL in a `.env` file:
+1. Copy `.env.example` to `.env` and set your database URL:
+```bash
+copy .env.example .env   # Windows
+cp .env.example .env     # macOS/Linux
+```
 ```
 DATABASE_URL=postgresql://username:password@host:port/dbname
 ```
