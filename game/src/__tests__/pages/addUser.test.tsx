@@ -10,6 +10,8 @@ interface UseUserReturn {
 interface UseQueryReturn {
   data: { id: number; nick: string } | null | undefined;
   isLoading: boolean;
+  isError?: boolean;
+  refetch?: jest.Mock;
 }
 
 interface UseMutationReturn {
@@ -139,6 +141,30 @@ describe("AddUser page", () => {
     await waitFor(() => {
       expect(mockMutate).toHaveBeenCalledWith({ nick: "testuser" });
     });
+  });
+
+  it("does not create a player when the lookup fails", () => {
+    const refetch = jest.fn();
+    mockUseUser.mockReturnValue({
+      user: { id: "user_123", username: "testuser" },
+    });
+    mockUseQuery.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      refetch,
+    });
+
+    render(<AddUser />);
+
+    expect(mockMutate).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Could not load your player, please try again."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Creating player...")).not.toBeInTheDocument();
+
+    act(() => screen.getByRole("button", { name: "Try again" }).click());
+    expect(refetch).toHaveBeenCalled();
   });
 
   it("does not call mutate while query is still loading", () => {
