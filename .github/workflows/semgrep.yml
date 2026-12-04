@@ -34,7 +34,7 @@ jobs:
           --config p/typescript
           --config p/react
           --config p/nextjs
-          --sarif --output semgrep.sarif
+          --sarif-output=semgrep.sarif
           --error
 
       - name: Upload SARIF to code scanning
