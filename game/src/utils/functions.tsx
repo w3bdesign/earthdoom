@@ -254,22 +254,45 @@ export const renderIncomeData = (paPlayer: PaUserWithConstruct) => {
   };
 };
 
+/** Ship fields a player can send on missions (the squad); each has a `${field}_base` twin. */
+export const SHIP_FIELDS = [
+  "astropods",
+  "infinitys",
+  "wraiths",
+  "warfrigs",
+  "destroyers",
+  "scorpions",
+] as const;
+
+export type ShipField = (typeof SHIP_FIELDS)[number];
+
+/** The column that holds ships of this type kept at home (base). */
+export const baseField = (field: ShipField) => `${field}_base` as const;
+
 /**
- * Calculates the total count of ships for a given PaUsers object.
+ * Calculates the total count of ships in the squad for a given PaUsers object.
  * @param {PaUsers} paPlayer - The PaUsers object to calculate the ship count for.
  * @returns {number} The total count of ships for the given PaUsers object.
  */
-export const getShipCount = (paPlayer: PaPlayerBase) => {
-  const shipProperties = [
-    "astropods",
-    "infinitys",
-    "wraiths",
-    "warfrigs",
-    "destroyers",
-    "scorpions",
-  ];
-  return shipProperties.reduce(
-    (count, property) => count + Number(paPlayer[property]),
+export const getShipCount = (paPlayer: PaPlayerBase) =>
+  SHIP_FIELDS.reduce((count, field) => count + Number(paPlayer[field]), 0);
+
+/**
+ * Calculates the total count of ships kept at home in base.
+ * @param {PaUsers} paPlayer - The player.
+ * @returns {number} The number of ships in base.
+ */
+export const getBaseShipCount = (paPlayer: PaPlayerBase) =>
+  SHIP_FIELDS.reduce(
+    (count, field) => count + Number(paPlayer[baseField(field)]),
     0,
   );
-};
+
+/**
+ * Ships of one type the player owns, squad and base together.
+ * @param {PaUsers} paPlayer - The player.
+ * @param {ShipField} field - The ship type.
+ * @returns {number} Ships of that type in squad plus base.
+ */
+export const shipTotal = (paPlayer: PaPlayerBase, field: ShipField) =>
+  Number(paPlayer[field]) + Number(paPlayer[baseField(field)]);

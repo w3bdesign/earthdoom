@@ -4,7 +4,13 @@ import type { PaPlayer } from "@/components/features/Military/Military";
 import Panel from "@/components/ui/Panel";
 import StatList from "@/components/ui/StatList";
 
-import { formatNumber, getShipCount } from "@/utils/functions";
+import {
+  formatNumber,
+  getBaseShipCount,
+  getShipCount,
+  shipTotal,
+  type ShipField,
+} from "@/utils/functions";
 
 interface UnitsTableProps {
   paPlayer: PaPlayer;
@@ -17,16 +23,19 @@ export const SHIPS = [
   { label: "Warfrigs", field: "warfrigs" },
   { label: "Destroyers", field: "destroyers" },
   { label: "Scorpions", field: "scorpions" },
-] as const;
+] as const satisfies readonly { label: string; field: ShipField }[];
 
-/** The player's ships, with the total in the title. */
+/** The player's ships (squad and base together), with the total in the title. */
 const UnitsTable: FC<UnitsTableProps> = ({ paPlayer }) => (
-  <Panel title="Units" meta={`${formatNumber(getShipCount(paPlayer))} total`}>
+  <Panel
+    title="Units"
+    meta={`${formatNumber(getShipCount(paPlayer) + getBaseShipCount(paPlayer))} total`}
+  >
     <StatList
       label="Units"
       stats={SHIPS.map(({ label, field }) => ({
         label,
-        value: Number(paPlayer[field]),
+        value: shipTotal(paPlayer, field),
       }))}
     />
   </Panel>

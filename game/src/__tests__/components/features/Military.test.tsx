@@ -167,6 +167,28 @@ describe("Military", () => {
     ).toHaveAttribute("href", "/production");
   });
 
+  it("points to the transfer panel when all ships are in base", () => {
+    render(
+      <Military
+        paPlayer={{ ...player, astropods: 0, astropods_base: 5 } as PaPlayer}
+      />,
+    );
+    expect(screen.getByText(/your squad is empty/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /train units in production/i }),
+    ).toBeNull();
+  });
+
+  it("only charges energy for ships in the squad", () => {
+    render(
+      <Military
+        paPlayer={{ ...player, astropods: 2, astropods_base: 50 } as PaPlayer}
+      />,
+    );
+    // 2 squad ships × 9 energy; base ships stay home
+    expect(screen.getByText(/^18 of /)).toBeInTheDocument();
+  });
+
   it("lets an attacking fleet retreat", () => {
     render(<Military paPlayer={{ ...player, war: 3 } as PaPlayer} />);
     fireEvent.click(screen.getByRole("button", { name: "Retreat" }));

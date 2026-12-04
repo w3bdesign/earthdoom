@@ -2,7 +2,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 
 import { createTRPCRouter, privateProcedure } from "@/server/api/trpc";
-import { getShipCount } from "@/utils/functions";
+import { SHIP_FIELDS, baseField, getShipCount } from "@/utils/functions";
 import type { PaPlayerBase } from "@/types/player";
 
 import { ENERGY_PER_SHIP } from "./catalog";
@@ -26,6 +26,9 @@ const incomingFleetNews = (
         header: "Incoming defending fleet",
       }),
 });
+
+/** Ships to move: any positive count that fits the Int column; the update checks the player has them */
+const transferAmount = z.number().int().positive().max(2_147_483_647);
 
 export const paMilitaryRouter = createTRPCRouter({
   militaryAction: privateProcedure
@@ -106,6 +109,54 @@ export const paMilitaryRouter = createTRPCRouter({
       await ctx.prisma.paNews.create({
         data: incomingFleetNews(mode, player.nick, targetPlayer.id),
       });
+
+      return await ctx.prisma.paUsers.findUniqueOrThrow({
+        where: { id: playerId },
+      });
+    }),
+
+  /** Moves ships between the squad (sent on missions) and base (stays home) */
+  transferUnits: privateProcedure
+    .input(
+      z.object({
+        unit: z.enum(SHIP_FIELDS),
+        amount: transferAmount,
+        direction: z.enum(["toBase", "toSquad"]),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const { unit, amount, direction } = input;
+      const playerId = await requireOwnPlayerId(ctx);
+
+      const [from, to] =
+        direction === "toBase"
+          ? [unit, baseField(unit)]
+          : [baseField(unit), unit];
+
+      const player = await ctx.prisma.paUsers.findUniqueOrThrow({
+        where: { id: playerId },
+      });
+      if (player.war !== 0 || player.def !== 0) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Your fleet is away",
+        });
+      }
+
+      // Conditional update: the units must still be there when the row is written
+      const { count } = await ctx.prisma.paUsers.updateMany({
+        where: { id: playerId, war: 0, def: 0, [from]: { gte: amount } },
+        data: {
+          [from]: { decrement: amount },
+          [to]: { increment: amount },
+        },
+      });
+      if (count === 0) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Not enough units",
+        });
+      }
 
       return await ctx.prisma.paUsers.findUniqueOrThrow({
         where: { id: playerId },

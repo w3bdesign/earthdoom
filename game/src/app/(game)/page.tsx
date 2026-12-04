@@ -11,7 +11,12 @@ import Panel from "@/components/ui/Panel";
 import StatList from "@/components/ui/StatList";
 
 import { api } from "@/utils/api";
-import { formatNumber, getShipCount } from "@/utils/functions";
+import {
+  formatNumber,
+  getBaseShipCount,
+  getShipCount,
+  shipTotal,
+} from "@/utils/functions";
 import { useUser } from "@clerk/nextjs";
 
 /**
@@ -39,7 +44,8 @@ const Home = () => {
     );
   }
 
-  const shipCount = getShipCount(paPlayer);
+  // Squad and base together: base ships are still the player's forces
+  const shipCount = getShipCount(paPlayer) + getBaseShipCount(paPlayer);
   const bduCount = paPlayer.rcannons + paPlayer.avengers + paPlayer.lstalkers;
 
   return (
@@ -69,7 +75,7 @@ const Home = () => {
                 label="Units"
                 stats={SHIPS.map(({ label, field }) => ({
                   label,
-                  value: Number(paPlayer[field]),
+                  value: shipTotal(paPlayer, field),
                 }))}
               />
             </div>
