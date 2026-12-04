@@ -59,7 +59,7 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "prisma": "^7.10.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "~6.0.3",
+    "typescript": "~7.0.0",
     "vitest": "^5.1.2",
     "vitest-mock-extended": "^6.0.1"
   },
