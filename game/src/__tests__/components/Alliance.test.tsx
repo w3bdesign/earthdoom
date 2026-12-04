@@ -1,7 +1,7 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import Alliance from "../../components/features/Alliance/Alliance";
 import { createMockPaPlayer } from "../../test-utils/players";
-import type { PaUsers, PaTag } from "@/generated/prisma/browser";
+import type { PaUsers } from "@/generated/prisma/browser";
 
 // Mock the ToastComponent
 jest.mock("../../components/ui/notifications/ToastComponent", () => ({
@@ -21,6 +21,9 @@ jest.mock("../../components/ui/notifications/ConfirmationToast", () => ({
 const mockCreateAlliance = jest.fn();
 const mockJoinAlliance = jest.fn();
 const mockLeaveAlliance = jest.fn();
+const mockResetPassword = jest.fn();
+/** Latest useMutation options, so tests can fire onSuccess */
+const mutationOptions: Record<string, any> = {};
 const mockInvalidate = jest.fn();
 const mockRefetch = jest.fn();
 
@@ -42,10 +45,18 @@ jest.mock("../../utils/api", () => ({
     }),
     paTag: {
       createAlliance: {
-        useMutation: (options: any) => ({
+        useMutation: (options: any) => (
+          (mutationOptions.createAlliance = options),
+          {
           mutate: mockCreateAlliance,
           isPending: false,
         }),
+      },
+      resetPassword: {
+        useMutation: (options: any) => (
+          (mutationOptions.resetPassword = options),
+          { mutate: mockResetPassword, isPending: false }
+        ),
       },
       joinAlliance: {
         useMutation: (options: any) => ({
@@ -65,9 +76,8 @@ jest.mock("../../utils/api", () => ({
 
 describe("Alliance Component", () => {
   const mockPlayer: PaUsers = createMockPaPlayer();
-  const mockTags: PaTag[] = [
-    { id: 1, tag: "TEST", leader: "testuser", password: "password123" },
-  ];
+  // The server never sends alliance passwords in the list
+  const mockTags = [{ id: 1, tag: "TEST", leader: "testuser" }];
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -82,14 +92,42 @@ describe("Alliance Component", () => {
     expect(screen.getByText("Join alliance")).toBeInTheDocument();
   });
 
-  it("shows password when player is alliance leader", () => {
+  it("tells the leader the password can't be shown again and offers a new one", () => {
     const playerAsLeader = { ...mockPlayer, tag: "TEST", nick: "testuser" };
     render(<Alliance paPlayer={playerAsLeader} paTag={mockTags} />);
 
     expect(
       screen.getByRole("heading", { name: "Password" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("password123")).toBeInTheDocument();
+    expect(screen.getByText(/can not be shown again/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Create new password" }));
+    expect(mockResetPassword).toHaveBeenCalledWith();
+  });
+
+  it("shows a newly created password to the leader once", () => {
+    const playerAsLeader = { ...mockPlayer, tag: "TEST", nick: "testuser" };
+    render(<Alliance paPlayer={playerAsLeader} paTag={mockTags} />);
+
+    act(() => mutationOptions.resetPassword.onSuccess({ password: "new-secret" }));
+    expect(screen.getByText("new-secret")).toBeInTheDocument();
+  });
+
+  it("creates and joins alliances without sending a player id", () => {
+    const playerWithoutTag = { ...mockPlayer, tag: "" };
+    render(<Alliance paPlayer={playerWithoutTag} paTag={mockTags} />);
+
+    fireEvent.change(screen.getByLabelText("Alliance tag"), {
+      target: { value: "ABC" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect(mockCreateAlliance).toHaveBeenCalledWith({ tagName: "ABC" });
+
+    fireEvent.change(screen.getByLabelText("Alliance password"), {
+      target: { value: "secret" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Join" }));
+    expect(mockJoinAlliance).toHaveBeenCalledWith({ tagPassword: "secret" });
   });
 
   it("does not show password when player is not the leader", () => {

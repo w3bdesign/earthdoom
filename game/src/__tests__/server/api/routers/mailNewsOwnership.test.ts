@@ -212,10 +212,8 @@ describe("news ownership", () => {
     });
   });
 
-  it("still lets players send news to others (fleet warnings)", async () => {
-    prisma.paNews.create.mockResolvedValue({} as never);
-    await asUser("admin").news.addNews({ sentTo: 2, news: "x", header: "y" });
-    expect(prisma.paNews.create).toHaveBeenCalled();
+  it("does not let players write news into other inboxes (fleet warnings come from the server)", () => {
+    expect(Object.keys(paNewsRouter._def.procedures)).not.toContain("addNews");
   });
 
   it("no longer exposes an endpoint returning every player's news", () => {

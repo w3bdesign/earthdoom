@@ -93,12 +93,10 @@ function handleActionClick(
     return;
   }
 
+  // Only what to order and how many: the server prices it
   mutate({
     buildingFieldName: building.buildingFieldName,
-    buildingETA: building.buildingETA,
-    buildingCostCrystal: building.buildingCostCrystal,
-    buildingCostTitanium: building.buildingCostTitanium,
-    unitAmount: amount,
+    ...(hasInputField && { unitAmount: amount }),
   });
 }
 

@@ -1,3 +1,6 @@
+/** Energy spent per ship when attacking (defending is free) */
+export const ENERGY_PER_SHIP = 9;
+
 export const ENERGY = [
   {
     buildingId: 1,

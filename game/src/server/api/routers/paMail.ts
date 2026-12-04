@@ -110,8 +110,8 @@ export const paMailRouter = createTRPCRouter({
     .input(
       z.object({
         nick: z.string(),
-        news: z.string(),
-        header: z.string(),
+        news: z.string().trim().min(1).max(5000),
+        header: z.string().trim().min(1).max(200),
       }),
     )
     .mutation(async ({ ctx, input }) => {

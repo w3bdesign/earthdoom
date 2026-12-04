@@ -133,7 +133,8 @@ const ProductionRow: FC<BuildingRowProps> = ({ paPlayer, production }) => {
     return <div>Loading user data...</div>;
   }
 
-  if (paPlayer[production.buildingRequirement] === 0) {
+  // Same rule as the server: the required building must be finished
+  if (paPlayer[production.buildingRequirement] !== 1) {
     return null;
   }
 
@@ -163,13 +164,7 @@ const ProductionRow: FC<BuildingRowProps> = ({ paPlayer, production }) => {
       buildingFieldName: production.buildingFieldName as Parameters<
         typeof mutate
       >[0]["buildingFieldName"],
-      buildingFieldNameETA: production.buildingFieldNameETA as Parameters<
-        typeof mutate
-      >[0]["buildingFieldNameETA"],
-      buildingCostCrystal: production.buildingCostCrystal,
-      buildingCostTitanium: production.buildingCostTitanium,
       unitAmount: amount,
-      buildingETA: production.buildingETA,
     });
   };
 

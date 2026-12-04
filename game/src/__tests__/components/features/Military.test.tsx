@@ -6,30 +6,22 @@ import { createMockPaPlayer } from "@/test-utils/players";
 import type { PaPlayer } from "@/types/player";
 
 const mockLookup = jest.fn();
-let capturedMilitaryOnSuccess:
-  | ((
-      data: unknown,
-      variables: { target: string; mode: string },
-    ) => Promise<void>)
-  | undefined;
 const mockAddNews = jest.fn();
-const mockFetchPlayer = jest.fn();
-const mockGetPlayerData = jest.fn();
+const mockInvalidatePlayer = jest.fn().mockResolvedValue(undefined);
+let capturedMilitaryOnSuccess: (() => Promise<void>) | undefined;
 const mockSendFleet = jest.fn();
 const mockRetreat = jest.fn();
 
 jest.mock("@/utils/api", () => ({
   api: {
     useUtils: () => ({
-      paNews: { getAllNewsByUserId: { invalidate: jest.fn() } },
       paUsers: {
         getPlayerByNick: {
-          invalidate: jest.fn().mockResolvedValue(undefined),
-          fetch: (...args: unknown[]) => mockFetchPlayer(...args),
-          getData: (...args: unknown[]) => mockGetPlayerData(...args),
+          invalidate: (...args: unknown[]) => mockInvalidatePlayer(...args),
         },
       },
     }),
+    // Kept only to prove the component no longer uses them
     paNews: {
       addNews: { useMutation: () => ({ mutate: mockAddNews }) },
     },
@@ -40,9 +32,7 @@ jest.mock("@/utils/api", () => ({
     },
     paMilitary: {
       militaryAction: {
-        useMutation: (opts: {
-          onSuccess: typeof capturedMilitaryOnSuccess;
-        }) => {
+        useMutation: (opts: { onSuccess: typeof capturedMilitaryOnSuccess }) => {
           capturedMilitaryOnSuccess = opts.onSuccess;
           return { mutate: mockSendFleet, isPending: false };
         },
@@ -93,74 +83,19 @@ describe("Military", () => {
     expect(screen.getByRole("radio", { name: /attack/i })).toBeChecked();
   });
 
-  it("debounces the target lookup instead of querying on every key", () => {
-    jest.useFakeTimers();
+  it("leaves target lookup and fleet news to the server", async () => {
     render(<Military paPlayer={player} />);
-    const input = screen.getByRole("textbox", { name: /target/i });
-
-    for (const value of ["R", "Ri", "Riv", "Riva", "Rival"]) {
-      fireEvent.change(input, { target: { value } });
-    }
-    const queriedNicks = () =>
-      mockLookup.mock.calls.map(([input]) => (input as { nick: string }).nick);
-    expect(queriedNicks()).not.toContain("Rival");
-
-    act(() => {
-      jest.advanceTimersByTime(300);
+    fireEvent.change(screen.getByRole("textbox", { name: /target/i }), {
+      target: { value: "Rival" },
     });
-    expect(queriedNicks()).toContain("Rival");
-    expect(queriedNicks()).not.toContain("Riva");
-  });
-
-  it("sends the incoming-fleet news to the player that was actually targeted", async () => {
-    mockFetchPlayer.mockResolvedValue({ id: 42, nick: "Rival" });
-    render(<Military paPlayer={player} />);
 
     await act(async () => {
-      await capturedMilitaryOnSuccess?.(undefined, {
-        target: "Rival",
-        mode: "attack",
-      });
+      await capturedMilitaryOnSuccess?.();
     });
 
-    expect(mockFetchPlayer).toHaveBeenCalledWith({ nick: "Rival" });
-    expect(mockAddNews).toHaveBeenCalledWith(
-      expect.objectContaining({ sentTo: 42, header: "Incoming hostile fleet" }),
-    );
-  });
-
-  it("uses the cached target without a network fetch", async () => {
-    mockGetPlayerData.mockReturnValue({ id: 7, nick: "Cached" });
-    render(<Military paPlayer={player} />);
-
-    await act(async () => {
-      await capturedMilitaryOnSuccess?.(undefined, {
-        target: "Cached",
-        mode: "defend",
-      });
-    });
-
-    expect(mockFetchPlayer).not.toHaveBeenCalled();
-    expect(mockAddNews).toHaveBeenCalledWith(
-      expect.objectContaining({
-        sentTo: 7,
-        header: "Incoming defending fleet",
-      }),
-    );
-  });
-
-  it("does not throw (and so does not trigger onError) when the target lookup fails", async () => {
-    mockGetPlayerData.mockReturnValue(undefined);
-    mockFetchPlayer.mockRejectedValue(new Error("network"));
-    render(<Military paPlayer={player} />);
-
-    await expect(
-      capturedMilitaryOnSuccess?.(undefined, {
-        target: "Gone",
-        mode: "attack",
-      }),
-    ).resolves.toBeUndefined();
+    expect(mockLookup).not.toHaveBeenCalled();
     expect(mockAddNews).not.toHaveBeenCalled();
+    expect(mockInvalidatePlayer).toHaveBeenCalled();
   });
 
   describe("sending a fleet", () => {
@@ -189,15 +124,15 @@ describe("Military", () => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
-    it("attacks with the energy cost of the whole fleet", () => {
+    it("shows the energy cost of the whole fleet but lets the server charge it", () => {
       render(<Military paPlayer={player} />);
+      // 5 ships × 9 energy
+      expect(screen.getByText(/^45 of /)).toBeInTheDocument();
       typeTarget("  Rival ");
       submit();
       expect(mockSendFleet).toHaveBeenCalledWith({
-        Userid: 7,
         target: "Rival",
         mode: "attack",
-        energyCost: 45, // 5 ships × 9 energy
       });
     });
 
@@ -207,7 +142,6 @@ describe("Military", () => {
       expect(screen.getByText("Free")).toBeInTheDocument();
       submit();
       expect(mockSendFleet).toHaveBeenCalledWith({
-        Userid: 7,
         target: "Ally",
         mode: "defend",
       });
@@ -236,7 +170,7 @@ describe("Military", () => {
   it("lets an attacking fleet retreat", () => {
     render(<Military paPlayer={{ ...player, war: 3 } as PaPlayer} />);
     fireEvent.click(screen.getByRole("button", { name: "Retreat" }));
-    expect(mockRetreat).toHaveBeenCalledWith({ Userid: 7 });
+    expect(mockRetreat).toHaveBeenCalledWith();
   });
 
   it("does not offer a retreat to a defending fleet", () => {

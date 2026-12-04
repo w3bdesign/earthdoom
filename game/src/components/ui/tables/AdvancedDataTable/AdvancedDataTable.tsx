@@ -17,11 +17,7 @@ import { isUnavailable } from "@/utils/affordability";
 /** Base shape shared by all mutations that AdvancedDataTable can trigger */
 interface BaseMutationVariables {
   buildingFieldName: string;
-  buildingETA: number;
-  buildingCostCrystal: number;
-  buildingCostTitanium: number;
   unitAmount?: number;
-  buildingFieldNameETA?: string;
   spyingType?: string;
 }
 

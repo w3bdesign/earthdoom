@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useDebounce } from "react-use";
 import Link from "next/link";
 import { LuShield, LuSwords } from "react-icons/lu";
 
 import { api } from "@/utils/api";
 import { formatNumber, getShipCount } from "@/utils/functions";
+import { ENERGY_PER_SHIP } from "@/components/features/Energy/constants/ENERGY";
 
 import type { FC, FormEvent } from "react";
 import type { PaPlayer } from "@/types/player";
@@ -24,11 +24,6 @@ interface IMilitaryProps {
   /** Pre-selected mode, e.g. from `/military?action=defend` */
   initialMode?: Mode;
 }
-
-/** Wait this long after the last keystroke before looking the target up */
-const TARGET_LOOKUP_DEBOUNCE_MS = 300;
-
-const ENERGY_PER_SHIP = 9;
 
 /** How the submit button looks for each mission */
 const SUBMIT: Record<
@@ -79,20 +74,6 @@ const ModeSwitch: FC<{ mode: Mode; onChange: (mode: Mode) => void }> = ({
   </fieldset>
 );
 
-/** The news item the targeted player gets when a fleet is sent their way. */
-const incomingFleetNews = (mode: Mode, senderNick: string, sentTo: number) =>
-  mode === "attack"
-    ? {
-        sentTo,
-        news: `${senderNick} is attacking you, ETA 30 mins`,
-        header: "Incoming hostile fleet",
-      }
-    : {
-        sentTo,
-        news: `${senderNick} is defending you, ETA 25 mins`,
-        header: "Incoming defending fleet",
-      };
-
 /** Why the mission cannot be sent yet, or null when it can. */
 const missionError = (
   nick: string,
@@ -108,49 +89,20 @@ const missionError = (
   return null;
 };
 
-/**
- * Sends a fleet and tells the targeted player about it. The target is resolved
- * from the nick the mission was sent to (usually already cached by the debounced
- * lookup), not whatever the input holds when the server answers.
- */
-const useSendFleet = (senderNick: string) => {
+/** Sends a fleet; the server checks the cost and tells the targeted player. */
+const useSendFleet = () => {
   const ctx = api.useUtils();
 
-  const { mutate: addNews } = api.paNews.addNews.useMutation({
-    onSuccess: async () => {
-      ToastComponent({ message: "News added", type: "success" });
-      await ctx.paNews.getAllNewsByUserId.invalidate();
-    },
-    onError: () => {
-      ToastComponent({ message: "Error ...", type: "error" });
-    },
-  });
-
-  /** Done before invalidating so the cached entry is still usable. */
-  const findTargetedPlayer = async (nick: string) => {
-    const cached = ctx.paUsers.getPlayerByNick.getData({ nick });
-    if (cached) return cached;
-    try {
-      return await ctx.paUsers.getPlayerByNick.fetch({ nick });
-    } catch {
-      // The attack itself succeeded; a failed lookup only skips the news item
-      return undefined;
-    }
-  };
-
   const { mutate, isPending } = api.paMilitary.militaryAction.useMutation({
-    onSuccess: async (_data, variables) => {
+    onSuccess: async () => {
       ToastComponent({ message: "Troops are on their way", type: "success" });
-      const targetedPlayer = await findTargetedPlayer(variables.target);
-      void ctx.paUsers.getPlayerByNick.invalidate();
-      if (targetedPlayer) {
-        addNews(
-          incomingFleetNews(variables.mode, senderNick, targetedPlayer.id),
-        );
-      }
+      await ctx.paUsers.getPlayerByNick.invalidate();
     },
-    onError: () => {
-      ToastComponent({ message: "Error ...", type: "error" });
+    onError: (error) => {
+      ToastComponent({
+        message: error.data?.code === "BAD_REQUEST" ? error.message : "Error ...",
+        type: "error",
+      });
     },
   });
 
@@ -197,7 +149,7 @@ const FleetAwayPanel: FC<{ paPlayer: PaPlayer }> = ({ paPlayer }) => {
           variant="danger"
           extraClasses="mt-4 w-full sm:w-auto"
           disabled={isRetreating}
-          onClick={() => retreatTroops({ Userid: paPlayer.id })}
+          onClick={() => retreatTroops()}
         >
           Retreat
         </Button>
@@ -240,20 +192,9 @@ const Military: FC<IMilitaryProps> = ({
 }) => {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [target, setTarget] = useState<string>(initialTarget);
-  // Debounced nick used to warm the cache for the target (one request per pause, not per key)
-  const [lookupNick, setLookupNick] = useState<string>(initialTarget.trim());
-  useDebounce(() => setLookupNick(target.trim()), TARGET_LOOKUP_DEBOUNCE_MS, [
-    target,
-  ]);
   const [error, setError] = useState<string>("");
 
-  // Warms the cache so the target is known by the time the fleet is sent
-  api.paUsers.getPlayerByNick.useQuery(
-    { nick: lookupNick },
-    { enabled: lookupNick.length > 3 },
-  );
-
-  const { sendFleet, isSending } = useSendFleet(paPlayer.nick);
+  const { sendFleet, isSending } = useSendFleet();
 
   const shipCount = getShipCount(paPlayer);
   if (shipCount === 0) return <NoShipsPanel />;
@@ -273,12 +214,7 @@ const Military: FC<IMilitaryProps> = ({
     const problem = missionError(nick, mode, energyCost, paPlayer.energy);
     setError(problem ?? "");
     if (problem) return;
-    sendFleet({
-      Userid: paPlayer.id,
-      target: nick,
-      mode,
-      ...(isAttack && { energyCost }),
-    });
+    sendFleet({ target: nick, mode });
   };
   const clearErrorAnd =
     <T,>(update: (value: T) => void) =>

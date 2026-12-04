@@ -1,11 +1,13 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 
 import { createTRPCRouter, privateProcedure } from "@/server/api/trpc";
 
 import { calculateLand } from "@/utils/functions";
 
-import { buildingCostInput } from "./inputs";
+import { SPYING_CATALOG } from "./catalog";
 import { requireOwnPlayerId } from "./ownership";
+import { assertCanAfford, chargePlayer, orderAmount, priceOf } from "./orders";
 
 /** Allowed dynamic field names for spying/energy on PaUsers */
 const spyingFields = ["ui_roids", "sats"] as const;
@@ -16,33 +18,39 @@ export const paSpyingRouter = createTRPCRouter({
     .input(
       z.object({
         buildingFieldName: z.enum(spyingFields),
-        ...buildingCostInput,
-        unitAmount: z.number().optional(),
+        unitAmount: orderAmount,
         spyingType: z.enum(["land"]).optional(), // TODO Add more types and make it required
       }),
     )
-
     .mutation(async ({ ctx, input }) => {
-      const { buildingFieldName, buildingCostCrystal, unitAmount } = input;
-
+      const { buildingFieldName: field, unitAmount } = input;
+      const item = priceOf(SPYING_CATALOG, field);
       const playerId = await requireOwnPlayerId(ctx);
 
-      const unitAmountDefault = unitAmount || 0;
+      const player = await ctx.prisma.paUsers.findUniqueOrThrow({
+        where: { id: playerId },
+      });
+      const requirement = item.requires as keyof typeof player | undefined;
+      if (requirement && player[requirement] !== 1) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Required research is not finished",
+        });
+      }
 
-      const landFound = calculateLand(unitAmountDefault);
+      const crystal = item.crystal * unitAmount;
+      const titanium = item.titanium * unitAmount;
+      assertCanAfford(player, crystal, titanium);
 
-      return await ctx.prisma.paUsers.update({
-        where: {
-          id: playerId,
-        },
-        data: {
-          [buildingFieldName]: {
-            increment: unitAmount,
-          },
+      // Scouts find land; power plants are just bought
+      const increment =
+        field === "ui_roids" ? calculateLand(unitAmount) : unitAmount;
 
-          crystal: { decrement: buildingCostCrystal * unitAmountDefault },
-          ui_roids: { increment: landFound },
-        },
+      return await chargePlayer(ctx.prisma, {
+        id: playerId,
+        crystal,
+        titanium,
+        data: { [field]: { increment } },
       });
     }),
 });

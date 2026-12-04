@@ -81,6 +81,7 @@ const NewMail: FC<INewMailProps> = ({ recipient }) => {
           name="attack"
           onChange={handleInputMailHeaderChange}
           className={INPUT_CLASS}
+          maxLength={200}
           required
         />
       </Field>
@@ -91,6 +92,7 @@ const NewMail: FC<INewMailProps> = ({ recipient }) => {
           rows={5}
           onChange={handleInputMailContentChange}
           className={`${INPUT_CLASS} h-auto py-2`}
+          maxLength={5000}
           required
         />
       </Field>

@@ -3,8 +3,19 @@ import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { env } from "@/env.mjs";
 import { createTRPCContext } from "@/server/api/trpc";
 import { appRouter } from "@/server/api/root";
+import { isCrossOriginWrite } from "@/server/sameOrigin";
 
-const handler = (req: Request) =>
+const handler = (req: Request) => {
+  if (isCrossOriginWrite(req.method, req.headers, req.url)) {
+    return new Response(
+      JSON.stringify({ error: { message: "Cross-origin request blocked" } }),
+      { status: 403, headers: { "content-type": "application/json" } },
+    );
+  }
+  return trpcHandler(req);
+};
+
+const trpcHandler = (req: Request) =>
   fetchRequestHandler({
     endpoint: "/api/trpc",
     req,
