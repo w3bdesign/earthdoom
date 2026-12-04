@@ -3,8 +3,9 @@ import { TRPCError } from "@trpc/server";
 
 import { createTRPCRouter, privateProcedure } from "@/server/api/trpc";
 
-import { buildingCostInput } from "./inputs";
+import { CONSTRUCT_CATALOG, LAND_CATALOG } from "./catalog";
 import { requireOwnPlayerId } from "./ownership";
+import { assertCanAfford, chargePlayer, orderAmount, priceOf } from "./orders";
 
 /** Allowed dynamic field names for construction on PaConstruct */
 const constructFields = [
@@ -27,128 +28,85 @@ const developLandFields = ["asteroid_crystal", "asteroid_metal"] as const;
 
 export const paConstructRouter = createTRPCRouter({
   constructBuilding: privateProcedure
-    .input(
-      z.object({
-        buildingFieldName: z.enum(constructFields),
-        ...buildingCostInput,
-      }),
-    )
+    .input(z.object({ buildingFieldName: z.enum(constructFields) }))
     .mutation(async ({ ctx, input }) => {
-      const {
-        buildingFieldName,
-        buildingCostCrystal,
-        buildingCostTitanium,
-        buildingETA,
-      } = input;
-
+      const field = input.buildingFieldName;
+      const item = priceOf(CONSTRUCT_CATALOG, field);
       const playerId = await requireOwnPlayerId(ctx);
 
-      // Fetch the associated PaConstruct for the user
-      const paConstruct = await ctx.prisma.paUsers
-        .findUnique({ where: { id: playerId } })
-        .construction();
-
-      if (!paConstruct) {
+      const player = await ctx.prisma.paUsers.findUniqueOrThrow({
+        where: { id: playerId },
+        include: { construction: true },
+      });
+      const construction = player.construction;
+      if (!construction) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: `No PaConstruct found for player`,
         });
       }
+      if (construction[field] !== 0) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Already built or in progress",
+        });
+      }
+      assertCanAfford(player, item.crystal, item.titanium);
 
-      // Update the PaConstruct
-      await ctx.prisma.paConstruct.update({
-        where: {
-          id: paConstruct.id,
-        },
-        data: {
-          [buildingFieldName]: { set: buildingETA },
-        },
-      });
-
-      // Update the PaUsers
-      return await ctx.prisma.paUsers.update({
-        where: {
+      // Charge and start the building together: if either step loses a race
+      // (e.g. a double click) the whole order is rolled back
+      return await ctx.prisma.$transaction(async (tx) => {
+        const charged = await chargePlayer(tx, {
           id: playerId,
-        },
-        data: {
-          crystal: { decrement: buildingCostCrystal },
-          metal: { decrement: buildingCostTitanium },
-        },
+          crystal: item.crystal,
+          titanium: item.titanium,
+        });
+        const { count } = await tx.paConstruct.updateMany({
+          where: { id: construction.id, [field]: 0 },
+          data: { [field]: item.eta },
+        });
+        if (count === 0) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "Already built or in progress",
+          });
+        }
+        return charged;
       });
     }),
-
-  /*
-  developLand: privateProcedure
-    .input(z.object({ Userid: z.number() }))
-    .input(z.object({ buildingFieldName: z.string() }))
-    .input(z.object({ buildingCostCrystal: z.number() }))
-    .input(z.object({ buildingCostTitanium: z.number() }))
-    .input(z.object({ buildingETA: z.number() }))
-    .input(z.object({ unitAmount: z.number().optional() }))
-
-    .mutation(async ({ ctx, input }) => {
-      const { Userid, buildingFieldName, buildingCostCrystal, unitAmount } =
-        input;
-
-      const unitAmountDefault = unitAmount || 0;
-
-      return await ctx.prisma.paUsers.update({
-        where: {
-          id: Userid,
-        },
-        data: {
-          [buildingFieldName]: {
-            increment: unitAmount,
-          },
-
-          crystal: { decrement: buildingCostCrystal * unitAmountDefault },
-          ui_roids: { decrement: unitAmount },
-        },
-      });
-    }),*/
 
   developLand: privateProcedure
     .input(
       z.object({
         buildingFieldName: z.enum(developLandFields),
-        ...buildingCostInput,
-        unitAmount: z.number().optional(),
+        unitAmount: orderAmount,
       }),
     )
-
     .mutation(async ({ ctx, input }) => {
-      const { buildingFieldName, buildingCostCrystal, unitAmount } = input;
+      const { buildingFieldName: field, unitAmount } = input;
+      const item = priceOf(LAND_CATALOG, field);
+      const playerId = await requireOwnPlayerId(ctx);
 
-      const unitAmountDefault = unitAmount || 0;
-
-      // Fetch the current user data from auth context
-      const currentUser = await ctx.prisma.paUsers.findUnique({
-        where: { nick: ctx.username ?? "" },
+      const player = await ctx.prisma.paUsers.findUniqueOrThrow({
+        where: { id: playerId },
       });
-
-      // Check if user exists
-      if (!currentUser) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Player not found" });
-      }
-
-      // Check if user has enough ui_roids
-      if (currentUser.ui_roids < unitAmountDefault) {
+      if (player.ui_roids < unitAmount) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "Not enough land",
         });
       }
+      const crystal = item.crystal * unitAmount;
+      const titanium = item.titanium * unitAmount;
+      assertCanAfford(player, crystal, titanium);
 
-      return await ctx.prisma.paUsers.update({
-        where: {
-          id: currentUser.id,
-        },
+      return await chargePlayer(ctx.prisma, {
+        id: playerId,
+        crystal,
+        titanium,
+        where: { ui_roids: { gte: unitAmount } },
         data: {
-          [buildingFieldName]: {
-            increment: unitAmount,
-          },
-
-          crystal: { decrement: buildingCostCrystal * unitAmountDefault },
+          [field]: { increment: unitAmount },
           ui_roids: { decrement: unitAmount },
         },
       });

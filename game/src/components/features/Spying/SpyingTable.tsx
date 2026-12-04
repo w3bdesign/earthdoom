@@ -56,10 +56,7 @@ const validateAffordability = (
 
 const buildSpyingPayload = (resource: Building, amount: number) => ({
   buildingFieldName: resource.buildingFieldName,
-  buildingCostCrystal: resource.buildingCostCrystal,
-  buildingCostTitanium: resource.buildingCostTitanium,
   unitAmount: amount,
-  buildingETA: 0,
 });
 
 const getMaximumToSearch = (crystal: PaPlayer["crystal"]): number =>

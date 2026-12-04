@@ -126,13 +126,10 @@ describe("Production", () => {
     });
     fireEvent.click(within(row).getByRole("button", { name: "Train" }));
 
+    // Only what to train and how many: the server prices it
     expect(mockMutate).toHaveBeenCalledWith({
       buildingFieldName: "p_destroyers",
-      buildingFieldNameETA: "p_destroyers_eta",
-      buildingCostCrystal: 1000,
-      buildingCostTitanium: 500,
       unitAmount: 2,
-      buildingETA: 20,
     });
   });
 

@@ -141,13 +141,8 @@ describe("ActionButton - click behavior", () => {
     });
     renderInTable(<ActionButton {...defaultProps} building={building} />);
     fireEvent.click(screen.getByRole("button", { name: "Build" }));
-    expect(mockMutate).toHaveBeenCalledWith({
-      buildingFieldName: "c_crystal",
-      buildingETA: 3,
-      buildingCostCrystal: 100,
-      buildingCostTitanium: 50,
-      unitAmount: 0,
-    });
+    // Only what to build: cost and ETA are decided by the server
+    expect(mockMutate).toHaveBeenCalledWith({ buildingFieldName: "c_crystal" });
   });
 
   it("allows free buildings without input field to be built (Tax collectors case)", () => {
@@ -168,13 +163,8 @@ describe("ActionButton - click behavior", () => {
     });
 
     // Should call mutate successfully
-    expect(mockMutate).toHaveBeenCalledWith({
-      buildingFieldName: "c_crystal",
-      buildingETA: 3,
-      buildingCostCrystal: 0,
-      buildingCostTitanium: 0,
-      unitAmount: 0,
-    });
+    // Only what to build: cost and ETA are decided by the server
+    expect(mockMutate).toHaveBeenCalledWith({ buildingFieldName: "c_crystal" });
   });
 
   it("shows toast error when hasInputField and amount is 0", () => {
@@ -219,6 +209,25 @@ describe("ActionButton - click behavior", () => {
       type: "error",
     });
     expect(mockMutate).not.toHaveBeenCalled();
+  });
+
+  it("sends only the field and amount for items with a quantity", () => {
+    const building = createBuilding({ hasInputField: 1 });
+    const inputRef = {
+      current: { value: "2" },
+    } as React.RefObject<HTMLInputElement>;
+    renderInTable(
+      <ActionButton
+        {...defaultProps}
+        building={building}
+        inputAmountRef={inputRef}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Build" }));
+    expect(mockMutate).toHaveBeenCalledWith({
+      buildingFieldName: "c_crystal",
+      unitAmount: 2,
+    });
   });
 });
 

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui";
 import Field, { INPUT_CLASS } from "@/components/ui/Field";
@@ -12,9 +12,12 @@ import { api } from "@/utils/api";
 import { ToastComponent } from "@/components/ui/notifications/ToastComponent";
 import showConfirmationToast from "@/components/ui/notifications/ConfirmationToast";
 
+/** Alliance as listed by the server: the password is never sent */
+type AllianceTag = Pick<PaTag, "id" | "tag" | "leader">;
+
 interface IAllianceProps {
   paPlayer: PaUsers;
-  paTag: PaTag[];
+  paTag: AllianceTag[];
 }
 
 const showSuccess = (message: string) => {
@@ -25,14 +28,17 @@ const showError = (message: string) => {
   ToastComponent({ message, type: "error" });
 };
 
-const findLeaderTag = (paTag: PaTag[], nick: string): PaTag | undefined =>
+const findLeaderTag = (
+  paTag: AllianceTag[],
+  nick: string,
+): AllianceTag | undefined =>
   paTag.find((tag) => tag.leader === nick);
 
 /**
  * Renders a form for creating, joining, and leaving an alliance.
  * @param {Object} props - The component props.
  * @param {PaUsers} props.paPlayer - The player object.
- * @param {PaTag[]} props.paTag - The array of tags.
+ * @param {AllianceTag[]} props.paTag - The alliances (without passwords).
  * @returns {JSX.Element} - The rendered component.
  */
 const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
@@ -43,7 +49,10 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
 
   const leaderTag = findLeaderTag(paTag, paPlayer.nick);
   const isLeader = leaderTag !== undefined;
-  const alliancePassword = leaderTag?.password ?? null;
+  // Only stored hashed, so the plaintext is shown once: right after it is made
+  const [alliancePassword, setAlliancePassword] = useState<string | null>(
+    null,
+  );
 
   const invalidateAndRefetch = async () => {
     await ctx.paTag.getAll.invalidate();
@@ -52,7 +61,8 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
 
   const { mutate: createAlliance, isPending: isCreateAllianceLoading } =
     api.paTag.createAlliance.useMutation({
-      onSuccess: async () => {
+      onSuccess: async (created) => {
+        setAlliancePassword(created.password);
         showSuccess("Alliance created");
         await invalidateAndRefetch();
       },
@@ -62,6 +72,17 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
         } else {
           showError("Database error");
         }
+      },
+    });
+
+  const { mutate: resetPassword, isPending: isResetPasswordLoading } =
+    api.paTag.resetPassword.useMutation({
+      onSuccess: ({ password }) => {
+        setAlliancePassword(password);
+        showSuccess("New password created");
+      },
+      onError: () => {
+        showError("Could not create a new password");
       },
     });
 
@@ -75,8 +96,10 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
         showSuccess("Alliance joined");
         await invalidateAndRefetch();
       },
-      onError: () => {
-        showError("Database error");
+      onError: (error) => {
+        showError(
+          error.data?.code === "NOT_FOUND" ? error.message : "Database error",
+        );
       },
     });
 
@@ -92,7 +115,10 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
     });
 
   const isAnyMutationLoading =
-    isCreateAllianceLoading || isLeaveAllianceLoading || isJoinAllianceLoading;
+    isCreateAllianceLoading ||
+    isLeaveAllianceLoading ||
+    isJoinAllianceLoading ||
+    isResetPasswordLoading;
 
   const handleCreate = (event: { preventDefault: () => void }) => {
     event.preventDefault();
@@ -101,14 +127,14 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
       showError("You need to type something");
       return;
     }
-    createAlliance({ Userid: paPlayer.id, tagName: value });
+    createAlliance({ tagName: value });
   };
 
   const handleLeave = (event: { preventDefault: () => void }) => {
     event.preventDefault();
     showConfirmationToast({
       message: "Are you sure you want to leave your alliance?",
-      onConfirm: () => leaveAlliance({ Userid: paPlayer.id }),
+      onConfirm: () => leaveAlliance(),
       confirmText: "Leave",
       cancelText: "Cancel",
     });
@@ -121,7 +147,7 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
       showError("You need to type something");
       return;
     }
-    joinAlliance({ Userid: paPlayer.id, tagPassword: value });
+    joinAlliance({ tagPassword: value });
   };
 
   return (
@@ -133,6 +159,8 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
         paPlayer={paPlayer}
         isLeader={isLeader}
         alliancePassword={alliancePassword}
+        onResetPassword={() => resetPassword()}
+        disabled={isAnyMutationLoading}
       />
       {paPlayer.tag && (
         <Panel title="Membership">
@@ -184,7 +212,9 @@ const AllianceHeader: FC<{
   paPlayer: PaUsers;
   isLeader: boolean;
   alliancePassword: string | null;
-}> = ({ paPlayer, isLeader, alliancePassword }) => (
+  onResetPassword: () => void;
+  disabled: boolean;
+}> = ({ paPlayer, isLeader, alliancePassword, onResetPassword, disabled }) => (
   <>
     <PageHeader
       title="Alliance"
@@ -196,12 +226,25 @@ const AllianceHeader: FC<{
     />
     {isLeader && paPlayer.tag && (
       <Panel title="Password">
-        <p className="font-mono text-sm break-all text-ink">
-          {alliancePassword}
-        </p>
-        <p className="mt-2 text-xs text-muted">
-          Share it with players you want in {paPlayer.tag}.
-        </p>
+        {alliancePassword ? (
+          <>
+            <p className="font-mono text-sm break-all text-ink">
+              {alliancePassword}
+            </p>
+            <p className="mt-2 text-xs text-muted">
+              Share it with players you want in {paPlayer.tag}. It is only shown
+              now, so copy it.
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-muted">
+            The password is stored securely and can not be shown again. Create a
+            new one to share; the old password stops working.
+          </p>
+        )}
+        <Button extraClasses="mt-3" disabled={disabled} onClick={onResetPassword}>
+          Create new password
+        </Button>
       </Panel>
     )}
   </>

@@ -6,26 +6,8 @@ import { z } from "zod";
 import { assertOwnNick, findOwnPlayerId, getOwnPlayerId } from "./ownership";
 
 export const paNewsRouter = createTRPCRouter({
-  addNews: privateProcedure
-    .input(
-      z.object({
-        sentTo: z.number(),
-        news: z.string(),
-        header: z.string(),
-      }),
-    )
-    .mutation(async ({ ctx, input }) => {
-      const news = await ctx.prisma.paNews.create({
-        data: {
-          time: Math.floor(Date.now() / 1000), // get current time as a Unix timestamp
-          sentTo: input.sentTo,
-          news: input.news,
-          header: input.header,
-        },
-      });
-
-      return { news };
-    }),
+  // News is only written by the server (see paMilitary.militaryAction):
+  // a public addNews let any player forge reports into anyone's inbox.
 
   getAllNewsByUserId: privateProcedure
     .input(z.object({ nick: z.string() }))

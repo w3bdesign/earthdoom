@@ -12,10 +12,12 @@ jest.mock("@/server/api/trpc", () => {
 import { paConstructRouter } from "@/server/api/routers/paConstruct";
 import { paMilitaryRouter } from "@/server/api/routers/paMilitary";
 import { paSpyingRouter } from "@/server/api/routers/paSpying";
+import { paTagRouter } from "@/server/api/routers/paTag";
 import { paUsersRouter } from "@/server/api/routers/paUsers";
 
 const prisma = mockDeep<PrismaClient>();
 const OWN_ID = 1;
+const RIVAL_ID = 2;
 
 const ctxFor = (username: string | undefined) => ({
   prisma,
@@ -28,83 +30,155 @@ const military = (username?: string) =>
   paMilitaryRouter.createCaller(ctxFor(username));
 const spying = (username?: string) =>
   paSpyingRouter.createCaller(ctxFor(username));
+const tags = (username?: string) => paTagRouter.createCaller(ctxFor(username));
 const users = (username?: string) =>
   paUsersRouter.createCaller(ctxFor(username));
 
-/** "admin" is player 1 with 10 undeveloped land; "rival" is player 2. */
-const seedPlayers = () =>
+/** The signed-in player's row; tests override what they need */
+let ownRow: Record<string, unknown>;
+const baseRow = () => ({
+  id: OWN_ID,
+  nick: "admin",
+  crystal: 100_000,
+  metal: 100_000,
+  energy: 0,
+  ui_roids: 10,
+  x: 3,
+  tag: "",
+  war: 0,
+  def: 0,
+  r_energy: 0,
+  r_odg: 0,
+  p_wraiths: 0,
+  astropods: 0,
+  infinitys: 0,
+  wraiths: 0,
+  warfrigs: 0,
+  destroyers: 0,
+  scorpions: 0,
+  construction: { id: 55, c_metal: 0, c_airport: 1, c_odg: 0 },
+});
+
+/** "admin" is player 1; "rival" is player 2 */
+const seedPlayers = () => {
   prisma.paUsers.findUnique.mockImplementation(((args: {
     where: { nick?: string; id?: number };
   }) => {
     const { nick, id } = args.where;
-    if (nick === "admin" || id === OWN_ID)
-      return Promise.resolve({ id: OWN_ID, ui_roids: 10, x: 3 });
-    if (nick === "rival") return Promise.resolve({ id: 2, x: 3 });
+    if (nick === "admin" || id === OWN_ID) return Promise.resolve(ownRow);
+    if (nick === "rival") return Promise.resolve({ id: RIVAL_ID, x: 3 });
     return Promise.resolve(null);
   }) as never);
-
-const cost = {
-  buildingCostCrystal: 100,
-  buildingCostTitanium: 50,
-  buildingETA: 8,
+  prisma.paUsers.findUniqueOrThrow.mockImplementation((() =>
+    Promise.resolve(ownRow)) as never);
 };
+
+/** Values sent by a tampered client; the server must ignore them */
+const forgedCost = {
+  buildingCostCrystal: -1_000_000,
+  buildingCostTitanium: -1_000_000,
+  buildingETA: 0,
+};
+
+const lastUpdateMany = () => prisma.paUsers.updateMany.mock.calls.at(-1)?.[0];
 
 beforeEach(() => {
   mockReset(prisma);
+  ownRow = baseRow();
   seedPlayers();
-  prisma.paUsers.update.mockResolvedValue({ id: OWN_ID } as never);
+  prisma.paUsers.updateMany.mockResolvedValue({ count: 1 });
+  prisma.paConstruct.updateMany.mockResolvedValue({ count: 1 });
+  prisma.$transaction.mockImplementation(((fn: (tx: unknown) => unknown) =>
+    fn(prisma)) as never);
 });
 
 describe("constructBuilding", () => {
-  it("sets the building ETA and charges the signed-in player", async () => {
-    prisma.paUsers.findUnique.mockImplementation((() => {
-      const query = Promise.resolve({ id: OWN_ID }) as Promise<unknown> & {
-        construction: () => Promise<unknown>;
-      };
-      query.construction = () => Promise.resolve({ id: 55 });
-      return query;
-    }) as never);
+  it("charges the catalogue price and starts the building", async () => {
+    await construct("admin").constructBuilding({ buildingFieldName: "c_metal" });
 
+    // Titanium extractor: 500 credits, 20 ticks (BUILDINGS.tsx)
+    expect(lastUpdateMany()).toEqual({
+      where: { id: OWN_ID, crystal: { gte: 500 }, metal: { gte: 0 } },
+      data: { crystal: { decrement: 500 }, metal: { decrement: 0 } },
+    });
+    expect(prisma.paConstruct.updateMany).toHaveBeenCalledWith({
+      where: { id: 55, c_metal: 0 },
+      data: { c_metal: 20 },
+    });
+  });
+
+  it("ignores cost and ETA sent by the client", async () => {
     await construct("admin").constructBuilding({
       buildingFieldName: "c_metal",
-      ...cost,
+      ...forgedCost,
+    } as never);
+    expect(lastUpdateMany()?.data).toEqual({
+      crystal: { decrement: 500 },
+      metal: { decrement: 0 },
     });
+    expect(prisma.paConstruct.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { c_metal: 20 } }),
+    );
+  });
 
-    expect(prisma.paConstruct.update).toHaveBeenCalledWith({
-      where: { id: 55 },
-      data: { c_metal: { set: 8 } },
-    });
-    expect(prisma.paUsers.update).toHaveBeenCalledWith({
-      where: { id: OWN_ID },
-      data: { crystal: { decrement: 100 }, metal: { decrement: 50 } },
-    });
+  it("refuses a building the player can't afford", async () => {
+    ownRow = { ...baseRow(), crystal: 499 };
+    await expect(
+      construct("admin").constructBuilding({ buildingFieldName: "c_metal" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses a building that is already built or in progress", async () => {
+    ownRow = { ...baseRow(), construction: { id: 55, c_metal: 7 } };
+    await expect(
+      construct("admin").constructBuilding({ buildingFieldName: "c_metal" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("fails (and rolls back) when a racing request already spent the credits", async () => {
+    prisma.paUsers.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      construct("admin").constructBuilding({ buildingFieldName: "c_metal" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(prisma.paConstruct.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects an item that is not in the catalogue", async () => {
+    await expect(
+      construct("admin").constructBuilding({ buildingFieldName: "c_amp1" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Unknown item" });
   });
 
   it("rejects a user without a player", async () => {
     await expect(
-      construct("newbie").constructBuilding({
-        buildingFieldName: "c_metal",
-        ...cost,
-      }),
+      construct("newbie").constructBuilding({ buildingFieldName: "c_metal" }),
     ).rejects.toMatchObject({ code: "NOT_FOUND", message: "Player not found" });
-    expect(prisma.paUsers.update).not.toHaveBeenCalled();
+    expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
   });
 });
 
 describe("developLand", () => {
-  it("turns undeveloped land into the chosen asteroid type", async () => {
+  it("turns undeveloped land into the chosen asteroid type at catalogue price", async () => {
     await construct("admin").developLand({
       buildingFieldName: "asteroid_metal",
-      ...cost,
       unitAmount: 4,
     });
 
-    expect(prisma.paUsers.update).toHaveBeenCalledWith({
-      where: { id: OWN_ID },
+    // Titanium mines: 300 credits each (RESOURCE.tsx)
+    expect(lastUpdateMany()).toEqual({
+      where: {
+        id: OWN_ID,
+        ui_roids: { gte: 4 },
+        crystal: { gte: 1200 },
+        metal: { gte: 0 },
+      },
       data: {
         asteroid_metal: { increment: 4 },
-        crystal: { decrement: 400 },
         ui_roids: { decrement: 4 },
+        crystal: { decrement: 1200 },
+        metal: { decrement: 0 },
       },
     });
   });
@@ -113,176 +187,390 @@ describe("developLand", () => {
     await expect(
       construct("admin").developLand({
         buildingFieldName: "asteroid_crystal",
-        ...cost,
         unitAmount: 11,
       }),
-    ).rejects.toMatchObject({
-      code: "BAD_REQUEST",
-      message: "Not enough land",
-    });
-    expect(prisma.paUsers.update).not.toHaveBeenCalled();
+    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Not enough land" });
+    expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
   });
 
-  it("charges nothing when no amount is given", async () => {
-    await construct("admin").developLand({
-      buildingFieldName: "asteroid_crystal",
-      ...cost,
-    });
-    expect(prisma.paUsers.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ crystal: { decrement: 0 } }),
-      }),
-    );
-  });
-
-  it("rejects a user without a player", async () => {
+  it.each([0, -5, 1.5])("rejects an amount of %p", async (unitAmount) => {
     await expect(
-      construct(undefined).developLand({
+      construct("admin").developLand({
         buildingFieldName: "asteroid_crystal",
-        ...cost,
-        unitAmount: 1,
+        unitAmount,
       }),
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
   });
 });
 
 describe("militaryAction", () => {
+  beforeEach(() => {
+    ownRow = { ...baseRow(), wraiths: 10, energy: 1000 };
+  });
+
   it.each([
     ["attack", "war"],
     ["defend", "def"],
-  ] as const)("%s sets %s to the target's id", async (mode, field) => {
-    await military("admin").militaryAction({
-      Userid: OWN_ID,
-      target: "rival",
-      mode,
-    });
-    expect(prisma.paUsers.update).toHaveBeenCalledWith({
-      where: { id: OWN_ID },
-      data: { [field]: 2, wareta: 30 },
+  ] as const)("%s sends the caller's own fleet", async (mode, field) => {
+    await military("admin").militaryAction({ target: "rival", mode });
+    expect(lastUpdateMany()).toMatchObject({
+      where: { id: OWN_ID, war: 0, def: 0 },
+      data: { [field]: RIVAL_ID, wareta: 30 },
     });
   });
 
-  it("spends energy when the action has a cost", async () => {
+  it("ignores a Userid sent by the client", async () => {
     await military("admin").militaryAction({
-      Userid: OWN_ID,
+      Userid: RIVAL_ID,
       target: "rival",
       mode: "attack",
-      energyCost: 250,
-    });
-    expect(prisma.paUsers.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ energy: { decrement: 250 } }),
-      }),
-    );
+    } as never);
+    expect(lastUpdateMany()?.where).toMatchObject({ id: OWN_ID });
   });
 
-  it("ignores a zero energy cost", async () => {
+  it("charges energy per ship on the server, ignoring a client cost", async () => {
     await military("admin").militaryAction({
-      Userid: OWN_ID,
       target: "rival",
       mode: "attack",
       energyCost: 0,
+    } as never);
+    // 10 ships × 9 energy
+    expect(lastUpdateMany()).toMatchObject({
+      where: { energy: { gte: 90 } },
+      data: { energy: { decrement: 90 } },
     });
-    const args = prisma.paUsers.update.mock.calls[0]?.[0];
-    expect(args?.data).not.toHaveProperty("energy");
+  });
+
+  it("defending is free", async () => {
+    await military("admin").militaryAction({ target: "rival", mode: "defend" });
+    expect(lastUpdateMany()?.data).not.toHaveProperty("energy");
+  });
+
+  it("refuses an attack the player can't power", async () => {
+    ownRow = { ...baseRow(), wraiths: 10, energy: 89 };
+    await expect(
+      military("admin").militaryAction({ target: "rival", mode: "attack" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Not enough energy" });
+    expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses when the fleet is already away", async () => {
+    ownRow = { ...baseRow(), wraiths: 10, energy: 1000, war: RIVAL_ID };
+    await expect(
+      military("admin").militaryAction({ target: "rival", mode: "attack" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("refuses to target yourself", async () => {
+    await expect(
+      military("admin").militaryAction({ target: "admin", mode: "defend" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("refuses a player with no ships", async () => {
+    ownRow = { ...baseRow(), energy: 1000 };
+    await expect(
+      military("admin").militaryAction({ target: "rival", mode: "defend" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "You have no ships" });
+  });
+
+  it("writes the target's fleet warning on the server", async () => {
+    await military("admin").militaryAction({ target: "rival", mode: "attack" });
+    expect(prisma.paNews.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        sentTo: RIVAL_ID,
+        header: "Incoming hostile fleet",
+        news: "admin is attacking you, ETA 30 mins",
+      }),
+    });
+  });
+
+  it("does not warn anyone when a racing request already sent the fleet", async () => {
+    prisma.paUsers.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      military("admin").militaryAction({ target: "rival", mode: "attack" }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(prisma.paNews.create).not.toHaveBeenCalled();
   });
 
   it("rejects an unknown target", async () => {
     await expect(
-      military("admin").militaryAction({
-        Userid: OWN_ID,
-        target: "ghost",
-        mode: "attack",
-      }),
+      military("admin").militaryAction({ target: "ghost", mode: "attack" }),
     ).rejects.toMatchObject({
       code: "NOT_FOUND",
       message: 'Target player "ghost" not found',
     });
-    expect(prisma.paUsers.update).not.toHaveBeenCalled();
+    expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
   });
 
-  it("retreatTroops clears the attack", async () => {
-    await military("admin").retreatTroops({ Userid: OWN_ID });
-    expect(prisma.paUsers.update).toHaveBeenCalledWith({
-      where: { id: OWN_ID },
+  it("retreatTroops only recalls the caller's own attacking fleet", async () => {
+    await military("admin").retreatTroops();
+    expect(lastUpdateMany()).toEqual({
+      where: { id: OWN_ID, war: { gt: 0 } },
       data: { war: -1 },
+    });
+  });
+
+  it("retreatTroops rejects a user without a player", async () => {
+    await expect(military("newbie").retreatTroops()).rejects.toMatchObject({
+      code: "NOT_FOUND",
     });
   });
 });
 
 describe("spyingInitiate", () => {
-  it("charges per scout and adds the land found", async () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("charges the catalogue price per scout and adds the land found", async () => {
     jest.spyOn(Math, "random").mockReturnValue(0);
     await spying("admin").spyingInitiate({
       buildingFieldName: "ui_roids",
-      ...cost,
       unitAmount: 3,
+      ...forgedCost,
+    } as never);
+    // Scout: 500 credits each (SPYING.tsx); Math.random() = 0 finds land every time
+    expect(lastUpdateMany()).toEqual({
+      where: { id: OWN_ID, crystal: { gte: 1500 }, metal: { gte: 0 } },
+      data: {
+        ui_roids: { increment: 3 },
+        crystal: { decrement: 1500 },
+        metal: { decrement: 0 },
+      },
     });
-    expect(prisma.paUsers.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: OWN_ID },
-        data: expect.objectContaining({ crystal: { decrement: 300 } }),
+  });
+
+  it("buys power plants without also finding land", async () => {
+    ownRow = { ...baseRow(), r_energy: 1 };
+    await spying("admin").spyingInitiate({
+      buildingFieldName: "sats",
+      unitAmount: 2,
+    });
+    expect(lastUpdateMany()?.data).toEqual({
+      sats: { increment: 2 },
+      crystal: { decrement: 0 },
+      metal: { decrement: 19_000 },
+    });
+  });
+
+  it("refuses power plants before fusion research is finished", async () => {
+    await expect(
+      spying("admin").spyingInitiate({ buildingFieldName: "sats", unitAmount: 1 }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects a negative amount", async () => {
+    await expect(
+      spying("admin").spyingInitiate({
+        buildingFieldName: "ui_roids",
+        unitAmount: -3,
       }),
-    );
-    jest.restoreAllMocks();
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("rejects a user without a player", async () => {
     await expect(
-      spying("newbie").spyingInitiate({ buildingFieldName: "sats", ...cost }),
+      spying("newbie").spyingInitiate({
+        buildingFieldName: "ui_roids",
+        unitAmount: 1,
+      }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
 
 describe("researchBuilding and produceUnit", () => {
-  it("researchBuilding sets the ETA and charges the signed-in player", async () => {
+  it("researchBuilding charges the catalogue price and sets its ETA", async () => {
     await users("admin").researchBuilding({
-      buildingFieldName: "r_energy",
-      ...cost,
+      buildingFieldName: "r_odg",
+      ...forgedCost,
+    } as never);
+    // BDU studies: 10000 credits + 10000 titanium, 60 ticks (RESEARCH.tsx)
+    expect(lastUpdateMany()).toEqual({
+      where: { r_odg: 0, id: OWN_ID, crystal: { gte: 10000 }, metal: { gte: 10000 } },
+      data: { r_odg: 60, crystal: { decrement: 10000 }, metal: { decrement: 10000 } },
     });
-    expect(prisma.paUsers.update).toHaveBeenCalledWith({
-      where: { id: OWN_ID },
+  });
+
+  it("researchBuilding refuses research that is already done", async () => {
+    ownRow = { ...baseRow(), r_odg: 1 };
+    await expect(
+      users("admin").researchBuilding({ buildingFieldName: "r_odg" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("produceUnit queues units and charges the catalogue price for each", async () => {
+    await users("admin").produceUnit({
+      buildingFieldName: "p_wraiths",
+      unitAmount: 3,
+      ...forgedCost,
+    } as never);
+    // Shadow: 300 credits each, 10 ticks (PRODUCTION.tsx)
+    expect(lastUpdateMany()).toEqual({
+      where: { p_wraiths: 0, id: OWN_ID, crystal: { gte: 900 }, metal: { gte: 0 } },
       data: {
-        r_energy: 8,
-        crystal: { decrement: 100 },
-        metal: { decrement: 50 },
+        p_wraiths: 3,
+        p_wraiths_eta: 10,
+        crystal: { decrement: 900 },
+        metal: { decrement: 0 },
       },
     });
   });
 
-  it("produceUnit queues units and charges for every one", async () => {
-    await users("admin").produceUnit({
-      buildingFieldName: "p_wraiths",
-      buildingFieldNameETA: "p_wraiths_eta",
-      ...cost,
-      unitAmount: 3,
-    });
-    expect(prisma.paUsers.update).toHaveBeenCalledWith({
-      where: { id: OWN_ID },
-      data: {
-        p_wraiths: { increment: 3 },
-        p_wraiths_eta: 8,
-        crystal: { decrement: 300 },
-        metal: { decrement: 150 },
-      },
+  it("produceUnit refuses a unit whose building is not finished", async () => {
+    await expect(
+      users("admin").produceUnit({ buildingFieldName: "p_rcannons", unitAmount: 1 }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Required building is not finished",
     });
   });
+
+  it("produceUnit refuses more than the player can afford", async () => {
+    ownRow = { ...baseRow(), crystal: 899 };
+    await expect(
+      users("admin").produceUnit({ buildingFieldName: "p_wraiths", unitAmount: 3 }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
+  });
+
+  it.each([0, -1, 2.5, 1_000_001])(
+    "produceUnit rejects an amount of %p",
+    async (unitAmount) => {
+      await expect(
+        users("admin").produceUnit({ buildingFieldName: "p_wraiths", unitAmount }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    },
+  );
 
   it.each(["researchBuilding", "produceUnit"] as const)(
     "%s rejects a user without a player",
     async (proc) => {
       const input = {
-        buildingFieldName:
-          proc === "researchBuilding" ? "r_energy" : "p_wraiths",
-        buildingFieldNameETA: "p_wraiths_eta",
+        buildingFieldName: proc === "researchBuilding" ? "r_energy" : "p_wraiths",
         unitAmount: 1,
-        ...cost,
       } as never;
       await expect(users("newbie")[proc](input)).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
     },
   );
+});
+
+describe("alliances", () => {
+  it("getAll never returns alliance passwords", async () => {
+    await tags("admin").getAll();
+    expect(prisma.paTag.findMany).toHaveBeenCalledWith({
+      select: { id: true, tag: true, leader: true },
+    });
+  });
+
+  it("createAlliance makes the caller the leader, whatever Userid is sent", async () => {
+    prisma.paTag.create.mockResolvedValue({ id: 1, tag: "ABC", leader: "admin" } as never);
+    const created = await tags("admin").createAlliance({
+      Userid: RIVAL_ID,
+      tagName: "ABC",
+    } as never);
+
+    expect(prisma.paTag.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ tag: "ABC", leader: "admin" }),
+      }),
+    );
+    expect(prisma.paUsers.update).toHaveBeenCalledWith({
+      where: { id: OWN_ID },
+      data: { tag: "ABC" },
+    });
+    // Plaintext once for the leader; only the hash is stored
+    const stored = prisma.paTag.create.mock.calls[0]?.[0].data.password;
+    expect(created.password).toMatch(/^[0-9a-f-]{36}$/);
+    expect(stored).not.toBe(created.password);
+  });
+
+  it.each(["", "a b", "x".repeat(21), "<script>"])(
+    "createAlliance rejects the tag %p",
+    async (tagName) => {
+      await expect(
+        tags("admin").createAlliance({ tagName }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    },
+  );
+
+  it("createAlliance refuses a player already in an alliance", async () => {
+    ownRow = { ...baseRow(), tag: "OLD" };
+    await expect(
+      tags("admin").createAlliance({ tagName: "ABC" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(prisma.paTag.create).not.toHaveBeenCalled();
+  });
+
+  it("joinAlliance only changes the caller's own tag", async () => {
+    prisma.paTag.findFirst.mockResolvedValue({ tag: "ABC" } as never);
+    await tags("admin").joinAlliance({
+      Userid: RIVAL_ID,
+      tagPassword: "secret",
+    } as never);
+    expect(prisma.paUsers.update).toHaveBeenCalledWith({
+      where: { id: OWN_ID },
+      data: { tag: "ABC" },
+    });
+  });
+
+  it("leaveAlliance only clears the caller's own tag", async () => {
+    await tags("admin").leaveAlliance();
+    expect(prisma.paUsers.update).toHaveBeenCalledWith({
+      where: { id: OWN_ID },
+      data: { tag: "" },
+    });
+  });
+
+  it("resetPassword is only for the leader of the caller's alliance", async () => {
+    ownRow = { ...baseRow(), tag: "ABC" };
+    prisma.paTag.updateMany.mockResolvedValue({ count: 1 });
+    const { password } = await tags("admin").resetPassword();
+    expect(password).toMatch(/^[0-9a-f-]{36}$/);
+    expect(prisma.paTag.updateMany).toHaveBeenCalledWith({
+      where: { tag: "ABC", leader: "admin" },
+      data: { password: expect.not.stringMatching(password) as never },
+    });
+
+    prisma.paTag.updateMany.mockResolvedValue({ count: 0 });
+    await expect(tags("admin").resetPassword()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
+  it("resetPassword refuses a player outside any alliance", async () => {
+    await expect(tags("admin").resetPassword()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect(prisma.paTag.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("player reads are limited to the caller", () => {
+  it.each([
+    "getPlayerByNick",
+    "getResourceOverview",
+    "getFriendlies",
+    "getHostiles",
+    "getContinentIncoming",
+  ] as const)("%s refuses another player's nick", async (proc) => {
+    await expect(users("admin")[proc]({ nick: "rival" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect(prisma.paUsers.findMany).not.toHaveBeenCalled();
+    expect(prisma.paConstruct.create).not.toHaveBeenCalled();
+  });
+
+  it("getAll returns only public profile fields", async () => {
+    prisma.paUsers.findMany.mockResolvedValue([]);
+    await users("admin").getAll();
+    const select = prisma.paUsers.findMany.mock.calls[0]?.[0]?.select ?? {};
+    expect(Object.keys(select).sort()).toEqual(
+      ["commander", "id", "newbie", "nick", "rank", "score", "size", "tag", "timer", "x", "y"],
+    );
+  });
 });
 
 describe("incoming fleets", () => {
@@ -327,9 +615,9 @@ describe("incoming fleets", () => {
   });
 
   it.each(["getFriendlies", "getHostiles"] as const)(
-    "%s returns nothing for an unknown nick (never an unfiltered query)",
+    "%s returns nothing when the caller has no player (never an unfiltered query)",
     async (proc) => {
-      const result = await users("admin")[proc]({ nick: "ghost" });
+      const result = await users("ghost")[proc]({ nick: "ghost" });
       expect(Object.values(result)).toEqual([""]);
       expect(prisma.paUsers.findMany).not.toHaveBeenCalled();
     },
@@ -355,9 +643,9 @@ describe("incoming fleets", () => {
     );
   });
 
-  it("getContinentIncoming returns nothing for an unknown nick", async () => {
+  it("getContinentIncoming returns nothing when the caller has no player", async () => {
     await expect(
-      users("admin").getContinentIncoming({ nick: "ghost" }),
+      users("ghost").getContinentIncoming({ nick: "ghost" }),
     ).resolves.toEqual({ hostiles: "", friendly: "" });
     expect(prisma.paUsers.findMany).not.toHaveBeenCalled();
   });

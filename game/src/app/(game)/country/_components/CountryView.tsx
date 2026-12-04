@@ -68,7 +68,13 @@ const ACTION_LINK =
   "inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-raised px-2.5 text-sm font-medium text-ink transition-colors hover:bg-line";
 
 /** Single player row in the country table */
-const PlayerRow: FC<{ player: PaUsers }> = ({ player }) => (
+/** The public profile `paUsers.getAll` returns for every player */
+type PublicPlayer = Pick<
+  PaUsers,
+  "id" | "nick" | "tag" | "score" | "y" | "commander" | "timer"
+>;
+
+const PlayerRow: FC<{ player: PublicPlayer }> = ({ player }) => (
   <tr className="hover:bg-raised/60">
     <td className={`${TD} text-right text-muted`}>{player.y}</td>
     <td className={TD}>

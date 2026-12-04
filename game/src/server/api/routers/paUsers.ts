@@ -4,8 +4,9 @@ import type { PrismaClient } from "@/generated/prisma/client";
 
 import { createTRPCRouter, privateProcedure } from "@/server/api/trpc";
 
-import { buildingCostInput } from "./inputs";
-import { requireOwnPlayerId } from "./ownership";
+import { PRODUCTION_CATALOG, RESEARCH_CATALOG } from "./catalog";
+import { assertOwnNick, requireOwnPlayerId } from "./ownership";
+import { assertCanAfford, chargePlayer, orderAmount, priceOf } from "./orders";
 
 /** Allowed dynamic field names for research on PaUsers */
 const researchFields = [
@@ -32,21 +33,6 @@ const productionFields = [
   "p_lstalkers",
   "p_scorpions",
   "p_missiles",
-] as const;
-
-/** Allowed dynamic ETA field names for unit production on PaUsers */
-const productionETAFields = [
-  "p_infinitys_eta",
-  "p_wraiths_eta",
-  "p_cobras_eta",
-  "p_warfrigs_eta",
-  "p_astropods_eta",
-  "p_destroyers_eta",
-  "p_rcannons_eta",
-  "p_avengers_eta",
-  "p_lstalkers_eta",
-  "p_scorpions_eta",
-  "p_missiles_eta",
 ] as const;
 
 /**
@@ -84,6 +70,21 @@ const describeIncomingFleets = async (
     })
     .join("\n \n");
 };
+
+/** What any player may see about any other player */
+const PUBLIC_PLAYER_FIELDS = {
+  id: true,
+  nick: true,
+  tag: true,
+  score: true,
+  size: true,
+  rank: true,
+  newbie: true,
+  x: true,
+  y: true,
+  commander: true,
+  timer: true,
+} as const;
 
 export const paUsersRouter = createTRPCRouter({
   createPlayer: privateProcedure
@@ -185,15 +186,20 @@ export const paUsersRouter = createTRPCRouter({
         FROM "PaUsers"
       ) AS ranked
       WHERE "PaUsers".id = ranked.id
+        AND "PaUsers".rank IS DISTINCT FROM ranked.new_rank
     `;
 
+    // Only the public profile the ranking and country lists show: every row
+    // here is another player's, so never their resources, fleet or research
     return await ctx.prisma.paUsers.findMany({
       orderBy: { rank: "asc" },
+      select: PUBLIC_PLAYER_FIELDS,
     });
   }),
   getResourceOverview: privateProcedure
     .input(z.object({ nick: z.string() }))
     .query(async ({ ctx, input }) => {
+      assertOwnNick(ctx, input.nick);
       return await ctx.prisma.paUsers.findUnique({
         where: { nick: input.nick },
         select: {
@@ -230,6 +236,7 @@ export const paUsersRouter = createTRPCRouter({
   getPlayerByNick: privateProcedure
     .input(z.object({ nick: z.string() }))
     .query(async ({ ctx, input }) => {
+      assertOwnNick(ctx, input.nick);
       // Single query: fetch the player with their construction relation
       const result = await ctx.prisma.paUsers.findUnique({
         where: { nick: input.nick },
@@ -262,6 +269,7 @@ export const paUsersRouter = createTRPCRouter({
   getFriendlies: privateProcedure
     .input(z.object({ nick: z.string() }))
     .query(async ({ ctx, input }) => {
+      assertOwnNick(ctx, input.nick);
       return {
         defenders: await describeIncomingFleets(
           ctx.prisma,
@@ -273,6 +281,7 @@ export const paUsersRouter = createTRPCRouter({
   getHostiles: privateProcedure
     .input(z.object({ nick: z.string() }))
     .query(async ({ ctx, input }) => {
+      assertOwnNick(ctx, input.nick);
       return {
         hostiles: await describeIncomingFleets(
           ctx.prisma,
@@ -285,6 +294,7 @@ export const paUsersRouter = createTRPCRouter({
   getContinentIncoming: privateProcedure
     .input(z.object({ nick: z.string() }))
     .query(async ({ ctx, input }) => {
+      assertOwnNick(ctx, input.nick);
       const user = await ctx.prisma.paUsers.findUnique({
         where: { nick: input.nick },
         select: { id: true, x: true },
@@ -325,30 +335,29 @@ export const paUsersRouter = createTRPCRouter({
     }),
 
   researchBuilding: privateProcedure
-    .input(
-      z.object({
-        buildingFieldName: z.enum(researchFields),
-        ...buildingCostInput,
-      }),
-    )
-
+    .input(z.object({ buildingFieldName: z.enum(researchFields) }))
     .mutation(async ({ ctx, input }) => {
-      const {
-        buildingFieldName,
-        buildingCostCrystal,
-        buildingCostTitanium,
-        buildingETA,
-      } = input;
-
+      const field = input.buildingFieldName;
+      const item = priceOf(RESEARCH_CATALOG, field);
       const playerId = await requireOwnPlayerId(ctx);
 
-      return await ctx.prisma.paUsers.update({
+      const player = await ctx.prisma.paUsers.findUniqueOrThrow({
         where: { id: playerId },
-        data: {
-          [buildingFieldName]: buildingETA,
-          crystal: { decrement: buildingCostCrystal },
-          metal: { decrement: buildingCostTitanium },
-        },
+      });
+      if (player[field] !== 0) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Already researched or in progress",
+        });
+      }
+      assertCanAfford(player, item.crystal, item.titanium);
+
+      return await chargePlayer(ctx.prisma, {
+        id: playerId,
+        crystal: item.crystal,
+        titanium: item.titanium,
+        where: { [field]: 0 },
+        data: { [field]: item.eta },
       });
     }),
 
@@ -358,35 +367,47 @@ export const paUsersRouter = createTRPCRouter({
     .input(
       z.object({
         buildingFieldName: z.enum(productionFields),
-        buildingFieldNameETA: z.enum(productionETAFields),
-        ...buildingCostInput,
-        unitAmount: z.number(),
+        unitAmount: orderAmount,
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const {
-        buildingFieldName,
-        buildingFieldNameETA,
-        buildingCostCrystal,
-        buildingCostTitanium,
-        unitAmount,
-        buildingETA,
-      } = input;
-
+      const { buildingFieldName: field, unitAmount } = input;
+      const item = priceOf(PRODUCTION_CATALOG, field);
       const playerId = await requireOwnPlayerId(ctx);
 
-      const data = await ctx.prisma.paUsers.update({
+      const player = await ctx.prisma.paUsers.findUniqueOrThrow({
         where: { id: playerId },
+        include: { construction: true },
+      });
+      const requirement = item.requires as
+        | keyof NonNullable<typeof player.construction>
+        | undefined;
+      if (requirement && player.construction?.[requirement] !== 1) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Required building is not finished",
+        });
+      }
+      if (player[field] !== 0) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Already training this unit",
+        });
+      }
+
+      const crystal = item.crystal * unitAmount;
+      const titanium = item.titanium * unitAmount;
+      assertCanAfford(player, crystal, titanium);
+
+      return await chargePlayer(ctx.prisma, {
+        id: playerId,
+        crystal,
+        titanium,
+        where: { [field]: 0 },
         data: {
-          [buildingFieldName]: {
-            increment: unitAmount,
-          },
-          [buildingFieldNameETA]: buildingETA,
-          crystal: { decrement: buildingCostCrystal * unitAmount },
-          metal: { decrement: buildingCostTitanium * unitAmount },
+          [field]: unitAmount,
+          ...(item.etaField ? { [item.etaField]: item.eta } : {}),
         },
       });
-
-      return data;
     }),
 });
