@@ -5,9 +5,9 @@ import { createMockPaPlayer } from "../../test-utils/players";
 import type { AdvancedTableColumn } from "../../components/ui/tables/AdvancedDataTable/AdvancedDataTable";
 import type { Building } from "../../components/features/Construct/types/types";
 
-jest.mock("../../components/ui/notifications/ToastComponent", () => ({
+vi.mock("../../components/ui/notifications/ToastComponent", () => ({
   __esModule: true,
-  ToastComponent: jest.fn(),
+  ToastComponent: vi.fn(),
 }));
 
 // --- Shared Fixtures ---
@@ -206,7 +206,7 @@ describe("AdvancedDataTable - action button integration", () => {
         data={[defaultPlayer]}
         caption="With Action"
         renderData={renderData}
-        action={jest.fn()}
+        action={vi.fn()}
         actionText="Build"
       />,
     );
@@ -224,7 +224,7 @@ describe("AdvancedDataTable - action button integration", () => {
         data={[defaultPlayer]}
         caption="Loading Test"
         renderData={renderData}
-        action={jest.fn()}
+        action={vi.fn()}
         actionText="Build"
       />,
     );
@@ -242,7 +242,7 @@ describe("AdvancedDataTable - action button integration", () => {
         data={[defaultPlayer]}
         caption="Loading Test"
         renderData={renderData}
-        action={jest.fn()}
+        action={vi.fn()}
         actionText="Build"
         isLoading={true}
       />,
@@ -266,7 +266,7 @@ describe("AdvancedDataTable - unaffordable rows", () => {
         data={[player]}
         caption="Buildings"
         renderData={[createBuildingFixture()]}
-        action={jest.fn()}
+        action={vi.fn()}
         actionText="Build"
       />,
     );
@@ -300,7 +300,7 @@ describe("AdvancedDataTable - unaffordable rows", () => {
         data={[createMockPaPlayer({ crystal: 0, metal: 0, c_crystal: 1 })]}
         caption="Buildings"
         renderData={[createBuildingFixture({ needsFieldName: 1 })]}
-        action={jest.fn()}
+        action={vi.fn()}
         actionText="Build"
       />,
     );

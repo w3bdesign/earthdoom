@@ -1,11 +1,12 @@
-import React from "react";
+import type React from "react";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import News from "@/app/(game)/news/_components/NewsView";
 import { createMockPaPlayer } from "../../test-utils/players";
+import { ToastComponent } from "../../components/ui";
 
-const mockUseUser = jest.fn();
+const mockUseUser = vi.fn();
 
-jest.mock("@clerk/nextjs", () => ({
+vi.mock("@clerk/nextjs", () => ({
   useUser: () => mockUseUser(),
 }));
 
@@ -17,16 +18,16 @@ let capturedOnMutate:
   | ((variables: { nick: string }) => Promise<{ rollback: () => void }>)
   | undefined;
 let capturedOnSettled: (() => Promise<void>) | undefined;
-const mockCancel = jest.fn().mockResolvedValue(undefined);
-const mockGetData = jest.fn();
-const mockSetData = jest.fn();
-const mockDeleteAllNews = jest.fn();
-const mockInvalidate = jest.fn().mockResolvedValue(undefined);
-const mockRefetch = jest.fn().mockResolvedValue(undefined);
-const mockGetAllNewsByUserId = jest.fn();
-const mockGetPlayerByNick = jest.fn();
+const mockCancel = vi.fn().mockResolvedValue(undefined);
+const mockGetData = vi.fn();
+const mockSetData = vi.fn();
+const mockDeleteAllNews = vi.fn();
+const mockInvalidate = vi.fn().mockResolvedValue(undefined);
+const mockRefetch = vi.fn().mockResolvedValue(undefined);
+const mockGetAllNewsByUserId = vi.fn();
+const mockGetPlayerByNick = vi.fn();
 
-jest.mock("../../utils/api", () => ({
+vi.mock("../../utils/api", () => ({
   api: {
     useUtils: () => ({
       paNews: {
@@ -66,18 +67,18 @@ jest.mock("../../utils/api", () => ({
   },
 }));
 
-jest.mock("../../components/common/Layout", () => ({
+vi.mock("../../components/common/Layout", () => ({
   Layout: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="layout">{children}</div>
   ),
 }));
 
-jest.mock("../../components/common/Loader/LoadingSpinner", () => ({
+vi.mock("../../components/common/Loader/LoadingSpinner", () => ({
   __esModule: true,
   default: () => <div data-testid="loading-spinner">Loading...</div>,
 }));
 
-jest.mock("../../components/ui", () => ({
+vi.mock("../../components/ui", () => ({
   Button: ({
     children,
     onClick,
@@ -91,21 +92,21 @@ jest.mock("../../components/ui", () => ({
       {children}
     </button>
   ),
-  ToastComponent: jest.fn(),
+  ToastComponent: vi.fn(),
 }));
 
-jest.mock("../../components/features/News/NewsTable", () => ({
+vi.mock("../../components/features/News/NewsTable", () => ({
   __esModule: true,
   default: () => <div data-testid="news-table">News Table</div>,
 }));
 
-jest.mock("../../components/features/News", () => ({
+vi.mock("../../components/features/News", () => ({
   CombatReport: ({ title }: { title: string }) => (
     <div data-testid="combat-report">{title}</div>
   ),
 }));
 
-jest.mock("../../utils/functions", () => ({
+vi.mock("../../utils/functions", () => ({
   isJSON: (str: string) => {
     try {
       const val = JSON.parse(str);
@@ -137,7 +138,7 @@ function setupUnauthenticated(
 }
 
 describe("News page", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("returns null when not signed in", () => {
     setupUnauthenticated(
@@ -200,7 +201,6 @@ describe("News page", () => {
   });
 
   it("calls ToastComponent with success on mutation success", async () => {
-    const { ToastComponent } = jest.requireMock("../../components/ui");
     setupWithNews({
       news: [{ id: 1, news: "Test news", time: 1000000, userId: 1, seen: 0 }],
     });
@@ -217,7 +217,6 @@ describe("News page", () => {
   });
 
   it("calls ToastComponent with error on mutation error", () => {
-    const { ToastComponent } = jest.requireMock("../../components/ui");
     setupWithNews({
       news: [{ id: 1, news: "Test news", time: 1000000, userId: 1, seen: 0 }],
     });

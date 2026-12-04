@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
 import Transfer, {
@@ -8,8 +8,8 @@ import { ToastComponent } from "@/components/ui";
 import { createMockPaPlayer } from "@/test-utils/players";
 import type { PaPlayer } from "@/types/player";
 
-const mockTransfer = jest.fn();
-const mockInvalidatePlayer = jest.fn().mockResolvedValue(undefined);
+const mockTransfer = vi.fn();
+const mockInvalidatePlayer = vi.fn().mockResolvedValue(undefined);
 let capturedOpts:
   | {
       onSuccess: () => Promise<void>;
@@ -18,7 +18,7 @@ let capturedOpts:
   | undefined;
 let mockIsPending = false;
 
-jest.mock("@/utils/api", () => ({
+vi.mock("@/utils/api", () => ({
   api: {
     useUtils: () => ({
       paUsers: {
@@ -38,7 +38,7 @@ jest.mock("@/utils/api", () => ({
   },
 }));
 
-jest.mock("@/components/ui", () => ({
+vi.mock("@/components/ui", () => ({
   Button: ({
     children,
     extraClasses: _extraClasses,
@@ -52,7 +52,7 @@ jest.mock("@/components/ui", () => ({
       {children}
     </button>
   ),
-  ToastComponent: jest.fn(),
+  ToastComponent: vi.fn(),
 }));
 
 const player = createMockPaPlayer({
@@ -70,7 +70,7 @@ const submit = () =>
 
 describe("Transfer", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockIsPending = false;
   });
 

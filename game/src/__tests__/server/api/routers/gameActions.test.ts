@@ -1,10 +1,10 @@
 import type { PrismaClient } from "@/generated/prisma/client";
-import { mockDeep, mockReset } from "jest-mock-extended";
+import type * as TRPCServer from "@trpc/server";
+import { mockDeep, mockReset } from "vitest-mock-extended";
 
 // Real tRPC router/procedure without the auth middleware: ctx is passed directly
-jest.mock("@/server/api/trpc", () => {
-  const { initTRPC } =
-    jest.requireActual<typeof import("@trpc/server")>("@trpc/server");
+vi.mock("@/server/api/trpc", async () => {
+  const { initTRPC } = await vi.importActual<typeof TRPCServer>("@trpc/server");
   const t = initTRPC.context<Record<string, unknown>>().create();
   return { createTRPCRouter: t.router, privateProcedure: t.procedure };
 });
@@ -320,10 +320,10 @@ describe("militaryAction", () => {
 });
 
 describe("spyingInitiate", () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it("charges the catalogue price per scout and adds the land found", async () => {
-    jest.spyOn(Math, "random").mockReturnValue(0);
+    vi.spyOn(Math, "random").mockReturnValue(0);
     await spying("admin").spyingInitiate({
       buildingFieldName: "ui_roids",
       unitAmount: 3,
@@ -848,11 +848,11 @@ describe("incoming fleets", () => {
 
 describe("createPlayer", () => {
   beforeEach(() => {
-    jest.spyOn(console, "log").mockImplementation(() => undefined);
-    jest.spyOn(console, "warn").mockImplementation(() => undefined);
-    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it("creates the player with an empty construction row", async () => {
     const created = { id: 3, nick: "newbie", construction: { id: 30 } };

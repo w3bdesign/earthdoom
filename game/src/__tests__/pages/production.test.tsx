@@ -1,13 +1,13 @@
-import React from "react";
+import type React from "react";
 import { render, screen } from "@testing-library/react";
 import ProductionPage from "@/app/(game)/production/page";
 
-const mockUsePlayerData = jest.fn();
-jest.mock("../../utils/usePlayerData", () => ({
+const mockUsePlayerData = vi.fn();
+vi.mock("../../utils/usePlayerData", () => ({
   usePlayerData: () => mockUsePlayerData(),
 }));
 
-jest.mock("../../components/common/PageShell", () => ({
+vi.mock("../../components/common/PageShell", () => ({
   __esModule: true,
   default: ({
     isAuthenticated,
@@ -24,12 +24,12 @@ jest.mock("../../components/common/PageShell", () => ({
   },
 }));
 
-jest.mock("../../components/features/Production/Production", () => ({
+vi.mock("../../components/features/Production/Production", () => ({
   __esModule: true,
   default: () => <div data-testid="production-component">Production</div>,
 }));
 
-jest.mock("../../utils/functions", () => ({
+vi.mock("../../utils/functions", () => ({
   renderMessage: ({ title, message }: { title: string; message: string }) => (
     <div data-testid="render-message">
       {title}: {message}
@@ -65,7 +65,7 @@ const createPlayer = (overrides = {}) => ({
 });
 
 describe("Production page", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("renders not-authenticated when user is not logged in", () => {
     mockUsePlayerData.mockReturnValue({

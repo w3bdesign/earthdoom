@@ -3,7 +3,7 @@ import { applyOptimistic } from "@/utils/optimistic";
 const makeProc = <T,>(initial: T | undefined) => {
   let data = initial;
   return {
-    cancel: jest.fn().mockResolvedValue(undefined),
+    cancel: vi.fn().mockResolvedValue(undefined),
     getData: () => data,
     setData: (_input: unknown, updater: (old: T | undefined) => T | undefined) => {
       data = updater(data);

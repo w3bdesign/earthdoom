@@ -3,15 +3,15 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import RankingActions from "../../components/ui/tables/RankingActions";
 import { createMockPaPlayer } from "../../test-utils/players";
 
-const mockPush = jest.fn();
+const mockPush = vi.fn();
 
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
   }),
 }));
 
-jest.mock("@clerk/nextjs", () => ({
+vi.mock("@clerk/nextjs", () => ({
   useUser: () => ({
     user: { username: "CurrentUser" },
   }),
@@ -34,7 +34,7 @@ describe("RankingActions", () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   const noTroops = createMockPaPlayer({

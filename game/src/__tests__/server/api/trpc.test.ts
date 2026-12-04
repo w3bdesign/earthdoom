@@ -1,16 +1,16 @@
-const mockAuth = jest.fn();
-const mockGetUsername = jest.fn();
+const mockAuth = vi.fn();
+const mockGetUsername = vi.fn();
 const mockEnv: { NODE_ENV: string; DEV_AUTH_BYPASS?: string } = {
   NODE_ENV: "production",
 };
 
-jest.mock("@clerk/nextjs/server", () => ({ auth: () => mockAuth() }));
-jest.mock("@/server/auth/username", () => ({
+vi.mock("@clerk/nextjs/server", () => ({ auth: () => mockAuth() }));
+vi.mock("@/server/auth/username", () => ({
   getUsername: (...args: unknown[]) => mockGetUsername(...args),
 }));
-jest.mock("@/server/db", () => ({ prisma: { tag: "prisma" } }));
+vi.mock("@/server/db", () => ({ prisma: { tag: "prisma" } }));
 // ESM-only package; createCaller never serialises, so a pass-through is enough
-jest.mock("superjson", () => ({
+vi.mock("superjson", () => ({
   __esModule: true,
   default: {
     serialize: (json: unknown) => ({ json }),
@@ -18,12 +18,13 @@ jest.mock("superjson", () => ({
   },
 }));
 // Getter: the module is imported (and the factory run) before `mockEnv` is initialised
-jest.mock("@/env.mjs", () => ({
+vi.mock("@/env.mjs", () => ({
   get env() {
     return mockEnv;
   },
 }));
 
+import { TRPCError } from "@trpc/server";
 import {
   createTRPCContext,
   createTRPCRouter,
@@ -104,9 +105,6 @@ describe("createTRPCContext", () => {
 });
 
 describe("errorFormatter", () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { TRPCError } = require("@trpc/server") as typeof import("@trpc/server");
-
   const format = (code: "INTERNAL_SERVER_ERROR" | "UNAUTHORIZED", message: string) => {
     const error = new TRPCError({ code, message });
     const shape = {
@@ -114,8 +112,10 @@ describe("errorFormatter", () => {
       code: -32603,
       data: { code, httpStatus: 500, path: "x", stack: "secret stack" },
     };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (router._def._config.errorFormatter as any)({
+    const errorFormatter = router._def._config.errorFormatter as unknown as (
+      opts: Record<string, unknown>,
+    ) => { message: string; data: { code: string; stack?: string } };
+    return errorFormatter({
       shape,
       error,
       type: "query",

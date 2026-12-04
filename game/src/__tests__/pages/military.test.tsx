@@ -1,13 +1,13 @@
-import React from "react";
+import type React from "react";
 import { render, screen } from "@testing-library/react";
 import MilitaryPage from "@/app/(game)/military/_components/MilitaryView";
 
-const mockUsePlayerData = jest.fn();
-jest.mock("../../utils/usePlayerData", () => ({
+const mockUsePlayerData = vi.fn();
+vi.mock("../../utils/usePlayerData", () => ({
   usePlayerData: () => mockUsePlayerData(),
 }));
 
-jest.mock("../../components/common/PageShell", () => ({
+vi.mock("../../components/common/PageShell", () => ({
   __esModule: true,
   default: ({
     isAuthenticated,
@@ -24,22 +24,22 @@ jest.mock("../../components/common/PageShell", () => ({
   },
 }));
 
-jest.mock("../../components/features/Military/Military", () => ({
+vi.mock("../../components/features/Military/Military", () => ({
   __esModule: true,
   default: () => <div data-testid="military-component">Military</div>,
 }));
 
-jest.mock("../../components/features/Military/Transfer", () => ({
+vi.mock("../../components/features/Military/Transfer", () => ({
   __esModule: true,
   default: () => <div data-testid="transfer-component">Transfer</div>,
 }));
 
-jest.mock("../../components/ui/tables/UnitsTable", () => ({
+vi.mock("../../components/ui/tables/UnitsTable", () => ({
   __esModule: true,
   default: () => <div data-testid="units-table">Units Table</div>,
 }));
 
-jest.mock("../../components/ui/tables/FleetTable", () => ({
+vi.mock("../../components/ui/tables/FleetTable", () => ({
   __esModule: true,
   default: () => <div data-testid="fleet-table">Fleet Table</div>,
 }));
@@ -60,7 +60,7 @@ const createPlayer = (overrides = {}) => ({
 });
 
 describe("Military page", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("renders not-authenticated when user is not logged in", () => {
     mockUsePlayerData.mockReturnValue({

@@ -4,7 +4,7 @@ import BarChart from "../../components/features/Resources/BarGraph";
 import type { ChartData } from "../../components/features/Resources/BarGraph";
 
 // Mock chart.js and react-chartjs-2 since they use canvas
-jest.mock("react-chartjs-2", () => ({
+vi.mock("react-chartjs-2", () => ({
   Bar: ({
     data,
     options,
@@ -25,9 +25,9 @@ jest.mock("react-chartjs-2", () => ({
   ),
 }));
 
-jest.mock("chart.js", () => ({
+vi.mock("chart.js", () => ({
   Chart: {
-    register: jest.fn(),
+    register: vi.fn(),
   },
   registerables: [],
 }));

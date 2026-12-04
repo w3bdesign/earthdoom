@@ -1,16 +1,16 @@
 import { renderHook } from "@testing-library/react";
 
-const mockPrefetchMail = jest.fn();
-const mockPrefetchAll = jest.fn();
-const mockPrefetchNews = jest.fn();
-const mockPrefetchIncoming = jest.fn();
-const mockPrefetchTags = jest.fn();
+const mockPrefetchMail = vi.fn();
+const mockPrefetchAll = vi.fn();
+const mockPrefetchNews = vi.fn();
+const mockPrefetchIncoming = vi.fn();
+const mockPrefetchTags = vi.fn();
 const mockUser = { current: { username: "admin" } as { username: string } | null };
 
-jest.mock("@clerk/nextjs", () => ({
+vi.mock("@clerk/nextjs", () => ({
   useUser: () => ({ user: mockUser.current }),
 }));
-jest.mock("@/utils/api", () => ({
+vi.mock("@/utils/api", () => ({
   api: {
     useUtils: () => ({
       paMail: { getAllMailByNick: { prefetch: mockPrefetchMail } },
@@ -28,7 +28,7 @@ import { usePrefetchForHref } from "@/utils/usePrefetchForHref";
 
 describe("usePrefetchForHref", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockUser.current = { username: "admin" };
   });
 

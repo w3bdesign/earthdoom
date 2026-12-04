@@ -1,23 +1,23 @@
-import React from "react";
+import type React from "react";
 import { render, screen } from "@testing-library/react";
 
 import Layout from "../../../../components/common/Layout/Layout";
 import { createMockPaPlayer } from "../../../../test-utils/players";
 
-const mockUseUser = jest.fn();
-jest.mock("@clerk/nextjs", () => ({
+const mockUseUser = vi.fn();
+vi.mock("@clerk/nextjs", () => ({
   useUser: () => mockUseUser(),
   Show: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="signed-in">{children}</div>
   ),
 }));
 
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   usePathname: () => "/",
 }));
 
-const mockUnseenMail = jest.fn();
-jest.mock("@/utils/api", () => ({
+const mockUnseenMail = vi.fn();
+vi.mock("@/utils/api", () => ({
   api: {
     paMail: {
       getUnseenMailByUserId: {
@@ -27,12 +27,12 @@ jest.mock("@/utils/api", () => ({
   },
 }));
 
-const mockPrefetchForHref = jest.fn();
-jest.mock("@/utils/usePrefetchForHref", () => ({
+const mockPrefetchForHref = vi.fn();
+vi.mock("@/utils/usePrefetchForHref", () => ({
   usePrefetchForHref: () => mockPrefetchForHref,
 }));
 
-jest.mock("../../../../components/common/Header/Information", () => ({
+vi.mock("../../../../components/common/Header/Information", () => ({
   __esModule: true,
   default: ({ paPlayer }: { paPlayer?: { nick: string } }) => (
     <div data-testid="information">{paPlayer?.nick}</div>

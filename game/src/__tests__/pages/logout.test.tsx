@@ -1,10 +1,10 @@
-import React from "react";
+import type React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Logout from "@/app/(game)/logout/page";
 
-const mockSignOut = jest.fn();
+const mockSignOut = vi.fn();
 
-jest.mock("@clerk/nextjs", () => ({
+vi.mock("@clerk/nextjs", () => ({
   useClerk: () => ({ signOut: mockSignOut }),
   Show: ({ when, children }: { when: string; children: React.ReactNode }) => (
     <div data-testid={when}>{children}</div>
@@ -14,13 +14,13 @@ jest.mock("@clerk/nextjs", () => ({
   ),
 }));
 
-jest.mock("../../components/common/Layout", () => ({
+vi.mock("../../components/common/Layout", () => ({
   Layout: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="layout">{children}</div>
   ),
 }));
 
-jest.mock("../../components/ui", () => ({
+vi.mock("../../components/ui", () => ({
   Button: ({
     children,
     onClick,
@@ -37,7 +37,7 @@ jest.mock("../../components/ui", () => ({
 }));
 
 describe("Logout page", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("renders the layout", () => {
     render(<Logout />);

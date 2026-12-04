@@ -1,4 +1,5 @@
-import React from "react";
+import type { Mock } from "vitest";
+import type React from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { ToastComponent } from "@/components/ui";
 import AddUser from "@/app/(game)/addUser/[[...index]]/page";
@@ -11,30 +12,30 @@ interface UseQueryReturn {
   data: { id: number; nick: string } | null | undefined;
   isLoading: boolean;
   isError?: boolean;
-  refetch?: jest.Mock;
+  refetch?: Mock;
 }
 
 interface UseMutationReturn {
-  mutate: jest.Mock;
+  mutate: Mock;
 }
 
-const mockPush = jest.fn();
-jest.mock("next/navigation", () => ({
+const mockPush = vi.fn();
+vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-const mockUseUser = jest.fn<UseUserReturn, []>();
-jest.mock("@clerk/nextjs", () => ({
+const mockUseUser = vi.fn<() => UseUserReturn>();
+vi.mock("@clerk/nextjs", () => ({
   useUser: () => mockUseUser(),
 }));
 
-const mockUseQuery = jest.fn<UseQueryReturn, []>();
-const mockMutate = jest.fn();
-const mockUseMutation = jest.fn<UseMutationReturn, [unknown]>(() => ({
+const mockUseQuery = vi.fn<() => UseQueryReturn>();
+const mockMutate = vi.fn();
+const mockUseMutation = vi.fn<(arg: unknown) => UseMutationReturn>(() => ({
   mutate: mockMutate,
 }));
 
-jest.mock("../../utils/api", () => ({
+vi.mock("../../utils/api", () => ({
   api: {
     paUsers: {
       getPlayerByNick: {
@@ -47,19 +48,19 @@ jest.mock("../../utils/api", () => ({
   },
 }));
 
-jest.mock("../../components/common/Layout", () => ({
+vi.mock("../../components/common/Layout", () => ({
   Layout: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="layout">{children}</div>
   ),
 }));
 
-jest.mock("../../components/ui", () => ({
-  ToastComponent: jest.fn(),
+vi.mock("../../components/ui", () => ({
+  ToastComponent: vi.fn(),
 }));
 
 describe("AddUser page", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockUseQuery.mockReturnValue({ data: null, isLoading: false });
     mockUseMutation.mockReturnValue({ mutate: mockMutate });
   });
@@ -144,7 +145,7 @@ describe("AddUser page", () => {
   });
 
   it("does not create a player when the lookup fails", () => {
-    const refetch = jest.fn();
+    const refetch = vi.fn();
     mockUseUser.mockReturnValue({
       user: { id: "user_123", username: "testuser" },
     });
@@ -183,7 +184,7 @@ describe("AddUser page", () => {
     const callbacks = () => mockUseMutation.mock.calls[0]![0] as Callbacks;
 
     it("toasts and redirects home after the player is created", async () => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       mockUseUser.mockReturnValue({ user: null });
       render(<AddUser />);
 
@@ -191,15 +192,15 @@ describe("AddUser page", () => {
       expect(ToastComponent).toHaveBeenCalledWith({ message: "Player created", type: "success" });
       expect(mockPush).not.toHaveBeenCalled();
       await act(async () => {
-        jest.advanceTimersByTime(2000);
+        vi.advanceTimersByTime(2000);
         await done;
       });
       expect(mockPush).toHaveBeenCalledWith("/");
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     it("shows an error toast when creating the player fails", () => {
-      jest.spyOn(console, "error").mockImplementation(() => undefined);
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
       mockUseUser.mockReturnValue({ user: null });
       render(<AddUser />);
       callbacks().onError(new Error("boom"));
@@ -211,7 +212,7 @@ describe("AddUser page", () => {
   });
 
   it("shows an error toast if starting the mutation throws", async () => {
-    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     mockUseUser.mockReturnValue({ user: { id: "u1", username: "newbie" } });
     mockMutate.mockImplementationOnce(() => {
       throw new Error("sync failure");

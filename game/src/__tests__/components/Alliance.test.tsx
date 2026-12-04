@@ -4,30 +4,31 @@ import { createMockPaPlayer } from "../../test-utils/players";
 import type { PaUsers } from "@/generated/prisma/browser";
 
 // Mock the ToastComponent
-jest.mock("../../components/ui/notifications/ToastComponent", () => ({
+vi.mock("../../components/ui/notifications/ToastComponent", () => ({
   __esModule: true,
-  ToastComponent: jest.fn(),
+  ToastComponent: vi.fn(),
 }));
 
 // Mock the ConfirmationToast
-const mockShowConfirmationToast = jest.fn();
-jest.mock("../../components/ui/notifications/ConfirmationToast", () => ({
+const mockShowConfirmationToast = vi.fn();
+vi.mock("../../components/ui/notifications/ConfirmationToast", () => ({
   __esModule: true,
-  showConfirmationToast: (props: any) => mockShowConfirmationToast(props),
-  default: (props: any) => mockShowConfirmationToast(props),
+  showConfirmationToast: (props: unknown) => mockShowConfirmationToast(props),
+  default: (props: unknown) => mockShowConfirmationToast(props),
 }));
 
 // Mock the API
-const mockCreateAlliance = jest.fn();
-const mockJoinAlliance = jest.fn();
-const mockLeaveAlliance = jest.fn();
-const mockResetPassword = jest.fn();
+const mockCreateAlliance = vi.fn();
+const mockJoinAlliance = vi.fn();
+const mockLeaveAlliance = vi.fn();
+const mockResetPassword = vi.fn();
 /** Latest useMutation options, so tests can fire onSuccess */
-const mutationOptions: Record<string, any> = {};
-const mockInvalidate = jest.fn();
-const mockRefetch = jest.fn();
+type MutationOptions = { onSuccess?: (data: unknown) => unknown };
+const mutationOptions: Record<string, MutationOptions | undefined> = {};
+const mockInvalidate = vi.fn();
+const mockRefetch = vi.fn();
 
-jest.mock("../../utils/api", () => ({
+vi.mock("../../utils/api", () => ({
   api: {
     useUtils: () => ({
       paTag: {
@@ -45,7 +46,7 @@ jest.mock("../../utils/api", () => ({
     }),
     paTag: {
       createAlliance: {
-        useMutation: (options: any) => (
+        useMutation: (options: MutationOptions) => (
           (mutationOptions.createAlliance = options),
           {
           mutate: mockCreateAlliance,
@@ -53,19 +54,19 @@ jest.mock("../../utils/api", () => ({
         }),
       },
       resetPassword: {
-        useMutation: (options: any) => (
+        useMutation: (options: MutationOptions) => (
           (mutationOptions.resetPassword = options),
           { mutate: mockResetPassword, isPending: false }
         ),
       },
       joinAlliance: {
-        useMutation: (options: any) => ({
+        useMutation: () => ({
           mutate: mockJoinAlliance,
           isPending: false,
         }),
       },
       leaveAlliance: {
-        useMutation: (options: any) => ({
+        useMutation: () => ({
           mutate: mockLeaveAlliance,
           isPending: false,
         }),
@@ -80,7 +81,7 @@ describe("Alliance Component", () => {
   const mockTags = [{ id: 1, tag: "TEST", leader: "testuser" }];
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("renders alliance creation form when player has no tag", () => {
@@ -109,7 +110,9 @@ describe("Alliance Component", () => {
     const playerAsLeader = { ...mockPlayer, tag: "TEST", nick: "testuser" };
     render(<Alliance paPlayer={playerAsLeader} paTag={mockTags} />);
 
-    act(() => mutationOptions.resetPassword.onSuccess({ password: "new-secret" }));
+    act(() => {
+      void mutationOptions.resetPassword?.onSuccess?.({ password: "new-secret" });
+    });
     expect(screen.getByText("new-secret")).toBeInTheDocument();
   });
 

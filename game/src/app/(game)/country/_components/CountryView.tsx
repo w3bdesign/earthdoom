@@ -74,7 +74,7 @@ type PublicPlayer = Pick<
   "id" | "nick" | "tag" | "score" | "y" | "commander" | "timer"
 >;
 
-const PlayerRow: FC<{ player: PublicPlayer }> = ({ player }) => (
+const PlayerRow: FC<{ player: PublicPlayer; now: number }> = ({ player, now }) => (
   <tr className="hover:bg-raised/60">
     <td className={`${TD} text-right text-muted`}>{player.y}</td>
     <td className={TD}>
@@ -84,7 +84,7 @@ const PlayerRow: FC<{ player: PublicPlayer }> = ({ player }) => (
         )}
         <span>{player.nick}</span>
         {player.commander === 1 && <Badge tone="caution">Commander</Badge>}
-        {Date.now() - player.timer < 600000 && (
+        {now - player.timer < 600000 && (
           <Badge tone="friendly">Online</Badge>
         )}
         <span className="block w-full text-xs font-normal text-muted sm:hidden">
@@ -128,6 +128,8 @@ const Country = () => {
   const { data: paPlayers } = api.paUsers.getAll.useQuery();
 
   const [myx, setMyx] = useState<number>(1);
+  // Read the clock once per mount: calling Date.now() while rendering is impure
+  const [now] = useState(Date.now);
 
   const handleChange = (event: { target: { value: string | number } }) => {
     const { value } = event.target;
@@ -191,7 +193,7 @@ const Country = () => {
           </thead>
           <tbody className="divide-y divide-line">
             {paPlayers?.map((player) => (
-              <PlayerRow key={player.id} player={player} />
+              <PlayerRow key={player.id} player={player} now={now} />
             ))}
           </tbody>
         </table>

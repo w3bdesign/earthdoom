@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ClerkAPIResponseError, ClerkRuntimeError } from "@clerk/nextjs/errors";
@@ -8,10 +9,10 @@ import SignInForm, {
 } from "@/app/(auth)/login/[[...index]]/SignInForm";
 import { UNSUPPORTED_STEP } from "@/app/(auth)/login/[[...index]]/signInErrors";
 
-const mockUseSignIn = jest.fn();
-const mockUseAuth = jest.fn();
-const mockUseClerk = jest.fn();
-jest.mock("@clerk/nextjs", () => ({
+const mockUseSignIn = vi.fn();
+const mockUseAuth = vi.fn();
+const mockUseClerk = vi.fn();
+vi.mock("@clerk/nextjs", () => ({
   useSignIn: () => mockUseSignIn(),
   useAuth: () => mockUseAuth(),
   useClerk: () => mockUseClerk(),
@@ -50,26 +51,26 @@ const makeSignIn = (factors: unknown[] = [EMAIL_FACTOR]) => {
   const signIn = {
     status: "needs_identifier",
     supportedFirstFactors: [] as unknown[],
-    create: jest.fn(async () => {
+    create: vi.fn(async () => {
       signIn.status = "needs_first_factor";
       signIn.supportedFirstFactors = factors;
       return ok;
     }),
     emailCode: {
-      sendCode: jest.fn(async () => ok),
-      verifyCode: jest.fn(async () => {
+      sendCode: vi.fn(async () => ok),
+      verifyCode: vi.fn(async () => {
         signIn.status = "complete";
         return ok;
       }),
     },
-    finalize: jest.fn(async () => ok),
-    reset: jest.fn(async () => ok),
+    finalize: vi.fn(async () => ok),
+    reset: vi.fn(async () => ok),
   };
   return signIn;
 };
 
 let signIn: ReturnType<typeof makeSignIn>;
-let setActive: jest.Mock;
+let setActive: Mock;
 
 const clerkLoaded = () => mockUseAuth.mockReturnValue({ isLoaded: true });
 const clerkLoading = () => mockUseAuth.mockReturnValue({ isLoaded: false });
@@ -100,9 +101,9 @@ const reachCodeStep = async () => {
 
 describe("SignInForm", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     signIn = makeSignIn();
-    setActive = jest.fn().mockResolvedValue(undefined);
+    setActive = vi.fn().mockResolvedValue(undefined);
     mockUseSignIn.mockImplementation(() => ({
       signIn,
       errors: {},
@@ -116,7 +117,7 @@ describe("SignInForm", () => {
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("renders the whole form before Clerk has loaded", () => {
@@ -240,7 +241,7 @@ describe("SignInForm", () => {
   });
 
   it("only lets the visitor resend a code after a cooldown", async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     render(<SignInForm />);
     await reachCodeStep();
 
@@ -248,7 +249,7 @@ describe("SignInForm", () => {
     expect(waiting).toBeDisabled();
 
     act(() => {
-      jest.advanceTimersByTime(RESEND_COOLDOWN_SECONDS * 1000);
+      vi.advanceTimersByTime(RESEND_COOLDOWN_SECONDS * 1000);
     });
     const resend = screen.getByRole("button", { name: "Send a new code" });
     expect(resend).toBeEnabled();
@@ -262,11 +263,11 @@ describe("SignInForm", () => {
   });
 
   it("explains a failed resend", async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     render(<SignInForm />);
     await reachCodeStep();
     act(() => {
-      jest.advanceTimersByTime(RESEND_COOLDOWN_SECONDS * 1000);
+      vi.advanceTimersByTime(RESEND_COOLDOWN_SECONDS * 1000);
     });
     signIn.emailCode.sendCode.mockResolvedValueOnce({
       error: apiError("too_many_requests", { status: 429 }),
@@ -346,12 +347,12 @@ describe("SignInForm", () => {
   });
 
   it("gives up with a connection message if Clerk never loads", async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     clerkLoading();
     render(<SignInForm />);
     submitIdentifier("commander@example.com");
     await act(async () => {
-      jest.advanceTimersByTime(CLERK_TIMEOUT_MS);
+      vi.advanceTimersByTime(CLERK_TIMEOUT_MS);
     });
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Couldn't reach the sign-in service. Check your connection and try again.",

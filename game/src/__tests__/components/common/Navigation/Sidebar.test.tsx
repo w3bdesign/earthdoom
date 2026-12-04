@@ -4,7 +4,7 @@ import { render, screen, within } from "@testing-library/react";
 import Sidebar from "../../../../components/common/Navigation/Sidebar";
 
 const mockPathname = { current: "/construct" };
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname.current,
 }));
 

@@ -1,8 +1,8 @@
-import React from "react";
+import type React from "react";
 import { render, screen } from "@testing-library/react";
 import ContNewsTable from "../../components/features/ContNews/ContNewsTable";
 
-jest.mock("../../components/ui", () => ({
+vi.mock("../../components/ui", () => ({
   Button: ({
     children,
     onClick,
@@ -12,7 +12,7 @@ jest.mock("../../components/ui", () => ({
   }) => <button onClick={onClick}>{children}</button>,
 }));
 
-jest.mock("react-hot-toast", () => ({
+vi.mock("react-hot-toast", () => ({
   Toaster: () => <div data-testid="toaster" />,
 }));
 

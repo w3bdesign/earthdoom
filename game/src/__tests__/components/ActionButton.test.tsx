@@ -1,20 +1,21 @@
+import type { Mock } from "vitest";
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import ActionButton from "../../components/ui/tables/AdvancedDataTable/ActionButton";
 import { createMockPaPlayer } from "../../test-utils/players";
 import type { Building } from "../../components/features/Construct/types/types";
 
-jest.mock("../../components/ui/notifications/ToastComponent", () => ({
+vi.mock("../../components/ui/notifications/ToastComponent", () => ({
   __esModule: true,
-  ToastComponent: jest.fn(),
+  ToastComponent: vi.fn(),
 }));
 
 import { ToastComponent } from "../../components/ui/notifications/ToastComponent";
-const mockToast = ToastComponent as jest.Mock;
+const mockToast = ToastComponent as Mock;
 
 // --- Shared Fixtures & Helpers ---
 
-const mockMutate = jest.fn();
+const mockMutate = vi.fn();
 
 function createBuilding(overrides: Partial<Building> = {}): Building {
   return {
@@ -58,7 +59,7 @@ function renderInTable(ui: React.ReactElement) {
 // --- Tests ---
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 });
 
 describe("ActionButton - null rendering", () => {

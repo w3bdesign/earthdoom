@@ -8,10 +8,10 @@ interface UseQueryReturn {
   isLoading: boolean;
 }
 
-const mockGetAttackedPlayer = jest.fn<UseQueryReturn, []>();
-const mockGetDefendedPlayer = jest.fn<UseQueryReturn, []>();
+const mockGetAttackedPlayer = vi.fn<() => UseQueryReturn>();
+const mockGetDefendedPlayer = vi.fn<() => UseQueryReturn>();
 
-jest.mock("../../utils/api", () => ({
+vi.mock("../../utils/api", () => ({
   api: {
     paUsers: {
       getAttackedPlayer: {
@@ -24,7 +24,7 @@ jest.mock("../../utils/api", () => ({
   },
 }));
 
-jest.mock("../../components/common/Loader/LoadingSpinner", () => ({
+vi.mock("../../components/common/Loader/LoadingSpinner", () => ({
   __esModule: true,
   default: () => <div data-testid="loading-spinner">Loading...</div>,
 }));

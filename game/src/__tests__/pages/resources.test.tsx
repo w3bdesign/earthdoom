@@ -1,19 +1,20 @@
-import React from "react";
+import type React from "react";
 import { render, screen, act } from "@testing-library/react";
 import Resources from "@/app/(game)/resources/page";
+import { ToastComponent } from "../../components/ui";
 
-const mockUsePlayerData = jest.fn();
-jest.mock("../../utils/usePlayerData", () => ({
+const mockUsePlayerData = vi.fn();
+vi.mock("../../utils/usePlayerData", () => ({
   usePlayerData: () => mockUsePlayerData(),
 }));
 
 let capturedOnSuccess: (() => Promise<void>) | undefined;
 let capturedOnError: (() => void) | undefined;
-const mockMutate = jest.fn();
-const mockInvalidate = jest.fn().mockResolvedValue(undefined);
-const mockRefetch = jest.fn().mockResolvedValue(undefined);
+const mockMutate = vi.fn();
+const mockInvalidate = vi.fn().mockResolvedValue(undefined);
+const mockRefetch = vi.fn().mockResolvedValue(undefined);
 
-jest.mock("../../utils/api", () => ({
+vi.mock("../../utils/api", () => ({
   api: {
     useUtils: () => ({
       paUsers: {
@@ -35,7 +36,7 @@ jest.mock("../../utils/api", () => ({
   },
 }));
 
-jest.mock("../../components/common/PageShell", () => ({
+vi.mock("../../components/common/PageShell", () => ({
   __esModule: true,
   default: ({
     isAuthenticated,
@@ -59,27 +60,27 @@ jest.mock("../../components/common/PageShell", () => ({
   },
 }));
 
-jest.mock("../../components/common/Loader/LoadingSpinner", () => ({
+vi.mock("../../components/common/Loader/LoadingSpinner", () => ({
   __esModule: true,
   default: () => <div data-testid="loading-spinner">Loading...</div>,
 }));
 
-jest.mock("../../components/features/Resources/BarGraph", () => ({
+vi.mock("../../components/features/Resources/BarGraph", () => ({
   __esModule: true,
   default: () => <div data-testid="bar-graph">Bar Graph</div>,
 }));
 
-jest.mock("../../components/ui", () => ({
+vi.mock("../../components/ui", () => ({
   Button: () => <button data-testid="button">Button</button>,
   AdvancedDataTable: () => <div data-testid="advanced-data-table">Table</div>,
-  ToastComponent: jest.fn(),
+  ToastComponent: vi.fn(),
 }));
 
-jest.mock("../../utils/functions", () => ({
-  renderIncomeData: jest.fn(() => ({ labels: [], datasets: [] })),
+vi.mock("../../utils/functions", () => ({
+  renderIncomeData: vi.fn(() => ({ labels: [], datasets: [] })),
 }));
 
-jest.mock("../../components/features/Resources/constants/RESOURCE", () => ({
+vi.mock("../../components/features/Resources/constants/RESOURCE", () => ({
   RESOURCE: [],
 }));
 
@@ -123,7 +124,7 @@ const createPlayer = (overrides = {}) => ({
 });
 
 describe("Resources page", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("renders spinner when user is not authenticated", () => {
     mockUsePlayerData.mockReturnValue({
@@ -228,7 +229,6 @@ describe("Resources page", () => {
   });
 
   it("shows success toast on mutation success", async () => {
-    const { ToastComponent } = jest.requireMock("../../components/ui");
     mockUsePlayerData.mockReturnValue({
       paPlayer: createPlayer(),
       isAuthenticated: true,
@@ -247,7 +247,6 @@ describe("Resources page", () => {
   });
 
   it("shows error toast on mutation error", () => {
-    const { ToastComponent } = jest.requireMock("../../components/ui");
     mockUsePlayerData.mockReturnValue({
       paPlayer: createPlayer(),
       isAuthenticated: true,

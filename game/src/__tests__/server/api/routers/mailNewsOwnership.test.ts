@@ -1,9 +1,10 @@
 import type { PrismaClient } from "@/generated/prisma/client";
-import { mockDeep, mockReset } from "jest-mock-extended";
+import type * as TRPCServer from "@trpc/server";
+import { mockDeep, mockReset } from "vitest-mock-extended";
 
 // Real tRPC router/procedure without the auth middleware: ctx is passed directly
-jest.mock("@/server/api/trpc", () => {
-  const { initTRPC } = jest.requireActual<typeof import("@trpc/server")>("@trpc/server");
+vi.mock("@/server/api/trpc", async () => {
+  const { initTRPC } = await vi.importActual<typeof TRPCServer>("@trpc/server");
   const t = initTRPC.context<Record<string, unknown>>().create();
   return { createTRPCRouter: t.router, privateProcedure: t.procedure };
 });

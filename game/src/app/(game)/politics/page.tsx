@@ -13,7 +13,7 @@ const Politics = () => {
       />
       <Panel>
         <p className="text-sm text-muted">
-          Politics isn't available yet. Check back after a future update.
+          Politics isn&apos;t available yet. Check back after a future update.
         </p>
       </Panel>
     </Layout>

@@ -51,14 +51,14 @@ describe("Button component", () => {
   });
 
   it("handles click events", () => {
-    const handleClick = jest.fn();
+    const handleClick = vi.fn();
     render(<Button onClick={handleClick}>Click Handler</Button>);
     fireEvent.click(screen.getByRole("button", { name: /click handler/i }));
     expect(handleClick).toHaveBeenCalledTimes(1);
   });
 
   it("does not trigger click handler when disabled", () => {
-    const handleClick = jest.fn();
+    const handleClick = vi.fn();
     render(
       <Button disabled onClick={handleClick}>
         Disabled Click

@@ -1,9 +1,9 @@
-import React from "react";
+import type React from "react";
 import { render, screen } from "@testing-library/react";
 
 const mockSignedIn = { current: false };
 
-jest.mock("@clerk/nextjs", () => ({
+vi.mock("@clerk/nextjs", () => ({
   SignUp: (props: { path: string; fallbackRedirectUrl: string }) => (
     <div data-testid="sign-up" data-path={props.path} data-redirect={props.fallbackRedirectUrl} />
   ),
@@ -12,7 +12,7 @@ jest.mock("@clerk/nextjs", () => ({
     (when === "signed-in") === mockSignedIn.current ? <>{children}</> : null,
 }));
 
-jest.mock("@/components/common/Layout", () => ({
+vi.mock("@/components/common/Layout", () => ({
   Layout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 

@@ -1,15 +1,15 @@
 import { dehydrate } from "@tanstack/react-query";
 
-// superjson ships ESM only, which this Jest setup does not transform; the factory
-// only needs to hand superjson's functions to React Query, so assert that wiring.
-jest.mock("superjson", () => ({
-  __esModule: true,
+// The factory only needs to hand superjson's functions to React Query, so mock
+// superjson and assert that wiring.
+vi.mock("superjson", () => ({
   default: {
-    serialize: jest.fn((v: unknown) => ({ json: v })),
-    deserialize: jest.fn((v: { json: unknown }) => v.json),
+    serialize: vi.fn((v: unknown) => ({ json: v })),
+    deserialize: vi.fn((v: { json: unknown }) => v.json),
   },
 }));
 
+import superjson from "superjson";
 import { makeQueryClient } from "@/utils/query-client";
 
 describe("makeQueryClient", () => {
@@ -25,9 +25,6 @@ describe("makeQueryClient", () => {
   });
 
   it("uses superjson for dehydrating (server) and hydrating (client)", () => {
-    const superjson = jest.requireMock<{
-      default: { serialize: unknown; deserialize: unknown };
-    }>("superjson").default;
     const { dehydrate: d, hydrate: h } = makeQueryClient().getDefaultOptions();
     expect(d?.serializeData).toBe(superjson.serialize);
     expect(h?.deserializeData).toBe(superjson.deserialize);

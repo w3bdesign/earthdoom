@@ -1,9 +1,10 @@
-import React from "react";
+import type React from "react";
 import { render, screen, act, fireEvent } from "@testing-library/react";
 import Mail from "@/app/(game)/mail/_components/MailView";
+import { ToastComponent } from "../../components/ui";
 
-const mockUsePlayerData = jest.fn();
-jest.mock("../../utils/usePlayerData", () => ({
+const mockUsePlayerData = vi.fn();
+vi.mock("../../utils/usePlayerData", () => ({
   usePlayerData: () => mockUsePlayerData(),
 }));
 
@@ -14,24 +15,24 @@ let capturedMarkSeenOnError:
   | undefined;
 let capturedMarkSeenOnMutate: (() => Promise<Rollback>) | undefined;
 let capturedMarkSeenOnSettled: (() => Promise<void>) | undefined;
-const mockMarkAsSeen = jest.fn();
-const mockGetAllMail = jest.fn();
-const mockGetSentMail = jest.fn();
-const mockInvalidate = jest.fn().mockResolvedValue(undefined);
-const mockInvalidateUnseen = jest.fn().mockResolvedValue(undefined);
-const mockRefetch = jest.fn().mockResolvedValue(undefined);
+const mockMarkAsSeen = vi.fn();
+const mockGetAllMail = vi.fn();
+const mockGetSentMail = vi.fn();
+const mockInvalidate = vi.fn().mockResolvedValue(undefined);
+const mockInvalidateUnseen = vi.fn().mockResolvedValue(undefined);
+const mockRefetch = vi.fn().mockResolvedValue(undefined);
 
 /** Minimal in-memory stand-in for the tRPC cache helpers used optimistically */
 const mockCache = new Map<string, unknown>();
 const mockCachedProc = (name: string) => ({
-  cancel: jest.fn().mockResolvedValue(undefined),
+  cancel: vi.fn().mockResolvedValue(undefined),
   getData: () => mockCache.get(name),
   setData: (_input: unknown, updater: (old: unknown) => unknown) => {
     mockCache.set(name, updater(mockCache.get(name)));
   },
 });
 
-jest.mock("../../utils/api", () => ({
+vi.mock("../../utils/api", () => ({
   api: {
     useUtils: () => ({
       paMail: {
@@ -67,33 +68,33 @@ jest.mock("../../utils/api", () => ({
   },
 }));
 
-jest.mock("../../components/common/Layout", () => ({
+vi.mock("../../components/common/Layout", () => ({
   Layout: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="layout">{children}</div>
   ),
 }));
 
-jest.mock("../../components/common/Loader/LoadingSpinner", () => ({
+vi.mock("../../components/common/Loader/LoadingSpinner", () => ({
   __esModule: true,
   default: () => <div data-testid="loading-spinner">Loading...</div>,
 }));
 
-jest.mock("../../components/features/Mail/MailTable", () => ({
+vi.mock("../../components/features/Mail/MailTable", () => ({
   __esModule: true,
   default: () => <div data-testid="mail-table">Mail Table</div>,
 }));
 
-jest.mock("../../components/features/Mail/SentMailTable", () => ({
+vi.mock("../../components/features/Mail/SentMailTable", () => ({
   __esModule: true,
   default: () => <div data-testid="sent-mail-table">Sent Mail Table</div>,
 }));
 
-jest.mock("../../components/features/Mail/NewMail", () => ({
+vi.mock("../../components/features/Mail/NewMail", () => ({
   __esModule: true,
   default: () => <div data-testid="new-mail">New Mail</div>,
 }));
 
-jest.mock("../../components/ui", () => ({
+vi.mock("../../components/ui", () => ({
   Button: ({
     children,
     onClick,
@@ -106,7 +107,7 @@ jest.mock("../../components/ui", () => ({
       {children}
     </button>
   ),
-  ToastComponent: jest.fn(),
+  ToastComponent: vi.fn(),
 }));
 
 const createPlayer = (overrides = {}) => ({
@@ -151,7 +152,7 @@ function setupWithMail(mailData: unknown, sentData: unknown = { mail: [] }) {
 
 describe("Mail page", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockGetAllMail.mockReturnValue({ data: null, isLoading: false });
     mockGetSentMail.mockReturnValue({ data: null, isLoading: false });
   });
@@ -325,7 +326,6 @@ describe("Mail page", () => {
   });
 
   it("shows success toast on markAsSeen success", async () => {
-    const { ToastComponent } = jest.requireMock("../../components/ui");
     setupWithMail({ mail: [] });
     render(<Mail />);
 
@@ -340,7 +340,6 @@ describe("Mail page", () => {
   });
 
   it("shows error toast on markAsSeen error", () => {
-    const { ToastComponent } = jest.requireMock("../../components/ui");
     setupWithMail({ mail: [] });
     render(<Mail />);
 

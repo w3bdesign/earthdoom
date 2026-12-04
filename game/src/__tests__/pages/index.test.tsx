@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { render, screen } from "@testing-library/react";
 import Home from "@/app/(game)/page";
 import type { PaUsers } from "@/generated/prisma/browser";
@@ -20,14 +20,14 @@ interface UseQueryReturn {
 }
 
 // Mock the clerk hook
-const mockUseUser = jest.fn<UseUserReturn, []>();
-jest.mock("@clerk/nextjs", () => ({
+const mockUseUser = vi.fn<() => UseUserReturn>();
+vi.mock("@clerk/nextjs", () => ({
   useUser: () => mockUseUser(),
 }));
 
 // Mock the api
-const mockUseQuery = jest.fn<UseQueryReturn, []>();
-jest.mock("../../utils/api", () => ({
+const mockUseQuery = vi.fn<() => UseQueryReturn>();
+vi.mock("../../utils/api", () => ({
   api: {
     paUsers: {
       getPlayerByNick: {
@@ -38,25 +38,25 @@ jest.mock("../../utils/api", () => ({
 }));
 
 // Mock the components
-jest.mock("../../components/common/Layout", () => ({
+vi.mock("../../components/common/Layout", () => ({
   Layout: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="layout">{children}</div>
   ),
 }));
 
-jest.mock("../../components/common/Loader/LoadingSpinner", () => ({
+vi.mock("../../components/common/Loader/LoadingSpinner", () => ({
   __esModule: true,
   default: () => <div data-testid="loading-spinner">Loading...</div>,
 }));
 
-jest.mock("../../components/ui/tables/LandTable", () => ({
+vi.mock("../../components/ui/tables/LandTable", () => ({
   __esModule: true,
   default: ({ paPlayer }: { paPlayer: PaPlayer }) => (
     <div data-testid="land-table">Land Table: {paPlayer.nick}</div>
   ),
 }));
 
-jest.mock("../../components/ui/tables/FleetTable", () => ({
+vi.mock("../../components/ui/tables/FleetTable", () => ({
   __esModule: true,
   default: ({ paPlayer }: { paPlayer: PaPlayer }) => (
     <div data-testid="fleet-table">Fleet Table: {paPlayer.nick}</div>

@@ -1,18 +1,18 @@
-import React from "react";
+import type React from "react";
 import { render, screen } from "@testing-library/react";
 import ContNews from "@/app/(game)/contnews/_components/ContNewsView";
 import { createMockPaPlayer } from "../../test-utils/players";
 
-const mockUseUser = jest.fn();
+const mockUseUser = vi.fn();
 
-jest.mock("@clerk/nextjs", () => ({
+vi.mock("@clerk/nextjs", () => ({
   useUser: () => mockUseUser(),
 }));
 
-const mockGetPlayerByNick = jest.fn();
-const mockGetContinentIncoming = jest.fn();
+const mockGetPlayerByNick = vi.fn();
+const mockGetContinentIncoming = vi.fn();
 
-jest.mock("../../utils/api", () => ({
+vi.mock("../../utils/api", () => ({
   api: {
     paUsers: {
       getPlayerByNick: {
@@ -25,14 +25,14 @@ jest.mock("../../utils/api", () => ({
   },
 }));
 
-jest.mock("../../components/common/Layout", () => ({
+vi.mock("../../components/common/Layout", () => ({
   Layout: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="layout">{children}</div>
   ),
 }));
 
-jest.mock("../../components/ui", () => ({
-  ...jest.requireActual("../../components/ui"),
+vi.mock("../../components/ui", async () => ({
+  ...(await vi.importActual("../../components/ui")),
   RenderIncoming: ({
     isLoading,
     hostiles,
@@ -72,7 +72,7 @@ function setupUnauthenticated(user: unknown) {
 }
 
 describe("ContNews page", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("returns null when not signed in", () => {
     setupUnauthenticated({ user: null, isSignedIn: false });

@@ -1,20 +1,21 @@
-import React from "react";
+import type React from "react";
 import { render, screen, act } from "@testing-library/react";
 import Spying from "@/app/(game)/spying/_components/SpyingView";
+import { ToastComponent } from "../../components/ui";
 
-const mockUsePlayerData = jest.fn();
-jest.mock("../../utils/usePlayerData", () => ({
+const mockUsePlayerData = vi.fn();
+vi.mock("../../utils/usePlayerData", () => ({
   usePlayerData: () => mockUsePlayerData(),
 }));
 
 let capturedOnSuccess:
   ((data: { ui_roids: number }) => Promise<void>) | undefined;
 let capturedOnError: (() => void) | undefined;
-const mockMutate = jest.fn();
-const mockInvalidate = jest.fn().mockResolvedValue(undefined);
-const mockRefetch = jest.fn().mockResolvedValue(undefined);
+const mockMutate = vi.fn();
+const mockInvalidate = vi.fn().mockResolvedValue(undefined);
+const mockRefetch = vi.fn().mockResolvedValue(undefined);
 
-jest.mock("../../utils/api", () => ({
+vi.mock("../../utils/api", () => ({
   api: {
     useUtils: () => ({
       paUsers: {
@@ -36,7 +37,7 @@ jest.mock("../../utils/api", () => ({
   },
 }));
 
-jest.mock("../../components/common/PageShell", () => ({
+vi.mock("../../components/common/PageShell", () => ({
   __esModule: true,
   default: ({
     isAuthenticated,
@@ -53,19 +54,19 @@ jest.mock("../../components/common/PageShell", () => ({
   },
 }));
 
-jest.mock("../../components/ui", () => ({
+vi.mock("../../components/ui", () => ({
   Button: () => <button>Button</button>,
   AdvancedDataTable: ({ caption }: { caption: string }) => (
     <div data-testid="data-table">{caption}</div>
   ),
-  ToastComponent: jest.fn(),
+  ToastComponent: vi.fn(),
 }));
 
-jest.mock("../../components/features/Spying/constants/SPYING", () => ({
+vi.mock("../../components/features/Spying/constants/SPYING", () => ({
   SPYING: [],
 }));
 
-jest.mock("../../components/features/Spying/InfiltrationPanel", () => ({
+vi.mock("../../components/features/Spying/InfiltrationPanel", () => ({
   __esModule: true,
   default: ({ initialTarget }: { initialTarget?: string }) => (
     <div data-testid="infiltration-panel">{initialTarget}</div>
@@ -98,7 +99,7 @@ const createPlayer = (overrides = {}) => ({
 });
 
 describe("Spying page", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("renders not-authenticated when user is not logged in", () => {
     mockUsePlayerData.mockReturnValue({
@@ -147,7 +148,6 @@ describe("Spying page", () => {
   });
 
   it("shows success toast with land found count on mutation success", async () => {
-    const { ToastComponent } = jest.requireMock("../../components/ui");
     mockUsePlayerData.mockReturnValue({
       paPlayer: createPlayer({ ui_roids: 3 }),
       isAuthenticated: true,
@@ -166,7 +166,6 @@ describe("Spying page", () => {
   });
 
   it("shows error toast on mutation error", () => {
-    const { ToastComponent } = jest.requireMock("../../components/ui");
     mockUsePlayerData.mockReturnValue({
       paPlayer: createPlayer(),
       isAuthenticated: true,
