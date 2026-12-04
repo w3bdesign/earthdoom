@@ -6,12 +6,17 @@ import showConfirmationToast from "../../components/ui/notifications/Confirmatio
 describe("ConfirmationToast", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    // Start every test with an empty toast store
+    act(() => {
+      toast.remove();
+    });
   });
 
   afterEach(() => {
-    // Dismiss all toasts after each test
+    // Remove (not just dismiss) all toasts: dismissed toasts stay in the global
+    // store during their exit animation and would leak into the next test
     act(() => {
-      toast.dismiss();
+      toast.remove();
     });
     cleanup();
   });
