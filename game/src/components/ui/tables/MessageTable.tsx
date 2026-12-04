@@ -13,24 +13,27 @@ interface MessageRow {
   news: string;
   /** Mail only: 0 while unread */
   seen?: number | string;
+  /** Extra context shown next to the time, e.g. "From Foo" */
+  subtitle?: string;
 }
 
 interface MessageTableProps {
   items: MessageRow[];
   timeColumnLabel?: string;
-  isDeleting: boolean;
-  onDelete: (id: number) => void;
+  isDeleting?: boolean;
+  /** Omit for a read-only list (no delete button) */
+  onDelete?: (id: number) => void;
   /** Optional filter predicate to exclude certain rows */
   filterRow?: (item: MessageRow) => boolean;
 }
 
 /**
- * Shared list for time-stamped messages (mail, news) with a delete action per item.
+ * Shared list for time-stamped messages (mail, news), with an optional delete action per item.
  */
 const MessageTable: FC<MessageTableProps> = ({
   items,
   timeColumnLabel = "Time",
-  isDeleting,
+  isDeleting = false,
   onDelete,
   filterRow,
 }) => {
@@ -61,21 +64,26 @@ const MessageTable: FC<MessageTableProps> = ({
                 >
                   {format(date, "dd/MM-yyyy HH:mm:ss")}
                 </time>
+                {item.subtitle && (
+                  <span className="text-xs text-muted">{item.subtitle}</span>
+                )}
               </div>
               <p className="mt-1 text-sm wrap-break-word whitespace-pre-line text-ink/80">
                 {item.news}
               </p>
             </div>
-            <button
-              type="button"
-              disabled={isDeleting}
-              onClick={() => onDelete(item.id)}
-              aria-label={`Delete "${item.header}"`}
-              title="Delete"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-hostile/10 hover:text-hostile disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <LuTrash2 aria-hidden className="h-4 w-4" />
-            </button>
+            {onDelete && (
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => onDelete(item.id)}
+                aria-label={`Delete "${item.header}"`}
+                title="Delete"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-hostile/10 hover:text-hostile disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <LuTrash2 aria-hidden className="h-4 w-4" />
+              </button>
+            )}
           </li>
         );
       })}

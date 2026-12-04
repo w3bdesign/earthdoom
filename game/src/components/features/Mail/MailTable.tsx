@@ -7,7 +7,7 @@ import { api } from "@/utils/api";
 import { applyOptimistic, optimisticFeedback } from "@/utils/optimistic";
 
 interface IMailTableProps {
-  mail: PaMail[];
+  mail: (PaMail & { fromNick: string })[];
   /** Owner of the inbox: the cache key for the optimistic delete */
   nick: string;
 }
@@ -56,7 +56,10 @@ const MailTable: FC<IMailTableProps> = ({ mail, nick }) => {
 
   return (
     <MessageTable
-      items={mail}
+      items={mail.map((item) => ({
+        ...item,
+        subtitle: `From ${item.fromNick}`,
+      }))}
       timeColumnLabel="Sent"
       isDeleting={isDeletingMail}
       onDelete={(id) => deleteSingleMail({ id })}

@@ -45,7 +45,11 @@ describe("mail ownership", () => {
     );
   });
 
-  it.each(["getUnseenMailByUserId", "getAllMailByNick"] as const)(
+  it.each([
+    "getUnseenMailByUserId",
+    "getAllMailByNick",
+    "getSentMailByNick",
+  ] as const)(
     "%s rejects another player's nick",
     async (proc) => {
       await expect(asUser("admin").mail[proc]({ nick: "rival" })).rejects.toMatchObject({
@@ -54,6 +58,76 @@ describe("mail ownership", () => {
       expect(prisma.paMail.findMany).not.toHaveBeenCalled();
     },
   );
+
+  it("returns no sent mail when the user has no player (never an unfiltered query)", async () => {
+    await expect(
+      asUser("newbie").mail.getSentMailByNick({ nick: "newbie" }),
+    ).resolves.toEqual({ mail: [] });
+    expect(prisma.paMail.findMany).not.toHaveBeenCalled();
+  });
+
+  it("scopes sent mail to the signed-in sender and names each recipient", async () => {
+    prisma.paMail.findMany.mockResolvedValue([
+      { id: 1, sentTo: 2, sentFrom: OWN_ID, time: 2, news: "a", seen: 0, header: "A" },
+      { id: 2, sentTo: 3, sentFrom: OWN_ID, time: 1, news: "b", seen: 1, header: "B" },
+    ]);
+    prisma.paUsers.findMany.mockResolvedValue([{ id: 2, nick: "rival" }] as never);
+
+    const { mail } = await asUser("admin").mail.getSentMailByNick({ nick: "admin" });
+
+    expect(prisma.paMail.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { sentFrom: OWN_ID } }),
+    );
+    expect(prisma.paUsers.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: { in: [2, 3] } } }),
+    );
+    expect(mail.map((m) => m.toNick)).toEqual(["rival", "Unknown"]);
+  });
+
+  it("names inbox senders, with Unknown for mail sent before sentFrom existed", async () => {
+    prisma.paMail.findMany.mockResolvedValue([
+      { id: 1, sentTo: OWN_ID, sentFrom: 2, time: 2, news: "a", seen: 0, header: "A" },
+      { id: 2, sentTo: OWN_ID, sentFrom: 0, time: 1, news: "b", seen: 0, header: "B" },
+    ]);
+    prisma.paUsers.findMany.mockResolvedValue([{ id: 2, nick: "rival" }] as never);
+
+    const { mail } = await asUser("admin").mail.getAllMailByNick({ nick: "admin" });
+
+    // sentFrom 0 is never looked up
+    expect(prisma.paUsers.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: { in: [2] } } }),
+    );
+    expect(mail.map((m) => m.fromNick)).toEqual(["rival", "Unknown"]);
+  });
+
+  it("skips the nick lookup when there is no mail", async () => {
+    prisma.paMail.findMany.mockResolvedValue([]);
+    await expect(
+      asUser("admin").mail.getSentMailByNick({ nick: "admin" }),
+    ).resolves.toEqual({ mail: [] });
+    expect(prisma.paUsers.findMany).not.toHaveBeenCalled();
+  });
+
+  it("records the signed-in player as the sender", async () => {
+    prisma.paUsers.findUnique.mockImplementation(((args: { where: { nick: string } }) =>
+      Promise.resolve(
+        args.where.nick === "admin" ? { id: OWN_ID } : args.where.nick === "rival" ? { id: 2 } : null,
+      )) as never);
+    prisma.paMail.create.mockResolvedValue({} as never);
+
+    await asUser("admin").mail.sendMail({ nick: "rival", news: "hi", header: "yo" });
+
+    expect(prisma.paMail.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ sentTo: 2, sentFrom: OWN_ID }),
+    });
+  });
+
+  it("refuses to send mail for a user without a player", async () => {
+    await expect(
+      asUser("newbie").mail.sendMail({ nick: "admin", news: "hi", header: "yo" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(prisma.paMail.create).not.toHaveBeenCalled();
+  });
 
   it("rejects requests without a username", async () => {
     await expect(

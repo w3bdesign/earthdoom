@@ -30,7 +30,10 @@ const NewMail: FC<INewMailProps> = ({ recipient }) => {
     api.paMail.sendMail.useMutation({
       onSuccess: async () => {
         ToastComponent({ message: "Mail sent!", type: "success" });
-        await ctx.paMail.getAllMailByNick.invalidate();
+        await Promise.all([
+          ctx.paMail.getAllMailByNick.invalidate(),
+          ctx.paMail.getSentMailByNick.invalidate(),
+        ]);
       },
       onError: () => {
         ToastComponent({ message: "Error ...", type: "error" });
