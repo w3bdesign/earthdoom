@@ -22,7 +22,7 @@ jobs:
         run: npm install
 
       - name: Run tests
-        run: npx jest --coverage
+        run: npx vitest run --coverage
         env:
           DATABASE_URL: "postgresql://test:test@localhost:5432/test"
 
