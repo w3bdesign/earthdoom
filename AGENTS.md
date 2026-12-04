@@ -55,8 +55,9 @@ npm run prisma:generate  # Manual Prisma generation
 
 ## CI (`.github/workflows/`)
 
-- `ci.yml`: Lint, Typecheck, Format, Build (game)
+- `ci.yml`: one `Checks` job for the game (lint, typecheck, format). No build job: Vercel builds every push
 - `test.yml`: Vitest + Codecov
 - `blog.yml`: `astro check` + build
 - `semgrep.yml`: Semgrep SAST (`p/default`, `p/typescript`, `p/react`, `p/nextjs`), SARIF to code scanning; ignores in `.semgrepignore`
-- These run on PRs and on pushes to `master`/`develop`, and are meant to be required status checks on `master`. Run the same commands locally before pushing
+- These run on PRs and on pushes to `master` only (not `develop`, to avoid running twice for an open PR), and are meant to be required status checks on `master`. Run the same commands locally before pushing
+- Actions are pinned to commit SHAs with a version comment; Renovate updates them
