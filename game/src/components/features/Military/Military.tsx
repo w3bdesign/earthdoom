@@ -3,7 +3,11 @@ import Link from "next/link";
 import { LuShield, LuSwords } from "react-icons/lu";
 
 import { api } from "@/utils/api";
-import { formatNumber, getShipCount } from "@/utils/functions";
+import {
+  formatNumber,
+  getBaseShipCount,
+  getShipCount,
+} from "@/utils/functions";
 import { ENERGY_PER_SHIP } from "@/components/features/Energy/constants/ENERGY";
 
 import type { FC, FormEvent } from "react";
@@ -12,6 +16,8 @@ import type { PaPlayer } from "@/types/player";
 import { Button, ToastComponent } from "@/components/ui";
 import Field, { INPUT_CLASS } from "@/components/ui/Field";
 import Panel from "@/components/ui/Panel";
+
+import SegmentedControl, { type SegmentOption } from "./SegmentedControl";
 
 export type { PaPlayer } from "@/types/player";
 
@@ -34,44 +40,33 @@ const SUBMIT: Record<
   defend: { label: "Send defence", variant: "primary", icon: LuShield },
 };
 
+const MODE_OPTIONS = [
+  {
+    value: "attack",
+    label: "Attack",
+    icon: LuSwords,
+    activeClass: "bg-hostile/15 text-hostile",
+  },
+  {
+    value: "defend",
+    label: "Defend",
+    icon: LuShield,
+    activeClass: "bg-friendly/15 text-friendly",
+  },
+] as const satisfies readonly SegmentOption<Mode>[];
+
 /** Attack or defend, chosen with a two-option segmented control */
 const ModeSwitch: FC<{ mode: Mode; onChange: (mode: Mode) => void }> = ({
   mode,
   onChange,
 }) => (
-  <fieldset>
-    <legend className="sr-only">Mission</legend>
-    <div className="grid grid-cols-2 gap-1 rounded-lg border border-line bg-sunken p-1">
-      {(
-        [
-          { value: "attack", label: "Attack", icon: LuSwords },
-          { value: "defend", label: "Defend", icon: LuShield },
-        ] as const
-      ).map(({ value, label, icon: Icon }) => (
-        <label
-          key={value}
-          className={`flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:outline-solid ${
-            mode === value
-              ? value === "attack"
-                ? "bg-hostile/15 text-hostile"
-                : "bg-friendly/15 text-friendly"
-              : "text-muted hover:text-ink"
-          }`}
-        >
-          <input
-            type="radio"
-            name="mission"
-            value={value}
-            checked={mode === value}
-            onChange={() => onChange(value)}
-            className="sr-only"
-          />
-          <Icon aria-hidden className="h-4 w-4" />
-          {label}
-        </label>
-      ))}
-    </div>
-  </fieldset>
+  <SegmentedControl
+    legend="Mission"
+    name="mission"
+    value={mode}
+    options={MODE_OPTIONS}
+    onChange={onChange}
+  />
 );
 
 /** Why the mission cannot be sent yet, or null when it can. */
@@ -110,18 +105,25 @@ const useSendFleet = () => {
 };
 
 /** Shown instead of the form when the player has nothing to send. */
-const NoShipsPanel = () => (
+const NoShipsPanel: FC<{ hasBaseShips: boolean }> = ({ hasBaseShips }) => (
   <Panel title="Send fleet">
-    <p className="text-sm text-muted">
-      You have no ships yet.{" "}
-      <Link
-        href="/production"
-        className="font-semibold text-accent hover:underline"
-      >
-        Train units in Production
-      </Link>
-      .
-    </p>
+    {hasBaseShips ? (
+      <p className="text-sm text-muted">
+        Your squad is empty. Transfer units from your base below to send them
+        on a mission.
+      </p>
+    ) : (
+      <p className="text-sm text-muted">
+        You have no ships yet.{" "}
+        <Link
+          href="/production"
+          className="font-semibold text-accent hover:underline"
+        >
+          Train units in Production
+        </Link>
+        .
+      </p>
+    )}
   </Panel>
 );
 
@@ -169,7 +171,7 @@ const FleetSummary: FC<{
 }> = ({ shipCount, energyCost, energy, isAttack, short }) => (
   <dl className="grid grid-cols-2 gap-3 rounded-md border border-line bg-sunken px-3 py-2.5 text-sm">
     <div>
-      <dt className="text-xs text-muted">Ships sent</dt>
+      <dt className="text-xs text-muted">Squad ships sent</dt>
       <dd className="font-semibold tabular-nums">{formatNumber(shipCount)}</dd>
     </div>
     <div>
@@ -197,7 +199,9 @@ const Military: FC<IMilitaryProps> = ({
   const { sendFleet, isSending } = useSendFleet();
 
   const shipCount = getShipCount(paPlayer);
-  if (shipCount === 0) return <NoShipsPanel />;
+  if (shipCount === 0) {
+    return <NoShipsPanel hasBaseShips={getBaseShipCount(paPlayer) > 0} />;
+  }
   if (paPlayer.war !== 0 || paPlayer.def !== 0) {
     return <FleetAwayPanel paPlayer={paPlayer} />;
   }

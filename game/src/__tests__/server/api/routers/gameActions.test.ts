@@ -726,3 +726,99 @@ describe("createPlayer", () => {
     ).rejects.toMatchObject({ code: "INTERNAL_SERVER_ERROR" });
   });
 });
+
+describe("transferUnits", () => {
+  beforeEach(() => {
+    ownRow = { ...baseRow(), wraiths: 10, wraiths_base: 4 };
+  });
+
+  it("moves squad ships to base in one conditional update", async () => {
+    await military("admin").transferUnits({
+      unit: "wraiths",
+      amount: 6,
+      direction: "toBase",
+    });
+    expect(lastUpdateMany()).toEqual({
+      where: { id: OWN_ID, war: 0, def: 0, wraiths: { gte: 6 } },
+      data: { wraiths: { decrement: 6 }, wraiths_base: { increment: 6 } },
+    });
+  });
+
+  it("moves base ships back to the squad", async () => {
+    await military("admin").transferUnits({
+      unit: "wraiths",
+      amount: 4,
+      direction: "toSquad",
+    });
+    expect(lastUpdateMany()).toEqual({
+      where: { id: OWN_ID, war: 0, def: 0, wraiths_base: { gte: 4 } },
+      data: { wraiths_base: { decrement: 4 }, wraiths: { increment: 4 } },
+    });
+  });
+
+  it("ignores a player id sent by the client", async () => {
+    await military("admin").transferUnits({
+      Userid: RIVAL_ID,
+      unit: "wraiths",
+      amount: 1,
+      direction: "toBase",
+    } as never);
+    expect(lastUpdateMany()?.where).toMatchObject({ id: OWN_ID });
+  });
+
+  it("refuses to move more units than the player has", async () => {
+    prisma.paUsers.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      military("admin").transferUnits({
+        unit: "wraiths",
+        amount: 11,
+        direction: "toBase",
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Not enough units" });
+  });
+
+  it.each([
+    ["attacking", { war: RIVAL_ID }],
+    ["defending", { def: RIVAL_ID }],
+    ["returning", { war: -1 }],
+  ])("refuses while the fleet is %s", async (_state, fleet) => {
+    ownRow = { ...ownRow, ...fleet };
+    await expect(
+      military("admin").transferUnits({
+        unit: "wraiths",
+        amount: 1,
+        direction: "toBase",
+      }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Your fleet is away",
+    });
+    expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an unknown unit", { unit: "credits", amount: 1 }],
+    ["a base defence unit", { unit: "rcannons", amount: 1 }],
+    ["a zero amount", { unit: "wraiths", amount: 0 }],
+    ["a negative amount", { unit: "wraiths", amount: -5 }],
+    ["a fractional amount", { unit: "wraiths", amount: 1.5 }],
+  ])("rejects %s", async (_case, input) => {
+    await expect(
+      military("admin").transferUnits({
+        ...input,
+        direction: "toBase",
+      } as never),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects a user without a player", async () => {
+    await expect(
+      military("newbie").transferUnits({
+        unit: "wraiths",
+        amount: 1,
+        direction: "toBase",
+      }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+});

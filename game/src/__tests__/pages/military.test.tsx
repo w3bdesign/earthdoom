@@ -29,6 +29,11 @@ jest.mock("../../components/features/Military/Military", () => ({
   default: () => <div data-testid="military-component">Military</div>,
 }));
 
+jest.mock("../../components/features/Military/Transfer", () => ({
+  __esModule: true,
+  default: () => <div data-testid="transfer-component">Transfer</div>,
+}));
+
 jest.mock("../../components/ui/tables/UnitsTable", () => ({
   __esModule: true,
   default: () => <div data-testid="units-table">Units Table</div>,
@@ -100,6 +105,15 @@ describe("Military page", () => {
     });
     render(<MilitaryPage />);
     expect(screen.getByTestId("military-component")).toBeInTheDocument();
+  });
+
+  it("renders the unit transfer panel when player data is loaded", () => {
+    mockUsePlayerData.mockReturnValue({
+      paPlayer: createPlayer(),
+      isAuthenticated: true,
+    });
+    render(<MilitaryPage />);
+    expect(screen.getByTestId("transfer-component")).toBeInTheDocument();
   });
 
   it("renders within page shell when authenticated with player", () => {

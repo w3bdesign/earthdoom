@@ -2,6 +2,7 @@
 
 import { usePlayerData } from "@/utils/usePlayerData";
 import Military, { type Mode } from "@/components/features/Military/Military";
+import Transfer from "@/components/features/Military/Transfer";
 import UnitsTable from "@/components/ui/tables/UnitsTable";
 import FleetTable from "@/components/ui/tables/FleetTable";
 import BDUTable from "@/components/ui/tables/BDUTable";
@@ -10,7 +11,8 @@ import PageHeader from "@/components/ui/PageHeader";
 
 /**
  * Renders the Military page component which displays the military information
- * of a user's PA account. Also allows the player to send troops to attack or defend.
+ * of a user's PA account. Also allows the player to send troops to attack or defend,
+ * and to transfer units between squad and base.
  *
  * @return {JSX.Element} The MilitaryPage component.
  */
@@ -26,7 +28,7 @@ const MilitaryPage = ({ initialTarget, initialMode }: MilitaryViewProps) => {
     <PageShell isAuthenticated={isAuthenticated} paPlayer={paPlayer}>
       <PageHeader
         title="Military"
-        description="Attacking costs 9 energy per ship. Defending is free."
+        description="Only your squad is sent. Attacking costs 9 energy per ship. Defending is free."
       />
       {paPlayer && (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
@@ -38,6 +40,7 @@ const MilitaryPage = ({ initialTarget, initialMode }: MilitaryViewProps) => {
               initialTarget={initialTarget}
               initialMode={initialMode}
             />
+            <Transfer paPlayer={paPlayer} />
           </div>
           <div className="flex flex-col gap-4">
             <FleetTable paPlayer={paPlayer} />

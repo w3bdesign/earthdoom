@@ -63,6 +63,18 @@ describe("UnitsTable", () => {
     expect(screen.getByText("9")).toBeInTheDocument();
   });
 
+  it("counts ships in base together with the squad", () => {
+    const player = createMockPaPlayer({
+      wraiths: 3,
+      wraiths_base: 7,
+    });
+    render(<UnitsTable paPlayer={player} />);
+    expect(screen.getByRole("heading", { name: /^Units/ })).toHaveTextContent(
+      "10 total",
+    );
+    expect(screen.getByText("10", { selector: "dd" })).toBeInTheDocument();
+  });
+
   it("renders the values as a description list", () => {
     const player = createMockPaPlayer();
     const { container } = render(<UnitsTable paPlayer={player} />);
