@@ -1,12 +1,11 @@
-# Project Architecture Rules (Non-Obvious Only)
+# Architect Mode Rules (Non-Obvious Only)
 
-- **Monorepo isolation**: Blog (Astro) and Game (Next.js) are completely separate with different build systems
-- **Database design**: Uses `relationMode = "prisma"` - database integrity handled at app level, not DB level
-- **Auth architecture**: Clerk handles authentication with development bypass pattern in tRPC context
-- **Data flow**: tRPC provides type-safe API layer between Next.js frontend and Prisma backend
-- **Query strategy**: Aggressive caching (60s refetch, 30s stale time, 2min cache) optimizes for read-heavy game data
-- **Environment isolation**: Custom validation prevents runtime failures from missing/invalid env vars
-- **Testing architecture**: Jest configured for ESM modules with special transforms for framework packages
-- **Development patterns**: Global Prisma client prevents connection exhaustion in dev mode
-- **Component patterns**: Layout components expect specific prop interfaces (e.g., `PaPlayer` type)
-- **Script architecture**: Database utilities isolated in `scripts/` directory with direct Prisma client usage
+General project rules live in the root `AGENTS.md`.
+
+- **Monorepo isolation**: `blog/` (Astro, static output) and `game/` (Next.js) share no code or build tooling
+- **Data integrity**: `relationMode = "prisma"` means no database foreign keys; integrity is the app's job, so plan cascades in code
+- **API layer**: All game data flows through tRPC (superjson transformer, Zod input validation) between Next.js and Prisma
+- **Auth**: Clerk `auth()` builds the tRPC context; usernames come from session claims to avoid a Clerk API call per request. The dev admin bypass needs `NODE_ENV=development` and `DEV_AUTH_BYPASS=1`
+- **Caching**: React Query refetches every 60s (also in the background), with 30s stale time and 2 min cache; design reads to tolerate this
+- **Prisma client**: Cached on `globalThis` outside production so dev hot reload doesn't exhaust connections
+- **Config validation**: Every env var goes through the Zod schema in `src/env.mjs`
