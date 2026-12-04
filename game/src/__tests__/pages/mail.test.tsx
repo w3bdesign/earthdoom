@@ -16,6 +16,7 @@ let capturedMarkSeenOnMutate: (() => Promise<Rollback>) | undefined;
 let capturedMarkSeenOnSettled: (() => Promise<void>) | undefined;
 const mockMarkAsSeen = jest.fn();
 const mockGetAllMail = jest.fn();
+const mockGetSentMail = jest.fn();
 const mockInvalidate = jest.fn().mockResolvedValue(undefined);
 const mockInvalidateUnseen = jest.fn().mockResolvedValue(undefined);
 const mockRefetch = jest.fn().mockResolvedValue(undefined);
@@ -47,6 +48,7 @@ jest.mock("../../utils/api", () => ({
     }),
     paMail: {
       getAllMailByNick: { useQuery: () => mockGetAllMail() },
+      getSentMailByNick: { useQuery: () => mockGetSentMail() },
       markAsSeen: {
         useMutation: (opts: {
           onMutate?: () => Promise<Rollback>;
@@ -65,7 +67,6 @@ jest.mock("../../utils/api", () => ({
   },
 }));
 
-
 jest.mock("../../components/common/Layout", () => ({
   Layout: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="layout">{children}</div>
@@ -80,6 +81,11 @@ jest.mock("../../components/common/Loader/LoadingSpinner", () => ({
 jest.mock("../../components/features/Mail/MailTable", () => ({
   __esModule: true,
   default: () => <div data-testid="mail-table">Mail Table</div>,
+}));
+
+jest.mock("../../components/features/Mail/SentMailTable", () => ({
+  __esModule: true,
+  default: () => <div data-testid="sent-mail-table">Sent Mail Table</div>,
 }));
 
 jest.mock("../../components/features/Mail/NewMail", () => ({
@@ -133,19 +139,53 @@ const createPlayer = (overrides = {}) => ({
 });
 
 /** Set up mocks for an authenticated user with mail data */
-function setupWithMail(mailData: unknown) {
+function setupWithMail(mailData: unknown, sentData: unknown = { mail: [] }) {
   mockUsePlayerData.mockReturnValue({
     paPlayer: createPlayer(),
     isAuthenticated: true,
     user: { username: "Test" },
   });
   mockGetAllMail.mockReturnValue({ data: mailData, isLoading: false });
+  mockGetSentMail.mockReturnValue({ data: sentData, isLoading: false });
 }
 
 describe("Mail page", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockGetAllMail.mockReturnValue({ data: null, isLoading: false });
+    mockGetSentMail.mockReturnValue({ data: null, isLoading: false });
+  });
+
+  it("renders the Sent panel with its count below the inbox", () => {
+    setupWithMail(
+      { mail: [] },
+      {
+        mail: [
+          {
+            id: 7,
+            seen: 0,
+            news: "Hi",
+            header: "Yo",
+            sentTo: 2,
+            sentFrom: 1,
+            time: 0,
+            toNick: "Rival",
+          },
+        ],
+      },
+    );
+    render(<Mail />);
+    const sent = screen.getByRole("heading", { name: /^Sent/ });
+    expect(sent).toHaveTextContent("1");
+    expect(screen.getByTestId("sent-mail-table")).toBeInTheDocument();
+  });
+
+  it("shows the skeleton until sent mail has loaded", () => {
+    setupWithMail({ mail: [] });
+    mockGetSentMail.mockReturnValue({ data: undefined, isLoading: true });
+    render(<Mail />);
+    expect(screen.queryByTestId("mail-table")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("sent-mail-table")).not.toBeInTheDocument();
   });
 
   it("shows the new-mail form when a ?nick= recipient is passed in", () => {
@@ -243,7 +283,12 @@ describe("Mail page", () => {
   });
 
   it("marks everything seen and clears the badge before the server answers", async () => {
-    mockCache.set("all", { mail: [{ id: 1, seen: 0 }, { id: 2, seen: 0 }] });
+    mockCache.set("all", {
+      mail: [
+        { id: 1, seen: 0 },
+        { id: 2, seen: 0 },
+      ],
+    });
     mockCache.set("unseen", { email: [{ id: 1 }, { id: 2 }] });
     setupWithMail({ mail: [] });
     render(<Mail />);

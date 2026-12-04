@@ -5,6 +5,7 @@ import { applyOptimistic, optimisticFeedback } from "@/utils/optimistic";
 import { usePlayerData } from "@/utils/usePlayerData";
 import { Layout } from "@/components/common/Layout";
 import MailTable from "@/components/features/Mail/MailTable";
+import SentMailTable from "@/components/features/Mail/SentMailTable";
 import { Button } from "@/components/ui";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import PageHeader from "@/components/ui/PageHeader";
@@ -27,6 +28,11 @@ const Mail = ({ recipientNick }: MailViewProps) => {
   const { paPlayer, isAuthenticated, user } = usePlayerData();
 
   const { data: paMail } = api.paMail.getAllMailByNick.useQuery(
+    { nick: user?.username ?? "" },
+    { enabled: isAuthenticated },
+  );
+
+  const { data: sentMail } = api.paMail.getSentMailByNick.useQuery(
     { nick: user?.username ?? "" },
     { enabled: isAuthenticated },
   );
@@ -60,7 +66,7 @@ const Mail = ({ recipientNick }: MailViewProps) => {
     return null;
   }
 
-  if (!paMail || !paPlayer) {
+  if (!paMail || !sentMail || !paPlayer) {
     return (
       <Layout>
         <PageSkeleton />
@@ -86,6 +92,7 @@ const Mail = ({ recipientNick }: MailViewProps) => {
       <div className="flex flex-col gap-4">
         {recipientNick && <NewMailSection recipientNick={recipientNick} />}
         <MailTableSection mail={paMail.mail} nick={nick} />
+        <SentMailSection mail={sentMail.mail} />
       </div>
     </Layout>
   );
@@ -108,6 +115,17 @@ const MailTableSection = ({
 }) => (
   <Panel title="Inbox" meta={`${mail.length}`} flush>
     <MailTable mail={mail} nick={nick} />
+  </Panel>
+);
+
+/** Read-only list of mail the player has sent */
+const SentMailSection = ({
+  mail,
+}: {
+  mail: Parameters<typeof SentMailTable>[0]["mail"];
+}) => (
+  <Panel title="Sent" meta={`${mail.length}`} flush>
+    <SentMailTable mail={mail} />
   </Panel>
 );
 

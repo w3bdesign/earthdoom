@@ -99,6 +99,22 @@ describe("MessageTable", () => {
     });
   });
 
+  it("renders no delete buttons when onDelete is omitted (read-only)", () => {
+    render(<MessageTable items={mockItems} />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("shows the subtitle next to the time", () => {
+    render(
+      <MessageTable
+        {...defaultProps}
+        items={[{ ...mockItems[0]!, subtitle: "From Rival" }]}
+      />,
+    );
+    expect(screen.getByText("From Rival")).toBeInTheDocument();
+  });
+
   it("filters items using filterRow predicate", () => {
     const filterRow = (item: { id: number }) => item.id !== 2;
     render(<MessageTable {...defaultProps} filterRow={filterRow} />);
