@@ -88,18 +88,27 @@ describe("Login server page", () => {
   it("uses the first redirect_url when several are given", async () => {
     mockGetViewer.mockResolvedValue({ nick: "admin" });
     mockGetPlayerByNick.mockResolvedValue({ id: 1 });
-    await expectRedirect(renderPage({ redirect_url: ["/ranking", "/mail"] }), "/ranking");
+    await expectRedirect(
+      renderPage({ redirect_url: ["/ranking", "/mail"] }),
+      "/ranking",
+    );
   });
 
   it("ignores an external redirect_url", async () => {
     mockGetViewer.mockResolvedValue({ nick: "admin" });
     mockGetPlayerByNick.mockResolvedValue({ id: 1 });
-    await expectRedirect(renderPage({ redirect_url: "https://evil.example/" }), "/");
+    await expectRedirect(
+      renderPage({ redirect_url: "https://evil.example/" }),
+      "/",
+    );
   });
 
   it("prefers x-forwarded-host when checking the origin", async () => {
     mockHeaders.mockResolvedValue(
-      new Headers({ host: "internal:3000", "x-forwarded-host": "game.earthdoom.com" }),
+      new Headers({
+        host: "internal:3000",
+        "x-forwarded-host": "game.earthdoom.com",
+      }),
     );
     mockGetViewer.mockResolvedValue({ nick: "admin" });
     mockGetPlayerByNick.mockResolvedValue({ id: 1 });

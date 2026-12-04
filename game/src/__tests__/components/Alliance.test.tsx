@@ -49,9 +49,10 @@ vi.mock("../../utils/api", () => ({
         useMutation: (options: MutationOptions) => (
           (mutationOptions.createAlliance = options),
           {
-          mutate: mockCreateAlliance,
-          isPending: false,
-        }),
+            mutate: mockCreateAlliance,
+            isPending: false,
+          }
+        ),
       },
       resetPassword: {
         useMutation: (options: MutationOptions) => (
@@ -102,7 +103,9 @@ describe("Alliance Component", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/can not be shown again/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Create new password" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Create new password" }),
+    );
     expect(mockResetPassword).toHaveBeenCalledWith();
   });
 
@@ -111,7 +114,9 @@ describe("Alliance Component", () => {
     render(<Alliance paPlayer={playerAsLeader} paTag={mockTags} />);
 
     act(() => {
-      void mutationOptions.resetPassword?.onSuccess?.({ password: "new-secret" });
+      void mutationOptions.resetPassword?.onSuccess?.({
+        password: "new-secret",
+      });
     });
     expect(screen.getByText("new-secret")).toBeInTheDocument();
   });

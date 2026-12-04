@@ -5,7 +5,11 @@ const mockSignedIn = { current: false };
 
 vi.mock("@clerk/nextjs", () => ({
   SignUp: (props: { path: string; fallbackRedirectUrl: string }) => (
-    <div data-testid="sign-up" data-path={props.path} data-redirect={props.fallbackRedirectUrl} />
+    <div
+      data-testid="sign-up"
+      data-path={props.path}
+      data-redirect={props.fallbackRedirectUrl}
+    />
   ),
   UserButton: () => <div data-testid="user-button" />,
   Show: ({ when, children }: { when: string; children: React.ReactNode }) =>
@@ -13,7 +17,9 @@ vi.mock("@clerk/nextjs", () => ({
 }));
 
 vi.mock("@/components/common/Layout", () => ({
-  Layout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  Layout: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
 }));
 
 import Register from "@/app/(auth)/register/[[...index]]/page";

@@ -4,7 +4,8 @@ export const BUILDINGS: Building[] = [
   {
     buildingId: 1,
     buildingName: "Tax collectors",
-    buildingDescription: "Collects tax from civilians, giving you credits each tick.",
+    buildingDescription:
+      "Collects tax from civilians, giving you credits each tick.",
     buildingFieldName: "c_crystal",
     buildingETA: 10,
     buildingCost: "Free",

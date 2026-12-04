@@ -1,7 +1,9 @@
 import type { ComponentProps } from "react";
 import type { ClerkProvider } from "@clerk/nextjs";
 
-type Appearance = NonNullable<ComponentProps<typeof ClerkProvider>["appearance"]>;
+type Appearance = NonNullable<
+  ComponentProps<typeof ClerkProvider>["appearance"]
+>;
 
 /**
  * Design tokens from `src/styles/globals.css`, as literal colours: Clerk derives
@@ -53,7 +55,9 @@ export const clerkAppearance: Appearance = {
     // Clerk draws edges with box-shadow, not border
     formFieldInput: {
       boxShadow: `0 0 0 1px ${t.field}`,
-      "&:focus": { boxShadow: `0 0 0 1px ${t.accent}, 0 0 0 4px ${t.accent}4d` },
+      "&:focus": {
+        boxShadow: `0 0 0 1px ${t.accent}, 0 0 0 4px ${t.accent}4d`,
+      },
     },
     // Hide the "Secured by Clerk" badge, which is a sibling of the
     // "Don't have an account? Sign up" row; keep that row

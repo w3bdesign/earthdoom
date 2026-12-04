@@ -19,9 +19,7 @@ const RedirectingLayout = () => (
 
 const getRedirectDestination = (hasExistingPlayer: boolean): string => {
   if (!hasExistingPlayer) return "/addUser";
-  return (
-    getSafeRedirect(window.location.search, window.location.origin) ?? "/"
-  );
+  return getSafeRedirect(window.location.search, window.location.origin) ?? "/";
 };
 
 const usePlayerQuery = (username: string | null | undefined) =>

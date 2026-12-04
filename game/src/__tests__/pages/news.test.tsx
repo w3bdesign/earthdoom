@@ -12,7 +12,11 @@ vi.mock("@clerk/nextjs", () => ({
 
 let capturedOnSuccess: (() => Promise<void>) | undefined;
 let capturedOnError:
-  | ((error?: unknown, variables?: unknown, context?: { rollback: () => void }) => void)
+  | ((
+      error?: unknown,
+      variables?: unknown,
+      context?: { rollback: () => void },
+    ) => void)
   | undefined;
 let capturedOnMutate:
   | ((variables: { nick: string }) => Promise<{ rollback: () => void }>)
@@ -262,11 +266,17 @@ describe("News page", () => {
       { nick: "TestUser" },
       expect.any(Function),
     );
-    const updater = mockSetData.mock.calls.at(-1)?.[1] as (old: unknown) => unknown;
+    const updater = mockSetData.mock.calls.at(-1)?.[1] as (
+      old: unknown,
+    ) => unknown;
     expect(updater(previous)).toEqual({ news: [] });
 
-    act(() => capturedOnError?.(new Error("db"), { nick: "TestUser" }, context));
-    const restore = mockSetData.mock.calls.at(-1)?.[1] as (old: unknown) => unknown;
+    act(() =>
+      capturedOnError?.(new Error("db"), { nick: "TestUser" }, context),
+    );
+    const restore = mockSetData.mock.calls.at(-1)?.[1] as (
+      old: unknown,
+    ) => unknown;
     expect(mockSetData).toHaveBeenCalledTimes(2);
     expect(restore({ news: [] })).toBe(previous);
   });

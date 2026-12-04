@@ -18,6 +18,10 @@ Object.defineProperty(window, "matchMedia", {
 // Testing Library's waitFor/findBy only advance fake timers when they see a
 // global `jest`. Point that hook at Vitest so tests using vi.useFakeTimers()
 // behave as they did under Jest.
-(globalThis as unknown as { jest: { advanceTimersByTime: (ms: number) => void } }).jest = {
+(
+  globalThis as unknown as {
+    jest: { advanceTimersByTime: (ms: number) => void };
+  }
+).jest = {
   advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms),
 };

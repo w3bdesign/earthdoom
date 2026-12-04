@@ -72,7 +72,10 @@ export const paMilitaryRouter = createTRPCRouter({
 
       const shipCount = getShipCount(player as PaPlayerBase);
       if (shipCount === 0) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "You have no ships" });
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "You have no ships",
+        });
       }
 
       // Attacking costs energy per ship; defending is free

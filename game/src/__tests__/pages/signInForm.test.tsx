@@ -1,6 +1,12 @@
 import type { Mock } from "vitest";
 import React from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { ClerkAPIResponseError, ClerkRuntimeError } from "@clerk/nextjs/errors";
 
 import SignInForm, {
@@ -123,11 +129,15 @@ describe("SignInForm", () => {
   it("renders the whole form before Clerk has loaded", () => {
     clerkLoading();
     render(<SignInForm />);
-    expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Sign in" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Continue to Earth Doom")).toBeInTheDocument();
     expect(identifierInput()).toHaveAttribute("name", "identifier");
     expect(identifierInput()).toHaveAttribute("id", "identifier");
-    expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Continue" }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/No account yet\?/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Create one" })).toHaveAttribute(
       "href",
@@ -149,14 +159,18 @@ describe("SignInForm", () => {
     render(<SignInForm />);
     submitIdentifier("  commander@example.com ");
     await screen.findByText(wholeText("We sent a code to c***@example.com."));
-    expect(signIn.create).toHaveBeenCalledWith({ identifier: "commander@example.com" });
+    expect(signIn.create).toHaveBeenCalledWith({
+      identifier: "commander@example.com",
+    });
     expect(signIn.emailCode.sendCode).toHaveBeenCalledWith();
     expect(codeInput()).toHaveAttribute("name", "code");
     expect(codeInput()).toHaveAttribute("id", "code");
 
     submitCode(" 123 456 ");
     await waitFor(() => expect(signIn.finalize).toHaveBeenCalledWith());
-    expect(signIn.emailCode.verifyCode).toHaveBeenCalledWith({ code: "123456" });
+    expect(signIn.emailCode.verifyCode).toHaveBeenCalledWith({
+      code: "123456",
+    });
     const button = await screen.findByRole("button", { name: "Signing in…" });
     expect(button).toBeDisabled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -171,16 +185,17 @@ describe("SignInForm", () => {
   });
 
   it("points an unknown account to sign-up and keeps what was typed", async () => {
-    signIn.create.mockResolvedValue({ error: apiError("form_identifier_not_found") });
+    signIn.create.mockResolvedValue({
+      error: apiError("form_identifier_not_found"),
+    });
     render(<SignInForm />);
     submitIdentifier("nobody@example.com");
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "No account uses that email or username.",
     );
-    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute(
-      "href",
-      "/register",
-    );
+    expect(
+      screen.getByRole("link", { name: "Create an account" }),
+    ).toHaveAttribute("href", "/register");
     expect(identifierInput()).toHaveValue("nobody@example.com");
     expect(identifierInput()).toHaveAttribute("aria-invalid", "true");
     expect(signIn.emailCode.sendCode).not.toHaveBeenCalled();
@@ -207,7 +222,9 @@ describe("SignInForm", () => {
   it("says so when the account can't use an email code", async () => {
     signIn = makeSignIn([{ strategy: "password" }]);
     signIn.emailCode.sendCode.mockResolvedValue({
-      error: new ClerkRuntimeError("No email code factor", { code: "factor_not_found" }),
+      error: new ClerkRuntimeError("No email code factor", {
+        code: "factor_not_found",
+      }),
     });
     render(<SignInForm />);
     submitIdentifier("commander@example.com");
@@ -245,7 +262,9 @@ describe("SignInForm", () => {
     render(<SignInForm />);
     await reachCodeStep();
 
-    const waiting = screen.getByRole("button", { name: /^Send a new code \(\d+s\)$/ });
+    const waiting = screen.getByRole("button", {
+      name: /^Send a new code \(\d+s\)$/,
+    });
     expect(waiting).toBeDisabled();
 
     act(() => {
@@ -255,10 +274,14 @@ describe("SignInForm", () => {
     expect(resend).toBeEnabled();
 
     fireEvent.click(resend);
-    await waitFor(() => expect(signIn.emailCode.sendCode).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(signIn.emailCode.sendCode).toHaveBeenCalledTimes(2),
+    );
     expect(signIn.emailCode.sendCode).toHaveBeenLastCalledWith();
     expect(
-      await screen.findByRole("button", { name: `Send a new code (${RESEND_COOLDOWN_SECONDS}s)` }),
+      await screen.findByRole("button", {
+        name: `Send a new code (${RESEND_COOLDOWN_SECONDS}s)`,
+      }),
     ).toBeDisabled();
   });
 
@@ -276,13 +299,17 @@ describe("SignInForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Too many attempts. Wait a minute and try again.",
     );
-    expect(screen.getByRole("button", { name: "Send a new code" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Send a new code" }),
+    ).toBeEnabled();
   });
 
   it("goes back to the first step with the identifier filled in", async () => {
     render(<SignInForm />);
     await reachCodeStep();
-    fireEvent.click(screen.getByRole("button", { name: "Use a different email or username" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Use a different email or username" }),
+    );
     expect(signIn.reset).toHaveBeenCalled();
     expect(identifierInput()).toHaveValue("commander@example.com");
     expect(screen.queryByLabelText("Code")).not.toBeInTheDocument();
@@ -297,11 +324,17 @@ describe("SignInForm", () => {
       signIn = makeSignIn();
       return ok;
     });
-    fireEvent.click(screen.getByRole("button", { name: "Use a different email or username" }));
-    fireEvent.change(identifierInput(), { target: { value: "other@example.com" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Use a different email or username" }),
+    );
+    fireEvent.change(identifierInput(), {
+      target: { value: "other@example.com" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await screen.findByText(wholeText("We sent a code to c***@example.com."));
-    expect(signIn.create).toHaveBeenCalledWith({ identifier: "other@example.com" });
+    expect(signIn.create).toHaveBeenCalledWith({
+      identifier: "other@example.com",
+    });
     expect(first.create).toHaveBeenCalledTimes(1);
   });
 
@@ -321,7 +354,9 @@ describe("SignInForm", () => {
 
   it("switches to the session Clerk names when the identifier is already signed in", async () => {
     signIn.create.mockResolvedValue({
-      error: apiError("identifier_already_signed_in", { sessionId: "sess_other" }),
+      error: apiError("identifier_already_signed_in", {
+        sessionId: "sess_other",
+      }),
     });
     render(<SignInForm />);
     submitIdentifier("commander@example.com");
@@ -343,7 +378,9 @@ describe("SignInForm", () => {
     clerkLoaded();
     rerender(<SignInForm />);
     await screen.findByText(wholeText("We sent a code to c***@example.com."));
-    expect(signIn.create).toHaveBeenCalledWith({ identifier: "commander@example.com" });
+    expect(signIn.create).toHaveBeenCalledWith({
+      identifier: "commander@example.com",
+    });
   });
 
   it("gives up with a connection message if Clerk never loads", async () => {

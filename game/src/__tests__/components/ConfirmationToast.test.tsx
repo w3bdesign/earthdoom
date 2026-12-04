@@ -1,5 +1,12 @@
 import React from "react";
-import { render, screen, waitFor, fireEvent, act, cleanup } from "@testing-library/react";
+import {
+  render,
+  screen,
+  waitFor,
+  fireEvent,
+  act,
+  cleanup,
+} from "@testing-library/react";
 import { toast, Toaster } from "react-hot-toast";
 import showConfirmationToast from "../../components/ui/notifications/ConfirmationToast";
 
@@ -25,7 +32,7 @@ describe("ConfirmationToast", () => {
     const onConfirm = vi.fn();
 
     render(<Toaster />);
-    
+
     act(() => {
       showConfirmationToast({
         message: "Are you sure?",
@@ -42,7 +49,7 @@ describe("ConfirmationToast", () => {
     const onConfirm = vi.fn();
 
     render(<Toaster />);
-    
+
     act(() => {
       showConfirmationToast({
         message: "Delete this item?",
@@ -62,7 +69,7 @@ describe("ConfirmationToast", () => {
     const onConfirm = vi.fn();
 
     render(<Toaster />);
-    
+
     act(() => {
       showConfirmationToast({
         message: "Proceed?",
@@ -85,7 +92,7 @@ describe("ConfirmationToast", () => {
     const onConfirm = vi.fn();
 
     render(<Toaster />);
-    
+
     act(() => {
       showConfirmationToast({
         message: "Proceed?",
@@ -108,7 +115,7 @@ describe("ConfirmationToast", () => {
     const onConfirm = vi.fn();
 
     render(<Toaster />);
-    
+
     act(() => {
       showConfirmationToast({
         message: "Default buttons?",

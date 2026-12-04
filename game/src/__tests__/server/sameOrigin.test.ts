@@ -52,7 +52,10 @@ describe("isCrossOriginWrite", () => {
     expect(
       isCrossOriginWrite(
         "POST",
-        headers({ "sec-fetch-site": "cross-site", host: "game.earthdoom.example" }),
+        headers({
+          "sec-fetch-site": "cross-site",
+          host: "game.earthdoom.example",
+        }),
         URL_,
       ),
     ).toBe(true);
@@ -62,7 +65,10 @@ describe("isCrossOriginWrite", () => {
     expect(
       isCrossOriginWrite(
         "GET",
-        headers({ origin: "https://evil.example", host: "game.earthdoom.example" }),
+        headers({
+          origin: "https://evil.example",
+          host: "game.earthdoom.example",
+        }),
         URL_,
       ),
     ).toBe(false);
@@ -70,7 +76,11 @@ describe("isCrossOriginWrite", () => {
 
   it("lets non-browser clients without Origin reach the normal auth checks", () => {
     expect(
-      isCrossOriginWrite("POST", headers({ host: "game.earthdoom.example" }), URL_),
+      isCrossOriginWrite(
+        "POST",
+        headers({ host: "game.earthdoom.example" }),
+        URL_,
+      ),
     ).toBe(false);
   });
 });
