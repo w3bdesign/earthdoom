@@ -18,7 +18,6 @@ import { isUnavailable } from "@/utils/affordability";
 interface BaseMutationVariables {
   buildingFieldName: string;
   unitAmount?: number;
-  spyingType?: string;
 }
 
 /**

@@ -67,16 +67,21 @@ describe("RankingActions", () => {
   it("URL-encodes nicks with reserved characters in every action", () => {
     render(<RankingActions {...defaultProps} playerNick="A&B x+y" />);
     fireEvent.click(screen.getByRole("button", { name: /^Mail/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Spy/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Attack/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Defend/ }));
 
     expect(mockPush).toHaveBeenNthCalledWith(1, "/mail?nick=A%26B%20x%2By");
     expect(mockPush).toHaveBeenNthCalledWith(
       2,
-      "/military?target=A%26B%20x%2By&action=attack",
+      "/spying?target=A%26B%20x%2By",
     );
     expect(mockPush).toHaveBeenNthCalledWith(
       3,
+      "/military?target=A%26B%20x%2By&action=attack",
+    );
+    expect(mockPush).toHaveBeenNthCalledWith(
+      4,
       "/military?target=A%26B%20x%2By&action=defend",
     );
     // Round-trips through URLSearchParams back to the exact nick
@@ -145,5 +150,11 @@ describe("RankingActions", () => {
     expect(
       screen.getByRole("button", { name: "Attack OtherPlayer" }),
     ).not.toBeDisabled();
+  });
+
+  it("navigates to the spying page when spy button is clicked, even with no troops", () => {
+    render(<RankingActions {...defaultProps} currentPlayer={noTroops} />);
+    fireEvent.click(screen.getByRole("button", { name: "Spy on OtherPlayer" }));
+    expect(mockPush).toHaveBeenCalledWith("/spying?target=OtherPlayer");
   });
 });
