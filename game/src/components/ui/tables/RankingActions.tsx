@@ -4,7 +4,7 @@ import type { PaPlayerBase } from "@/types/player";
 
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
-import { LuMail, LuSwords, LuShield } from "react-icons/lu";
+import { LuEye, LuMail, LuSwords, LuShield } from "react-icons/lu";
 
 interface RankingActionsProps {
   playerNick: string;
@@ -72,11 +72,18 @@ const RankingActions: FC<RankingActionsProps> = ({
   const hasTroops = computeShipCount(currentPlayer) > 0;
   const isProtected = ENABLE_NEWBIE_PROTECTION && newbie > 0;
 
-  const navigateToMail = () => router.push(`/mail?nick=${encodeURIComponent(playerNick)}`);
+  const navigateToMail = () =>
+    router.push(`/mail?nick=${encodeURIComponent(playerNick)}`);
+  const navigateToSpy = () =>
+    router.push(`/spying?target=${encodeURIComponent(playerNick)}`);
   const navigateToAttack = () =>
-    router.push(`/military?target=${encodeURIComponent(playerNick)}&action=attack`);
+    router.push(
+      `/military?target=${encodeURIComponent(playerNick)}&action=attack`,
+    );
   const navigateToDefend = () =>
-    router.push(`/military?target=${encodeURIComponent(playerNick)}&action=defend`);
+    router.push(
+      `/military?target=${encodeURIComponent(playerNick)}&action=defend`,
+    );
 
   const attackTooltip = isProtected
     ? `Player is protected for ${newbie} more ticks`
@@ -90,6 +97,13 @@ const RankingActions: FC<RankingActionsProps> = ({
         title="Mail"
         tooltip={`Mail ${playerNick}`}
         icon={LuMail}
+      />
+      <ActionButton
+        onClick={navigateToSpy}
+        className="border-line-strong bg-raised text-ink hover:bg-line"
+        title="Spy"
+        tooltip={`Spy on ${playerNick}`}
+        icon={LuEye}
       />
       {hasTroops && (
         <>

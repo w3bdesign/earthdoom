@@ -379,6 +379,168 @@ describe("spyingInitiate", () => {
   });
 });
 
+describe("spyingScan", () => {
+  /** The rival's full row, as the scans read it */
+  const rivalRow = () => ({
+    id: RIVAL_ID,
+    nick: "rival",
+    tag: "SECRET",
+    score: 12_345,
+    metal: 700,
+    crystal: 800,
+    asteroid_metal: 4,
+    asteroid_crystal: 6,
+    civilians: 1500,
+    ui_roids: 9,
+    sleep: 1,
+    rcannons: 1,
+    avengers: 2,
+    lstalkers: 3,
+    infinitys: 10,
+    infinitys_base: 1,
+    wraiths: 20,
+    wraiths_base: 2,
+    warfrigs: 30,
+    warfrigs_base: 3,
+    destroyers: 40,
+    destroyers_base: 4,
+    cobras: 50,
+    cobras_base: 5,
+    astropods: 60,
+    astropods_base: 6,
+    scorpions: 70,
+    scorpions_base: 7,
+  });
+
+  beforeEach(() => {
+    const findOwn = prisma.paUsers.findUnique.getMockImplementation();
+    prisma.paUsers.findUnique.mockImplementation(((args: {
+      where: { nick?: string };
+    }) =>
+      args.where.nick === "rival"
+        ? Promise.resolve(rivalRow())
+        : findOwn!(args as never)) as never);
+  });
+
+  it.each([
+    ["basic", 1000],
+    ["unit", 1500],
+    ["bdu", 3000],
+  ] as const)("charges %s infiltration %i energy", async (scanType, energy) => {
+    ownRow = { ...baseRow(), r_uscan: 1, r_oscan: 1 };
+    await spying("admin").spyingScan({ scanType, targetNick: "rival" });
+    expect(lastUpdateMany()).toEqual({
+      where: { id: OWN_ID, energy: { gte: energy } },
+      data: { energy: { decrement: energy } },
+    });
+  });
+
+  it("basic infiltration reports the overview only", async () => {
+    const report = await spying("admin").spyingScan({
+      scanType: "basic",
+      targetNick: " rival ",
+    });
+    expect(report).toEqual({
+      type: "basic",
+      target: { id: RIVAL_ID, nick: "rival" },
+      basic: {
+        score: 12_345,
+        metal: 700,
+        crystal: 800,
+        asteroid_metal: 4,
+        asteroid_crystal: 6,
+        civilians: 1500,
+        ui_roids: 9,
+        sleep: true,
+        bdu: 6,
+        // Squad + base, without grabbers (as in spying.php)
+        units: 11 + 22 + 33 + 44 + 55 + 77,
+      },
+    });
+    expect(JSON.stringify(report)).not.toContain("SECRET");
+  });
+
+  it("unit infiltration counts squad and base per unit", async () => {
+    ownRow = { ...baseRow(), r_uscan: 1 };
+    const report = await spying("admin").spyingScan({
+      scanType: "unit",
+      targetNick: "rival",
+    });
+    expect(report).toEqual({
+      type: "unit",
+      target: { id: RIVAL_ID, nick: "rival" },
+      units: {
+        infinitys: 11,
+        wraiths: 22,
+        warfrigs: 33,
+        destroyers: 44,
+        cobras: 55,
+        astropods: 66,
+        scorpions: 77,
+      },
+    });
+  });
+
+  it("BDU infiltration reports each base defence unit", async () => {
+    ownRow = { ...baseRow(), r_oscan: 1 };
+    const report = await spying("admin").spyingScan({
+      scanType: "bdu",
+      targetNick: "rival",
+    });
+    expect(report).toEqual({
+      type: "bdu",
+      target: { id: RIVAL_ID, nick: "rival" },
+      bdu: { rcannons: 1, avengers: 2, lstalkers: 3 },
+    });
+  });
+
+  it.each(["unit", "bdu"] as const)(
+    "refuses %s infiltration before its research is finished",
+    async (scanType) => {
+      await expect(
+        spying("admin").spyingScan({ scanType, targetNick: "rival" }),
+      ).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+        message: "Required research is not finished",
+      });
+      expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects an unknown target", async () => {
+    await expect(
+      spying("admin").spyingScan({ scanType: "basic", targetNick: "ghost" }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND", message: "No such player" });
+    expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects spying on yourself", async () => {
+    await expect(
+      spying("admin").spyingScan({ scanType: "basic", targetNick: "admin" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects the scan when there is not enough energy", async () => {
+    prisma.paUsers.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      spying("admin").spyingScan({ scanType: "basic", targetNick: "rival" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Not enough energy" });
+  });
+
+  it("rejects an empty nick and unknown scan types", async () => {
+    await expect(
+      spying("admin").spyingScan({ scanType: "basic", targetNick: "  " }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(
+      spying("admin").spyingScan({
+        scanType: "fleet",
+        targetNick: "rival",
+      } as never),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+});
+
 describe("researchBuilding and produceUnit", () => {
   it("researchBuilding charges the catalogue price and sets its ETA", async () => {
     await users("admin").researchBuilding({

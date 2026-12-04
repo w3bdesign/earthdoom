@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, act } from "@testing-library/react";
-import Spying from "@/app/(game)/spying/page";
+import Spying from "@/app/(game)/spying/_components/SpyingView";
 
 const mockUsePlayerData = jest.fn();
 jest.mock("../../utils/usePlayerData", () => ({
@@ -8,8 +8,7 @@ jest.mock("../../utils/usePlayerData", () => ({
 }));
 
 let capturedOnSuccess:
-  | ((data: { ui_roids: number }) => Promise<void>)
-  | undefined;
+  ((data: { ui_roids: number }) => Promise<void>) | undefined;
 let capturedOnError: (() => void) | undefined;
 const mockMutate = jest.fn();
 const mockInvalidate = jest.fn().mockResolvedValue(undefined);
@@ -64,6 +63,13 @@ jest.mock("../../components/ui", () => ({
 
 jest.mock("../../components/features/Spying/constants/SPYING", () => ({
   SPYING: [],
+}));
+
+jest.mock("../../components/features/Spying/InfiltrationPanel", () => ({
+  __esModule: true,
+  default: ({ initialTarget }: { initialTarget?: string }) => (
+    <div data-testid="infiltration-panel">{initialTarget}</div>
+  ),
 }));
 
 const createPlayer = (overrides = {}) => ({
@@ -174,5 +180,15 @@ describe("Spying page", () => {
       message: "Database error",
       type: "error",
     });
+  });
+
+  it("renders the infiltration panel with the target from the URL", () => {
+    mockUsePlayerData.mockReturnValue({
+      paPlayer: createPlayer(),
+      isAuthenticated: true,
+      isLoaded: true,
+    });
+    render(<Spying initialTarget="rival" />);
+    expect(screen.getByTestId("infiltration-panel")).toHaveTextContent("rival");
   });
 });
