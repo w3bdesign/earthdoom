@@ -36,7 +36,7 @@ const customJestConfig = {
     // Server components / RSC wiring: exercised by the build and browser checks
     '!src/app/\\(game\\)/layout.tsx',
     '!src/app/\\(game\\)/GameGate.tsx',
-    '!src/app/\\(game\\)/{mail,news,contnews,ranking,country,alliance,military}/page.tsx',
+    '!src/app/\\(game\\)/{mail,news,contnews,ranking,country,alliance,military,spying}/page.tsx',
     '!src/trpc/server.ts',
     '!src/utils/trpc-provider.tsx',
     '!src/server/**',
@@ -51,7 +51,7 @@ const customJestConfig = {
     './src/app/(game)/military/_components/MilitaryView.tsx': { branches: 90, functions: 90, lines: 90, statements: 90 },
     './src/app/(game)/production/page.tsx': { branches: 90, functions: 90, lines: 90, statements: 90 },
     './src/app/(game)/resources/page.tsx': { branches: 90, functions: 90, lines: 90, statements: 90 },
-    './src/app/(game)/spying/page.tsx': { branches: 90, functions: 90, lines: 90, statements: 90 },
+    './src/app/(game)/spying/_components/SpyingView.tsx': { branches: 90, functions: 90, lines: 90, statements: 90 },
     './src/components/ui/tables/FleetTable.tsx': { branches: 90, functions: 90, lines: 90, statements: 90 },
     './src/components/ui/tables/DataTable.tsx': { branches: 90, functions: 90, lines: 90, statements: 90 },
     './src/components/ui/tables/UnitsTable.tsx': { branches: 90, functions: 90, lines: 90, statements: 90 },
