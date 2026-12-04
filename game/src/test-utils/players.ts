@@ -1,4 +1,4 @@
-import type { PaUsers, PaConstruct } from "@prisma/client";
+import type { PaUsers, PaConstruct } from "@/generated/prisma/browser";
 import type { PaPlayer } from "@/types/player";
 
 /**

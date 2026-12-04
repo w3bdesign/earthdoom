@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import Alliance from "../../components/features/Alliance/Alliance";
 import { createMockPaPlayer } from "../../test-utils/players";
-import type { PaUsers, PaTag } from "@prisma/client";
+import type { PaUsers, PaTag } from "@/generated/prisma/browser";
 
 // Mock the ToastComponent
 jest.mock("../../components/ui/notifications/ToastComponent", () => ({

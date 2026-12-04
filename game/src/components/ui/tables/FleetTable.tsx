@@ -1,6 +1,6 @@
 import { api } from "@/utils/api";
 
-import type { PaUsers } from "@prisma/client";
+import type { PaUsers } from "@/generated/prisma/browser";
 import type { FC } from "react";
 import type { Tone } from "@/components/ui/Badge";
 

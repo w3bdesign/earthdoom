@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import Home from "@/app/(game)/page";
-import type { PaUsers } from "@prisma/client";
+import type { PaUsers } from "@/generated/prisma/browser";
 
 // Define the PaPlayer type that extends PaUsers
 interface PaPlayer extends PaUsers {

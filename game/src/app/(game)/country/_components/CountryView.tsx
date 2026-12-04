@@ -11,7 +11,7 @@ import {
 } from "react-icons/lu";
 
 import type { FC } from "react";
-import type { PaUsers } from "@prisma/client";
+import type { PaUsers } from "@/generated/prisma/browser";
 
 import { api } from "@/utils/api";
 import { formatNumber } from "@/utils/functions";

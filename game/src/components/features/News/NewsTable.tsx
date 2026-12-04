@@ -3,7 +3,7 @@ import React from "react";
 import MessageTable from "@/components/ui/tables/MessageTable";
 
 import type { FC } from "react";
-import type { PaNews } from "@prisma/client";
+import type { PaNews } from "@/generated/prisma/browser";
 
 import { api } from "@/utils/api";
 import { applyOptimistic, optimisticFeedback } from "@/utils/optimistic";

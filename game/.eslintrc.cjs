@@ -1,5 +1,6 @@
 /** @type {import("eslint").Linter.Config} */
 module.exports = {
+  ignorePatterns: ["src/generated/"],
   extends: [
     "next/core-web-vitals",
     "plugin:@typescript-eslint/recommended",
