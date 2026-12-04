@@ -5,7 +5,7 @@ import Field, { INPUT_CLASS } from "@/components/ui/Field";
 import PageHeader from "@/components/ui/PageHeader";
 import Panel from "@/components/ui/Panel";
 
-import type { PaUsers, PaTag } from "@prisma/client";
+import type { PaUsers, PaTag } from "@/generated/prisma/browser";
 import type { FC } from "react";
 
 import { api } from "@/utils/api";

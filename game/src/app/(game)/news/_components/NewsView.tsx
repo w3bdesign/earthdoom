@@ -3,7 +3,7 @@
 import { format } from "date-fns";
 import { useUser } from "@clerk/nextjs";
 
-import type { PaNews } from "@prisma/client";
+import type { PaNews } from "@/generated/prisma/browser";
 
 import { api } from "@/utils/api";
 import { applyOptimistic, optimisticFeedback } from "@/utils/optimistic";

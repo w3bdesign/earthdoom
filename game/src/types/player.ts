@@ -1,4 +1,4 @@
-import type { PaUsers, PaConstruct } from "@prisma/client";
+import type { PaUsers, PaConstruct } from "@/generated/prisma/browser";
 
 /**
  * A flattened player object returned by `getPlayerByNick`.

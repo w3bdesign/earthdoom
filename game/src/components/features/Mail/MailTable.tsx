@@ -1,7 +1,7 @@
 import MessageTable from "@/components/ui/tables/MessageTable";
 
 import type { FC } from "react";
-import type { PaMail } from "@prisma/client";
+import type { PaMail } from "@/generated/prisma/browser";
 
 import { api } from "@/utils/api";
 import { applyOptimistic, optimisticFeedback } from "@/utils/optimistic";

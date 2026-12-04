@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@/generated/prisma/client";
 import { mockDeep, mockReset } from "jest-mock-extended";
 
 // Real tRPC router/procedure without the auth middleware: ctx is passed directly

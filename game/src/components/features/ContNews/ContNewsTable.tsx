@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import type { PaNews } from "@prisma/client";
+import type { PaNews } from "@/generated/prisma/browser";
 
 import { Button } from "@/components/ui";
 

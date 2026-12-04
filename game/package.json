@@ -13,11 +13,12 @@
     "format": "prettier --write \"**/*.{ts,tsx,json}\"",
     "refresh": "rm -rf node_modules && rm package-lock.json && npm i && npm run format",
     "test": "jest",
-    "fallow": "jest --coverage --coverageReporters=json --coverageDirectory=coverage/fallow --collectCoverageFrom=\"src/**/*.{ts,tsx}\" --collectCoverageFrom=\"!src/**/__tests__/**\" --collectCoverageFrom=\"!src/**/*.d.ts\" --coverageThreshold=\"{}\" && fallow -c .fallowrc.ci.json"
+    "fallow": "jest --coverage --coverageReporters=json --coverageDirectory=coverage/fallow --collectCoverageFrom=\"src/**/*.{ts,tsx}\" --collectCoverageFrom=\"!src/**/__tests__/**\" --collectCoverageFrom=\"!src/**/*.d.ts\" --collectCoverageFrom=\"!src/generated/**\" --coverageThreshold=\"{}\" && fallow -c .fallowrc.ci.json"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.10.13",
-    "@prisma/client": "^6.19.3",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@tanstack/react-query": "^5.101.0",
     "@tanstack/react-query-devtools": "^5.62.14",
     "@trpc/client": "^11.17.0",
@@ -48,6 +49,7 @@
     "@typescript-eslint/eslint-plugin": "^8.74.0",
     "@typescript-eslint/parser": "^8.74.0",
     "babel-jest": "^30.4.1",
+    "dotenv": "^18.0.10",
     "eslint": "^10.4.1",
     "eslint-config-next": "16.4.6",
     "fallow": "3.52.0",
@@ -57,7 +59,7 @@
     "postcss": "^8.5.10",
     "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "prisma": "^6.19.3",
+    "prisma": "^7.10.1",
     "tailwindcss": "^4.3.5",
     "ts-jest": "^29.4.11",
     "typescript": "~6.0.3"
