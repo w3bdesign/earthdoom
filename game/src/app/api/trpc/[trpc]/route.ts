@@ -23,14 +23,17 @@ const trpcHandler = (req: Request) =>
     createContext: () => createTRPCContext({ headers: req.headers }),
     onError: ({ path, error }) => {
       if (env.NODE_ENV === "development") {
+        // Literal format string: a `%` in the path can't be read as a placeholder
         console.error(
-          `❌ tRPC failed on ${path ?? "<no-path>"}: ${error.message}`,
+          "❌ tRPC failed on %s: %s",
+          path ?? "<no-path>",
+          error.message,
         );
         return;
       }
       // The client only gets a generic message for these, so keep the details here.
       if (error.code === "INTERNAL_SERVER_ERROR") {
-        console.error(`tRPC failed on ${path ?? "<no-path>"}:`, error);
+        console.error("tRPC failed on %s:", path ?? "<no-path>", error);
       }
     },
   });
