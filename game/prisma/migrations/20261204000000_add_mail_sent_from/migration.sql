@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "PaMail" ADD COLUMN "sentFrom" INTEGER NOT NULL DEFAULT 0;
