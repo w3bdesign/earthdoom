@@ -1,11 +1,10 @@
-# Project Documentation Rules (Non-Obvious Only)
+# Ask Mode Rules (Non-Obvious Only)
 
-- **Monorepo structure**: Commands must be run from `blog/` or `game/` subdirectories, not root
-- **T3 stack**: Game app uses Create-T3-App pattern with tRPC + Prisma + Next.js + Clerk auth
-- **Database relations**: `relationMode = "prisma"` means no foreign keys at DB level - relations only in Prisma
-- **Environment setup**: Custom validation in `src/env.mjs` with strict Zod schemas
-- **Auth patterns**: Clerk integration with development mode bypass in tRPC context
-- **Query patterns**: tRPC queries configured for 60-second auto-refetch + background updates
-- **Test setup**: Jest requires special ESM transform patterns for framework packages
-- **Scripts location**: Database utilities and migrations live in `game/scripts/` directory
-- **Astro config**: Blog uses static output mode with MDX, sitemap, Tailwind integrations
+General project rules live in the root `AGENTS.md`.
+
+- **Two separate apps**: `blog/` is a static Astro site (MDX, sitemap, Tailwind via Vite); `game/` is a Next.js T3 app (tRPC + Prisma + Clerk)
+- **Where things live in `game/`**: tRPC routers in `src/server/api/routers/`, pages in `src/app/(game)/`, the Prisma schema in `prisma/schema.prisma`, the env schema in `src/env.mjs`
+- **Database**: PostgreSQL through the `@prisma/adapter-pg` driver adapter; relations exist only in Prisma (`relationMode = "prisma"`)
+- **Testing**: Vitest with jsdom (not Jest); configuration is in `vitest.config.mts`
+- **Scripts**: One-off database utilities live in `game/scripts/` (e.g. `fix-constructs.ts`)
+- **Blog posts**: Excluded from the sitemap for now; they are placeholders
