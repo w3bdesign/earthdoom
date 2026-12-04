@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: game
+    env:
+      # Only for `prisma generate`; no database is contacted
+      DATABASE_URL: "postgresql://test:test@localhost:5432/test"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+      - run: npm ci
+      # .npmrc sets ignore-scripts, so postinstall never generates the client.
+      # Lint and tsc both need its types.
+      - run: npm run prisma:generate
+      # Each check runs even if an earlier one failed, so one run reports them all
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        if: success() || failure()
+        run: npm run typecheck
+      - name: Format
+        if: success() || failure()
+        run: npm run format:check

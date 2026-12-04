@@ -180,7 +180,10 @@ describe("AddUser page", () => {
   });
 
   describe("createPlayer mutation callbacks", () => {
-    type Callbacks = { onSuccess: () => Promise<void>; onError: (e: unknown) => void };
+    type Callbacks = {
+      onSuccess: () => Promise<void>;
+      onError: (e: unknown) => void;
+    };
     const callbacks = () => mockUseMutation.mock.calls[0]![0] as Callbacks;
 
     it("toasts and redirects home after the player is created", async () => {
@@ -189,7 +192,10 @@ describe("AddUser page", () => {
       render(<AddUser />);
 
       const done = callbacks().onSuccess();
-      expect(ToastComponent).toHaveBeenCalledWith({ message: "Player created", type: "success" });
+      expect(ToastComponent).toHaveBeenCalledWith({
+        message: "Player created",
+        type: "success",
+      });
       expect(mockPush).not.toHaveBeenCalled();
       await act(async () => {
         vi.advanceTimersByTime(2000);

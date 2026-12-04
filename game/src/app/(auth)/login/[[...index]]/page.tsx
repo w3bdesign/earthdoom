@@ -21,7 +21,9 @@ const getRequestOrigin = async (): Promise<string> => {
 const getRedirectSearch = async (searchParams: SearchParams) => {
   const raw = (await searchParams).redirect_url;
   const value = Array.isArray(raw) ? raw[0] : raw;
-  return value ? `?${new URLSearchParams({ redirect_url: value }).toString()}` : "";
+  return value
+    ? `?${new URLSearchParams({ redirect_url: value }).toString()}`
+    : "";
 };
 
 /** The viewer's player, or undefined if the lookup failed (the client then decides). */

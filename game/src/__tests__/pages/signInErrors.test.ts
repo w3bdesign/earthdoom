@@ -25,7 +25,10 @@ const apiError = (
 describe("describeSignInError", () => {
   it.each([
     ["form_param_nil", "Enter your email address or username."],
-    ["form_code_incorrect", "That code isn't right. Check the email and try again."],
+    [
+      "form_code_incorrect",
+      "That code isn't right. Check the email and try again.",
+    ],
     ["verification_expired", "That code has expired. Send a new one below."],
     ["verification_failed", "Too many wrong codes. Send a new one below."],
   ])("explains %s in the game's own words", (code, message) => {
@@ -97,11 +100,15 @@ describe("describeSignInError", () => {
   it("treats an account with no email-code option as an unsupported step", () => {
     expect(
       describeSignInError(
-        new ClerkRuntimeError("No email code factor", { code: "factor_not_found" }),
+        new ClerkRuntimeError("No email code factor", {
+          code: "factor_not_found",
+        }),
       ),
     ).toBe(UNSUPPORTED_STEP);
     expect(
-      describeSignInError(new ClerkRuntimeError("Other", { code: "something_else" })),
+      describeSignInError(
+        new ClerkRuntimeError("Other", { code: "something_else" }),
+      ),
     ).toEqual({ message: "Something went wrong. Try again." });
   });
 
@@ -122,7 +129,10 @@ describe("describeSignInError", () => {
 describe("existingSessionId", () => {
   it("returns the session Clerk names for an identifier that's already signed in", () => {
     const error = apiError([
-      { code: "identifier_already_signed_in", meta: { session_id: "sess_other" } },
+      {
+        code: "identifier_already_signed_in",
+        meta: { session_id: "sess_other" },
+      },
     ]);
     expect(existingSessionId(error, "sess_last")).toBe("sess_other");
   });
@@ -134,12 +144,20 @@ describe("existingSessionId", () => {
   });
 
   it("returns undefined when there is no session to switch to", () => {
-    expect(existingSessionId(apiError([{ code: "session_exists" }]), null)).toBeUndefined();
     expect(
-      existingSessionId(apiError([{ code: "identifier_already_signed_in" }]), undefined),
+      existingSessionId(apiError([{ code: "session_exists" }]), null),
     ).toBeUndefined();
     expect(
-      existingSessionId(apiError([{ code: "form_code_incorrect" }]), "sess_last"),
+      existingSessionId(
+        apiError([{ code: "identifier_already_signed_in" }]),
+        undefined,
+      ),
+    ).toBeUndefined();
+    expect(
+      existingSessionId(
+        apiError([{ code: "form_code_incorrect" }]),
+        "sess_last",
+      ),
     ).toBeUndefined();
     expect(existingSessionId(new Error("boom"), "sess_last")).toBeUndefined();
     expect(existingSessionId(null, "sess_last")).toBeUndefined();

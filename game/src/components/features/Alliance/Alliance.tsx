@@ -31,8 +31,7 @@ const showError = (message: string) => {
 const findLeaderTag = (
   paTag: AllianceTag[],
   nick: string,
-): AllianceTag | undefined =>
-  paTag.find((tag) => tag.leader === nick);
+): AllianceTag | undefined => paTag.find((tag) => tag.leader === nick);
 
 /**
  * Renders a form for creating, joining, and leaving an alliance.
@@ -50,9 +49,7 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
   const leaderTag = findLeaderTag(paTag, paPlayer.nick);
   const isLeader = leaderTag !== undefined;
   // Only stored hashed, so the plaintext is shown once: right after it is made
-  const [alliancePassword, setAlliancePassword] = useState<string | null>(
-    null,
-  );
+  const [alliancePassword, setAlliancePassword] = useState<string | null>(null);
 
   const invalidateAndRefetch = async () => {
     await ctx.paTag.getAll.invalidate();
@@ -242,7 +239,11 @@ const AllianceHeader: FC<{
             new one to share; the old password stops working.
           </p>
         )}
-        <Button extraClasses="mt-3" disabled={disabled} onClick={onResetPassword}>
+        <Button
+          extraClasses="mt-3"
+          disabled={disabled}
+          onClick={onResetPassword}
+        >
           Create new password
         </Button>
       </Panel>

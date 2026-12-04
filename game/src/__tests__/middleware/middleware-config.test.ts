@@ -1,13 +1,13 @@
 /**
  * Middleware Configuration Validation Tests
- * 
+ *
  * These tests validate the actual middleware configuration to prevent
  * Clerk from intercepting tRPC API calls and returning HTML instead of JSON.
- * 
+ *
  * BUG PREVENTED: Without proper configuration, Clerk middleware intercepts
  * /api/trpc/* routes and returns HTML redirects, causing:
  * "JSON.parse: unexpected character at line 1 column 1 of the JSON data"
- * 
+ *
  * SOLUTION: Mark /api/trpc/* as public routes in proxy.ts, allowing
  * tRPC to handle its own authentication via privateProcedure.
  */
@@ -36,7 +36,7 @@ describe("Middleware Configuration - Validation Tests", () => {
       // This test will FAIL if the middleware doesn't include the tRPC route
       // and will PASS once we add it
       const hasTrpcPublicRoute = middlewareContent.includes('"/api/trpc/(.*)"');
-      
+
       expect(hasTrpcPublicRoute).toBe(true);
     });
 
@@ -49,7 +49,7 @@ describe("Middleware Configuration - Validation Tests", () => {
     it("should NOT use only placeholder routes", () => {
       // This ensures we're not just using the default placeholder
       const hasTrpcRoute = middlewareContent.includes('"/api/trpc/(.*)"');
-      
+
       expect(hasTrpcRoute).toBe(true);
     });
   });
@@ -70,6 +70,8 @@ describe("Middleware Configuration - Validation Tests", () => {
       "/favicon.ico",
       "/site.webmanifest",
       "/apple-touch-icon.png",
-    ])("skips static file %s", (pathname) => expect(runsProxy(pathname)).toBe(false));
+    ])("skips static file %s", (pathname) =>
+      expect(runsProxy(pathname)).toBe(false),
+    );
   });
 });

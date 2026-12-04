@@ -11,7 +11,11 @@ const Register = () => {
   return (
     <>
       <Show when="signed-out">
-        <SignUp path="/register" routing="path" fallbackRedirectUrl="/addUser" />
+        <SignUp
+          path="/register"
+          routing="path"
+          fallbackRedirectUrl="/addUser"
+        />
       </Show>
       <Show when="signed-in">
         <UserButton />

@@ -1,7 +1,4 @@
-import type {
-  PaPlayerBase,
-  PaUserWithConstruct,
-} from "@/types/player";
+import type { PaPlayerBase, PaUserWithConstruct } from "@/types/player";
 import type { IProduction } from "@/components/features/Production/types/types";
 
 interface IStringifierProps {

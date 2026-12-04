@@ -105,7 +105,10 @@ describe("createTRPCContext", () => {
 });
 
 describe("errorFormatter", () => {
-  const format = (code: "INTERNAL_SERVER_ERROR" | "UNAUTHORIZED", message: string) => {
+  const format = (
+    code: "INTERNAL_SERVER_ERROR" | "UNAUTHORIZED",
+    message: string,
+  ) => {
     const error = new TRPCError({ code, message });
     const shape = {
       message,
@@ -130,14 +133,19 @@ describe("errorFormatter", () => {
   });
 
   it("hides internal error details and stack in production", () => {
-    const out = format("INTERNAL_SERVER_ERROR", "Invalid `prisma.paUsers.findUnique()`");
+    const out = format(
+      "INTERNAL_SERVER_ERROR",
+      "Invalid `prisma.paUsers.findUnique()`",
+    );
     expect(out.message).toBe("Internal server error");
     expect(out.data.stack).toBeUndefined();
     expect(out.data.code).toBe("INTERNAL_SERVER_ERROR");
   });
 
   it("keeps messages of deliberate errors", () => {
-    expect(format("UNAUTHORIZED", "Not logged in").message).toBe("Not logged in");
+    expect(format("UNAUTHORIZED", "Not logged in").message).toBe(
+      "Not logged in",
+    );
   });
 
   it("shows full details in development", () => {

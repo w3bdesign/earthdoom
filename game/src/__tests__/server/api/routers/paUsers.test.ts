@@ -1,6 +1,10 @@
 import type { Mock } from "vitest";
 import type { DeepMockProxy } from "vitest-mock-extended";
-import type { PrismaClient, PaUsers, PaConstruct } from "@/generated/prisma/client";
+import type {
+  PrismaClient,
+  PaUsers,
+  PaConstruct,
+} from "@/generated/prisma/client";
 import type { inferProcedureInput } from "@trpc/server";
 import type { AppRouter } from "../../../../server/api/root";
 import type { ZodType } from "zod";

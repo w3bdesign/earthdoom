@@ -34,7 +34,7 @@ This file provides guidance to agents when working with code in this repository.
 - `vi.mock` is hoisted above imports: if a mock factory needs values eagerly, create them with `vi.hoisted()`
 - Per-file coverage thresholds live in `vitest.config.mts` (istanbul provider)
 - Under jsdom, `src/env.mjs` only validates client vars and its Proxy **throws** when code reads a server var (`NODE_ENV`, `DATABASE_URL`, ...): mock `@/env.mjs` in tests that reach such code (see `src/__tests__/server/api/trpc.test.ts`)
-- `prisma.config.ts` reads `env("DATABASE_URL")`, so `prisma:generate` needs it set (any valid URL; no database is contacted). CI sets it for both test and lint jobs
+- `prisma.config.ts` reads `env("DATABASE_URL")`, so `prisma:generate` needs it set (any valid URL; no database is contacted). CI sets it for every game job
 - ESLint uses flat config (`eslint.config.mjs`); type-aware rules need the generated Prisma client, so run `prisma:generate` before `npm run lint`
 
 ## Commands (Non-Standard)
@@ -46,7 +46,18 @@ npm run check        # Astro validation
 # Game (run from game/ directory)
 npm test                 # Vitest (vitest run)
 npm run lint             # ESLint (lint:fix to autofix)
+npm run typecheck        # tsc --noEmit (needs prisma:generate first)
+npm run format:check     # Prettier check (format to fix)
 npm run fallow           # Coverage of every file (no thresholds) + fallow analysis
 npm run refresh          # Full clean reinstall + format
 npm run prisma:generate  # Manual Prisma generation
 ```
+
+## CI (`.github/workflows/`)
+
+- `ci.yml`: one `Checks` job for the game (lint, typecheck, format). No build job: Vercel builds every push
+- `test.yml`: Vitest + Codecov
+- `blog.yml`: `astro check` + build
+- `semgrep.yml`: Semgrep SAST (`p/default`, `p/typescript`, `p/react`, `p/nextjs`), SARIF to code scanning; ignores in `.semgrepignore`
+- These run on PRs and on pushes to `master` only (not `develop`, to avoid running twice for an open PR), and are meant to be required status checks on `master`. Run the same commands locally before pushing
+- Actions are pinned to commit SHAs with a version comment; Renovate updates them

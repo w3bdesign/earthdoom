@@ -95,7 +95,8 @@ export const paTagRouter = createTRPCRouter({
       } catch (error) {
         if (error instanceof TRPCError) throw error;
         // P2034: the other transaction won the race
-        if ((error as { code?: string })?.code === "P2034") throw alreadyExists();
+        if ((error as { code?: string })?.code === "P2034")
+          throw alreadyExists();
         throw error;
       }
 

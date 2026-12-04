@@ -72,10 +72,7 @@ describe("RankingActions", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Defend/ }));
 
     expect(mockPush).toHaveBeenNthCalledWith(1, "/mail?nick=A%26B%20x%2By");
-    expect(mockPush).toHaveBeenNthCalledWith(
-      2,
-      "/spying?target=A%26B%20x%2By",
-    );
+    expect(mockPush).toHaveBeenNthCalledWith(2, "/spying?target=A%26B%20x%2By");
     expect(mockPush).toHaveBeenNthCalledWith(
       3,
       "/military?target=A%26B%20x%2By&action=attack",
@@ -85,7 +82,9 @@ describe("RankingActions", () => {
       "/military?target=A%26B%20x%2By&action=defend",
     );
     // Round-trips through URLSearchParams back to the exact nick
-    expect(new URLSearchParams("nick=A%26B%20x%2By").get("nick")).toBe("A&B x+y");
+    expect(new URLSearchParams("nick=A%26B%20x%2By").get("nick")).toBe(
+      "A&B x+y",
+    );
   });
 
   it("renders attack and defend buttons when player has troops", () => {

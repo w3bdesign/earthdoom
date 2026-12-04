@@ -94,7 +94,9 @@ beforeEach(() => {
 
 describe("constructBuilding", () => {
   it("charges the catalogue price and starts the building", async () => {
-    await construct("admin").constructBuilding({ buildingFieldName: "c_metal" });
+    await construct("admin").constructBuilding({
+      buildingFieldName: "c_metal",
+    });
 
     // Titanium extractor: 500 credits, 20 ticks (BUILDINGS.tsx)
     expect(lastUpdateMany()).toEqual({
@@ -189,7 +191,10 @@ describe("developLand", () => {
         buildingFieldName: "asteroid_crystal",
         unitAmount: 11,
       }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Not enough land" });
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Not enough land",
+    });
     expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
   });
 
@@ -251,7 +256,10 @@ describe("militaryAction", () => {
     ownRow = { ...baseRow(), wraiths: 10, energy: 89 };
     await expect(
       military("admin").militaryAction({ target: "rival", mode: "attack" }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Not enough energy" });
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Not enough energy",
+    });
     expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
   });
 
@@ -272,7 +280,10 @@ describe("militaryAction", () => {
     ownRow = { ...baseRow(), energy: 1000 };
     await expect(
       military("admin").militaryAction({ target: "rival", mode: "defend" }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "You have no ships" });
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "You have no ships",
+    });
   });
 
   it("writes the target's fleet warning on the server", async () => {
@@ -355,7 +366,10 @@ describe("spyingInitiate", () => {
 
   it("refuses power plants before fusion research is finished", async () => {
     await expect(
-      spying("admin").spyingInitiate({ buildingFieldName: "sats", unitAmount: 1 }),
+      spying("admin").spyingInitiate({
+        buildingFieldName: "sats",
+        unitAmount: 1,
+      }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
   });
@@ -525,7 +539,10 @@ describe("spyingScan", () => {
     prisma.paUsers.updateMany.mockResolvedValue({ count: 0 });
     await expect(
       spying("admin").spyingScan({ scanType: "basic", targetNick: "rival" }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Not enough energy" });
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Not enough energy",
+    });
   });
 
   it("rejects an empty nick and unknown scan types", async () => {
@@ -549,8 +566,17 @@ describe("researchBuilding and produceUnit", () => {
     } as never);
     // BDU studies: 10000 credits + 10000 titanium, 60 ticks (RESEARCH.tsx)
     expect(lastUpdateMany()).toEqual({
-      where: { r_odg: 0, id: OWN_ID, crystal: { gte: 10000 }, metal: { gte: 10000 } },
-      data: { r_odg: 60, crystal: { decrement: 10000 }, metal: { decrement: 10000 } },
+      where: {
+        r_odg: 0,
+        id: OWN_ID,
+        crystal: { gte: 10000 },
+        metal: { gte: 10000 },
+      },
+      data: {
+        r_odg: 60,
+        crystal: { decrement: 10000 },
+        metal: { decrement: 10000 },
+      },
     });
   });
 
@@ -569,7 +595,12 @@ describe("researchBuilding and produceUnit", () => {
     } as never);
     // Shadow: 300 credits each, 10 ticks (PRODUCTION.tsx)
     expect(lastUpdateMany()).toEqual({
-      where: { p_wraiths: 0, id: OWN_ID, crystal: { gte: 900 }, metal: { gte: 0 } },
+      where: {
+        p_wraiths: 0,
+        id: OWN_ID,
+        crystal: { gte: 900 },
+        metal: { gte: 0 },
+      },
       data: {
         p_wraiths: 3,
         p_wraiths_eta: 10,
@@ -581,7 +612,10 @@ describe("researchBuilding and produceUnit", () => {
 
   it("produceUnit refuses a unit whose building is not finished", async () => {
     await expect(
-      users("admin").produceUnit({ buildingFieldName: "p_rcannons", unitAmount: 1 }),
+      users("admin").produceUnit({
+        buildingFieldName: "p_rcannons",
+        unitAmount: 1,
+      }),
     ).rejects.toMatchObject({
       code: "BAD_REQUEST",
       message: "Required building is not finished",
@@ -591,7 +625,10 @@ describe("researchBuilding and produceUnit", () => {
   it("produceUnit refuses more than the player can afford", async () => {
     ownRow = { ...baseRow(), crystal: 899 };
     await expect(
-      users("admin").produceUnit({ buildingFieldName: "p_wraiths", unitAmount: 3 }),
+      users("admin").produceUnit({
+        buildingFieldName: "p_wraiths",
+        unitAmount: 3,
+      }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(prisma.paUsers.updateMany).not.toHaveBeenCalled();
   });
@@ -600,7 +637,10 @@ describe("researchBuilding and produceUnit", () => {
     "produceUnit rejects an amount of %p",
     async (unitAmount) => {
       await expect(
-        users("admin").produceUnit({ buildingFieldName: "p_wraiths", unitAmount }),
+        users("admin").produceUnit({
+          buildingFieldName: "p_wraiths",
+          unitAmount,
+        }),
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     },
   );
@@ -609,7 +649,8 @@ describe("researchBuilding and produceUnit", () => {
     "%s rejects a user without a player",
     async (proc) => {
       const input = {
-        buildingFieldName: proc === "researchBuilding" ? "r_energy" : "p_wraiths",
+        buildingFieldName:
+          proc === "researchBuilding" ? "r_energy" : "p_wraiths",
         unitAmount: 1,
       } as never;
       await expect(users("newbie")[proc](input)).rejects.toMatchObject({
@@ -628,7 +669,11 @@ describe("alliances", () => {
   });
 
   it("createAlliance makes the caller the leader, whatever Userid is sent", async () => {
-    prisma.paTag.create.mockResolvedValue({ id: 1, tag: "ABC", leader: "admin" } as never);
+    prisma.paTag.create.mockResolvedValue({
+      id: 1,
+      tag: "ABC",
+      leader: "admin",
+    } as never);
     prisma.paUsers.updateMany.mockResolvedValue({ count: 1 });
     const created = await tags("admin").createAlliance({
       Userid: RIVAL_ID,
@@ -684,7 +729,11 @@ describe("alliances", () => {
   });
 
   it("createAlliance rolls back when the player joined an alliance meanwhile", async () => {
-    prisma.paTag.create.mockResolvedValue({ id: 1, tag: "ABC", leader: "admin" } as never);
+    prisma.paTag.create.mockResolvedValue({
+      id: 1,
+      tag: "ABC",
+      leader: "admin",
+    } as never);
     prisma.paUsers.updateMany.mockResolvedValue({ count: 0 });
     await expect(
       tags("admin").createAlliance({ tagName: "ABC" }),
@@ -751,9 +800,11 @@ describe("player reads are limited to the caller", () => {
     "getHostiles",
     "getContinentIncoming",
   ] as const)("%s refuses another player's nick", async (proc) => {
-    await expect(users("admin")[proc]({ nick: "rival" })).rejects.toMatchObject({
-      code: "FORBIDDEN",
-    });
+    await expect(users("admin")[proc]({ nick: "rival" })).rejects.toMatchObject(
+      {
+        code: "FORBIDDEN",
+      },
+    );
     expect(prisma.paUsers.findMany).not.toHaveBeenCalled();
     expect(prisma.paConstruct.create).not.toHaveBeenCalled();
   });
@@ -762,9 +813,19 @@ describe("player reads are limited to the caller", () => {
     prisma.paUsers.findMany.mockResolvedValue([]);
     await users("admin").getAll();
     const select = prisma.paUsers.findMany.mock.calls[0]?.[0]?.select ?? {};
-    expect(Object.keys(select).sort()).toEqual(
-      ["commander", "id", "newbie", "nick", "rank", "score", "size", "tag", "timer", "x", "y"],
-    );
+    expect(Object.keys(select).sort()).toEqual([
+      "commander",
+      "id",
+      "newbie",
+      "nick",
+      "rank",
+      "score",
+      "size",
+      "tag",
+      "timer",
+      "x",
+      "y",
+    ]);
   });
 });
 
@@ -936,7 +997,10 @@ describe("transferUnits", () => {
         amount: 11,
         direction: "toBase",
       }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Not enough units" });
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Not enough units",
+    });
   });
 
   it.each([

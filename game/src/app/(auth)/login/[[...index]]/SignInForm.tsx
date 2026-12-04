@@ -9,7 +9,10 @@ import {
   useState,
 } from "react";
 import { useAuth, useClerk, useSignIn } from "@clerk/nextjs";
-import type { EmailCodeFactor, SignInFutureResource } from "@clerk/nextjs/types";
+import type {
+  EmailCodeFactor,
+  SignInFutureResource,
+} from "@clerk/nextjs/types";
 
 import { Button } from "@/components/common/Button";
 import Alert from "@/components/ui/Alert";
@@ -103,7 +106,10 @@ const useLoadedSignIn = () => {
 const useActivateExistingSession = () => {
   const clerk = useClerk();
   return async (error: unknown): Promise<boolean> => {
-    const sessionId = existingSessionId(error, clerk.client?.lastActiveSessionId);
+    const sessionId = existingSessionId(
+      error,
+      clerk.client?.lastActiveSessionId,
+    );
     if (!sessionId) return false;
     await clerk.setActive({ session: sessionId });
     return true;

@@ -5,7 +5,9 @@ const mockPrefetchAll = vi.fn();
 const mockPrefetchNews = vi.fn();
 const mockPrefetchIncoming = vi.fn();
 const mockPrefetchTags = vi.fn();
-const mockUser = { current: { username: "admin" } as { username: string } | null };
+const mockUser = {
+  current: { username: "admin" } as { username: string } | null,
+};
 
 vi.mock("@clerk/nextjs", () => ({
   useUser: () => ({ user: mockUser.current }),

@@ -25,7 +25,6 @@ describe("NavLink", () => {
     expect(onIntent).toHaveBeenCalledWith("/mail");
   });
 
-
   it("renders a link with its text", () => {
     render(<NavLink link={mail} active={false} />);
     const link = screen.getByRole("link", { name: "Mail" });

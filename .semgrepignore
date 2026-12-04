@@ -1,0 +1,13 @@
+node_modules/
+**/node_modules/
+game/src/generated/
+game/coverage/
+game/.next/
+blog/dist/
+blog/.astro/
+DOCS/
+docs/screenshots/
+**/package-lock.json
+game/src/__tests__/
+# Left on mutable tags on purpose; not edited by this change
+.github/workflows/repomix.yml

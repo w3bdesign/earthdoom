@@ -74,16 +74,16 @@ describe("canBeOrdered", () => {
 
   it("is true for a one-off item that hasn't been started", () => {
     const player = createMockPaPlayer({ c_crystal: 0 });
-    expect(
-      canBeOrdered(player, createBuilding({ needsFieldName: 1 })),
-    ).toBe(true);
+    expect(canBeOrdered(player, createBuilding({ needsFieldName: 1 }))).toBe(
+      true,
+    );
   });
 
   it("is false for a one-off item that is built or in progress", () => {
     const player = createMockPaPlayer({ c_crystal: 3 });
-    expect(
-      canBeOrdered(player, createBuilding({ needsFieldName: 1 })),
-    ).toBe(false);
+    expect(canBeOrdered(player, createBuilding({ needsFieldName: 1 }))).toBe(
+      false,
+    );
   });
 });
 
@@ -115,9 +115,9 @@ describe("isUnavailable", () => {
 
   it("is false for items already built or in progress, even if unaffordable", () => {
     const player = createMockPaPlayer({ crystal: 0, metal: 0, c_crystal: 1 });
-    expect(
-      isUnavailable(player, createBuilding({ needsFieldName: 1 })),
-    ).toBe(false);
+    expect(isUnavailable(player, createBuilding({ needsFieldName: 1 }))).toBe(
+      false,
+    );
   });
 
   it("is false when the player can afford it", () => {

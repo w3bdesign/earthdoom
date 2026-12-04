@@ -32,7 +32,9 @@ vi.mock("@/utils/api", () => ({
     },
     paMilitary: {
       militaryAction: {
-        useMutation: (opts: { onSuccess: typeof capturedMilitaryOnSuccess }) => {
+        useMutation: (opts: {
+          onSuccess: typeof capturedMilitaryOnSuccess;
+        }) => {
           capturedMilitaryOnSuccess = opts.onSuccess;
           return { mutate: mockSendFleet, isPending: false };
         },

@@ -27,7 +27,9 @@ export const metadata: Metadata = {
       { url: "/favicon-16x16.png?v=2", sizes: "16x16", type: "image/png" },
     ],
     apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
-    other: [{ rel: "mask-icon", url: "/safari-pinned-tab.svg", color: "#4cc3f2" }],
+    other: [
+      { rel: "mask-icon", url: "/safari-pinned-tab.svg", color: "#4cc3f2" },
+    ],
   },
   openGraph: {
     title: "Earth Doom - www.earthdoom.com",

@@ -22,7 +22,9 @@ const mockPlayerQuery = vi.fn();
 vi.mock("@/utils/api", () => ({
   api: {
     paUsers: {
-      getPlayerByNick: { useQuery: (...args: unknown[]) => mockPlayerQuery(...args) },
+      getPlayerByNick: {
+        useQuery: (...args: unknown[]) => mockPlayerQuery(...args),
+      },
     },
   },
 }));
@@ -50,7 +52,10 @@ describe("Login SignInPanel", () => {
   });
 
   it("waits for the player lookup after signing in", () => {
-    mockUseUser.mockReturnValue({ user: { username: "admin" }, isLoaded: true });
+    mockUseUser.mockReturnValue({
+      user: { username: "admin" },
+      isLoaded: true,
+    });
     mockPlayerQuery.mockReturnValue({ data: undefined, isLoading: true });
     render(<SignInPanel />);
     expect(screen.getByTestId("spinner")).toBeInTheDocument();
@@ -58,14 +63,20 @@ describe("Login SignInPanel", () => {
   });
 
   it("sends a signed-in player with a player record to the overview", () => {
-    mockUseUser.mockReturnValue({ user: { username: "admin" }, isLoaded: true });
+    mockUseUser.mockReturnValue({
+      user: { username: "admin" },
+      isLoaded: true,
+    });
     mockPlayerQuery.mockReturnValue({ data: { id: 1 }, isLoading: false });
     render(<SignInPanel />);
     expect(mockPush).toHaveBeenCalledWith("/");
   });
 
   it("does not send an existing player to addUser when the lookup fails", () => {
-    mockUseUser.mockReturnValue({ user: { username: "admin" }, isLoaded: true });
+    mockUseUser.mockReturnValue({
+      user: { username: "admin" },
+      isLoaded: true,
+    });
     mockPlayerQuery.mockReturnValue({
       data: undefined,
       isLoading: false,
@@ -86,8 +97,16 @@ describe("Login SignInPanel", () => {
   });
 
   it("returns a signed-in player to the page they came from", () => {
-    window.history.pushState({}, "", "/login?redirect_url=" + encodeURIComponent(`${window.location.origin}/mail?nick=Bob`));
-    mockUseUser.mockReturnValue({ user: { username: "admin" }, isLoaded: true });
+    window.history.pushState(
+      {},
+      "",
+      "/login?redirect_url=" +
+        encodeURIComponent(`${window.location.origin}/mail?nick=Bob`),
+    );
+    mockUseUser.mockReturnValue({
+      user: { username: "admin" },
+      isLoaded: true,
+    });
     mockPlayerQuery.mockReturnValue({ data: { id: 1 }, isLoading: false });
     render(<SignInPanel />);
     expect(mockPush).toHaveBeenCalledWith("/mail?nick=Bob");

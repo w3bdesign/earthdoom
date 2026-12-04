@@ -74,7 +74,10 @@ type PublicPlayer = Pick<
   "id" | "nick" | "tag" | "score" | "y" | "commander" | "timer"
 >;
 
-const PlayerRow: FC<{ player: PublicPlayer; now: number }> = ({ player, now }) => (
+const PlayerRow: FC<{ player: PublicPlayer; now: number }> = ({
+  player,
+  now,
+}) => (
   <tr className="hover:bg-raised/60">
     <td className={`${TD} text-right text-muted`}>{player.y}</td>
     <td className={TD}>
@@ -84,9 +87,7 @@ const PlayerRow: FC<{ player: PublicPlayer; now: number }> = ({ player, now }) =
         )}
         <span>{player.nick}</span>
         {player.commander === 1 && <Badge tone="caution">Commander</Badge>}
-        {now - player.timer < 600000 && (
-          <Badge tone="friendly">Online</Badge>
-        )}
+        {now - player.timer < 600000 && <Badge tone="friendly">Online</Badge>}
         <span className="block w-full text-xs font-normal text-muted sm:hidden">
           {formatNumber(player.score)} score
         </span>

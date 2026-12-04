@@ -380,8 +380,7 @@ export const paUsersRouter = createTRPCRouter({
         include: { construction: true },
       });
       const requirement = item.requires as
-        | keyof NonNullable<typeof player.construction>
-        | undefined;
+        keyof NonNullable<typeof player.construction> | undefined;
       if (requirement && player.construction?.[requirement] !== 1) {
         throw new TRPCError({
           code: "BAD_REQUEST",

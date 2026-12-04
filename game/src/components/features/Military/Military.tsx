@@ -95,7 +95,8 @@ const useSendFleet = () => {
     },
     onError: (error) => {
       ToastComponent({
-        message: error.data?.code === "BAD_REQUEST" ? error.message : "Error ...",
+        message:
+          error.data?.code === "BAD_REQUEST" ? error.message : "Error ...",
         type: "error",
       });
     },
@@ -109,8 +110,8 @@ const NoShipsPanel: FC<{ hasBaseShips: boolean }> = ({ hasBaseShips }) => (
   <Panel title="Send fleet">
     {hasBaseShips ? (
       <p className="text-sm text-muted">
-        Your squad is empty. Transfer units from your base below to send them
-        on a mission.
+        Your squad is empty. Transfer units from your base below to send them on
+        a mission.
       </p>
     ) : (
       <p className="text-sm text-muted">
