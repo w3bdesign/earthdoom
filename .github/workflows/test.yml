@@ -1,6 +1,16 @@
 name: Run tests and upload coverage
 
-on: push
+on:
+  push:
+    branches: [master, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -9,6 +19,9 @@ jobs:
     defaults:
       run:
         working-directory: game
+    env:
+      # Only for `prisma generate`; no database is contacted
+      DATABASE_URL: "postgresql://test:test@localhost:5432/test"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -17,14 +30,18 @@ jobs:
 
       - name: Set up Node
         uses: actions/setup-node@v7
+        with:
+          cache: npm
+          cache-dependency-path: game/package-lock.json
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate
 
       - name: Run tests
         run: npx vitest run --coverage
-        env:
-          DATABASE_URL: "postgresql://test:test@localhost:5432/test"
 
       - name: Upload results to Codecov
         uses: codecov/codecov-action@v7

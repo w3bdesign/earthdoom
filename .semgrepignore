@@ -1,0 +1,10 @@
+node_modules/
+**/node_modules/
+game/src/generated/
+game/coverage/
+game/.next/
+blog/dist/
+blog/.astro/
+DOCS/
+docs/screenshots/
+**/package-lock.json

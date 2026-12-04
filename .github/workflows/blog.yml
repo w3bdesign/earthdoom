@@ -1,0 +1,33 @@
+name: Blog
+
+on:
+  push:
+    branches: [master, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blog-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  blog:
+    name: Blog
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: blog
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: blog/package.json
+          cache: npm
+          cache-dependency-path: blog/package-lock.json
+      - run: npm ci
+      - name: Astro check
+        run: npm run check
+      - name: Build
+        run: npm run build
