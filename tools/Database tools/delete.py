@@ -38,7 +38,9 @@ def delete_all_data(conn):
 
             for table in tables:
                 print(f"Deleting data from table: {table}")
-                cursor.execute(
+                # psycopg2 sql.Identifier quotes the name safely, and the names come from
+                # information_schema, not user input. The rule targets SQLAlchemy, not psycopg2.
+                cursor.execute(  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
                     sql.SQL("TRUNCATE TABLE {} CASCADE").format(sql.Identifier(table))
                 )
 
