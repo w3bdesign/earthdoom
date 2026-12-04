@@ -48,33 +48,56 @@ export const paTagRouter = createTRPCRouter({
         });
       }
 
-      const tagExists = await ctx.prisma.paTag.findFirst({
-        where: { tag: tagName },
-        select: { id: true },
-      });
-
-      if (tagExists) {
-        throw new TRPCError({
+      const alreadyExists = () =>
+        new TRPCError({
           code: "CONFLICT",
           message: `Alliance "${tagName}" already exists`,
         });
-      }
-
       const { password, hashedPassword } = newPassword();
 
-      const tagCreated = await ctx.prisma.paTag.create({
-        data: {
-          tag: tagName,
-          password: hashedPassword,
-          leader: player.nick,
-        },
-        select: { id: true, tag: true, leader: true },
-      });
+      // PaTag has no unique index on `tag` alone, so the duplicate check and the
+      // insert run in one serializable transaction: two players racing for the
+      // same name can't both win, and neither can one player creating two.
+      let tagCreated;
+      try {
+        tagCreated = await ctx.prisma.$transaction(
+          async (tx) => {
+            // "ABC" and "abc" would look like the same alliance to players
+            const tagExists = await tx.paTag.findFirst({
+              where: { tag: { equals: tagName, mode: "insensitive" } },
+              select: { id: true },
+            });
+            if (tagExists) throw alreadyExists();
 
-      await ctx.prisma.paUsers.update({
-        where: { id: playerId },
-        data: { tag: tagName },
-      });
+            const created = await tx.paTag.create({
+              data: {
+                tag: tagName,
+                password: hashedPassword,
+                leader: player.nick,
+              },
+              select: { id: true, tag: true, leader: true },
+            });
+
+            const { count } = await tx.paUsers.updateMany({
+              where: { id: playerId, tag: "" },
+              data: { tag: tagName },
+            });
+            if (count === 0) {
+              throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Leave your alliance first",
+              });
+            }
+            return created;
+          },
+          { isolationLevel: "Serializable" },
+        );
+      } catch (error) {
+        if (error instanceof TRPCError) throw error;
+        // P2034: the other transaction won the race
+        if ((error as { code?: string })?.code === "P2034") throw alreadyExists();
+        throw error;
+      }
 
       // Return the plaintext password once so the leader can share it
       return { ...tagCreated, password };

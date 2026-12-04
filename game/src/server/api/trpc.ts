@@ -112,17 +112,20 @@ const publicProcedure = t.procedure;
 
 /** Reusable middleware that enforces users are logged in before running the procedure. */
 const enforceUserIsAuthed = t.middleware(async ({ ctx, next }) => {
-  const isDev = env.NODE_ENV === "development";
+  // Two independent switches, so a deploy that only gets NODE_ENV wrong (e.g.
+  // `next dev` on a server) does not hand every visitor the admin player
+  const devBypass =
+    env.NODE_ENV === "development" && env.DEV_AUTH_BYPASS === "1";
 
-  if (!ctx.userId && !isDev) {
+  if (!ctx.userId && !devBypass) {
     throw new TRPCError({
       code: "UNAUTHORIZED",
     });
   }
 
-  // In development an anonymous request acts as the seeded "admin" player; a
+  // With the bypass on, an anonymous request acts as the seeded "admin" player; a
   // signed-in developer keeps their own identity so ownership checks still match
-  const useDevAdmin = isDev && !ctx.userId;
+  const useDevAdmin = devBypass && !ctx.userId;
 
   return next({
     ctx: {

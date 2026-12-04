@@ -1,6 +1,8 @@
 const mockAuth = jest.fn();
 const mockGetUsername = jest.fn();
-const mockEnv = { NODE_ENV: "production" };
+const mockEnv: { NODE_ENV: string; DEV_AUTH_BYPASS?: string } = {
+  NODE_ENV: "production",
+};
 
 jest.mock("@clerk/nextjs/server", () => ({ auth: () => mockAuth() }));
 jest.mock("@/server/auth/username", () => ({
@@ -42,6 +44,7 @@ const callAs = (userId: string | null, username?: string) =>
 describe("privateProcedure", () => {
   beforeEach(() => {
     mockEnv.NODE_ENV = "production";
+    delete mockEnv.DEV_AUTH_BYPASS;
   });
 
   it("rejects anonymous requests outside development", async () => {
@@ -55,8 +58,19 @@ describe("privateProcedure", () => {
     });
   });
 
-  it("acts as the seeded admin for anonymous requests in development", async () => {
+  it("rejects anonymous requests in development unless the bypass is enabled", async () => {
     mockEnv.NODE_ENV = "development";
+    await expect(callAs(null)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("never applies the bypass flag outside development", async () => {
+    mockEnv.DEV_AUTH_BYPASS = "1";
+    await expect(callAs(null)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("acts as the seeded admin for anonymous requests with the dev bypass on", async () => {
+    mockEnv.NODE_ENV = "development";
+    mockEnv.DEV_AUTH_BYPASS = "1";
     await expect(callAs(null)).resolves.toEqual({
       userId: "admin",
       username: "admin",

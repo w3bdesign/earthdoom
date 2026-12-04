@@ -467,6 +467,7 @@ describe("alliances", () => {
 
   it("createAlliance makes the caller the leader, whatever Userid is sent", async () => {
     prisma.paTag.create.mockResolvedValue({ id: 1, tag: "ABC", leader: "admin" } as never);
+    prisma.paUsers.updateMany.mockResolvedValue({ count: 1 });
     const created = await tags("admin").createAlliance({
       Userid: RIVAL_ID,
       tagName: "ABC",
@@ -477,9 +478,12 @@ describe("alliances", () => {
         data: expect.objectContaining({ tag: "ABC", leader: "admin" }),
       }),
     );
-    expect(prisma.paUsers.update).toHaveBeenCalledWith({
-      where: { id: OWN_ID },
+    expect(prisma.paUsers.updateMany).toHaveBeenCalledWith({
+      where: { id: OWN_ID, tag: "" },
       data: { tag: "ABC" },
+    });
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: "Serializable",
     });
     // Plaintext once for the leader; only the hash is stored
     const stored = prisma.paTag.create.mock.calls[0]?.[0].data.password;
@@ -495,6 +499,35 @@ describe("alliances", () => {
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     },
   );
+
+  it("createAlliance treats tags that differ only in case as the same alliance", async () => {
+    prisma.paTag.findFirst.mockResolvedValue({ id: 7 } as never);
+    await expect(
+      tags("admin").createAlliance({ tagName: "abc" }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(prisma.paTag.findFirst).toHaveBeenCalledWith({
+      where: { tag: { equals: "abc", mode: "insensitive" } },
+      select: { id: true },
+    });
+    expect(prisma.paTag.create).not.toHaveBeenCalled();
+  });
+
+  it("createAlliance reports a lost race for the name as a conflict", async () => {
+    prisma.$transaction.mockRejectedValueOnce(
+      Object.assign(new Error("serialization failure"), { code: "P2034" }),
+    );
+    await expect(
+      tags("admin").createAlliance({ tagName: "ABC" }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+  });
+
+  it("createAlliance rolls back when the player joined an alliance meanwhile", async () => {
+    prisma.paTag.create.mockResolvedValue({ id: 1, tag: "ABC", leader: "admin" } as never);
+    prisma.paUsers.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      tags("admin").createAlliance({ tagName: "ABC" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
 
   it("createAlliance refuses a player already in an alliance", async () => {
     ownRow = { ...baseRow(), tag: "OLD" };

@@ -9,6 +9,10 @@ export const getSafeRedirect = (search: string, origin: string): string | null =
     const url = new URL(raw, origin);
     if (url.origin !== origin) return null;
     const path = `${url.pathname}${url.search}${url.hash}`;
+    // A same-origin URL can still resolve to a protocol-relative path, e.g.
+    // `/.//evil.example` -> pathname `//evil.example`, which a browser (and
+    // Next's redirect()) treats as another host. Only a single leading slash is safe.
+    if (!path.startsWith("/") || path.startsWith("//")) return null;
     return path.startsWith("/login") ? null : path;
   } catch {
     return null;
