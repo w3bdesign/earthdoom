@@ -61,13 +61,22 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError } from "zod";
 
+export const GENERIC_ERROR_MESSAGE = "Internal server error";
+
 const t = initTRPC.context<typeof createTRPCContext>().create({
   transformer: superjson,
   errorFormatter({ shape, error }) {
+    // Unexpected server errors (e.g. Prisma/database failures) can contain
+    // internals, so only a generic message goes to the client in production.
+    // The real error is logged server-side by the route handler's onError.
+    const isUnexpected = error.code === "INTERNAL_SERVER_ERROR";
+    const hideDetails = isUnexpected && env.NODE_ENV === "production";
+    const { stack: _stack, ...data } = shape.data;
     return {
       ...shape,
+      message: hideDetails ? GENERIC_ERROR_MESSAGE : shape.message,
       data: {
-        ...shape.data,
+        ...(env.NODE_ENV === "production" ? data : shape.data),
         zodError:
           error.cause instanceof ZodError ? error.cause.flatten() : null,
       },

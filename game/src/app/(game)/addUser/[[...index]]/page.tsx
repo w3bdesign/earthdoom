@@ -38,6 +38,8 @@ const isUserReady = (
   user: { id?: string; username?: string | null } | null | undefined,
 ): user is { id: string; username: string } => !!(user?.id && user?.username);
 
+const LOOKUP_ERROR_MESSAGE = "Could not load your player, please try again.";
+
 const getStatusMessage = (isLoading: boolean): string =>
   isLoading ? "Checking existing player..." : "Creating player...";
 
@@ -51,11 +53,15 @@ const AddUser = () => {
   const router = useRouter();
   const { mutate } = useCreatePlayerMutation();
 
-  const { data: existingPlayer, isLoading } =
-    api.paUsers.getPlayerByNick.useQuery(
-      { nick: user?.username || "" },
-      { enabled: !!user?.username },
-    );
+  const {
+    data: existingPlayer,
+    isLoading,
+    isError,
+    refetch,
+  } = api.paUsers.getPlayerByNick.useQuery(
+    { nick: user?.username || "" },
+    { enabled: !!user?.username },
+  );
 
   const createPlayer = useCallback(async () => {
     if (!isUserReady(user)) return;
@@ -63,10 +69,12 @@ const AddUser = () => {
       router.push("/");
       return;
     }
-    if (!isLoading) {
+    // Only create a player once the lookup has confirmed there is none. A failed
+    // lookup (e.g. database unavailable) must never be treated as "no player".
+    if (!isLoading && !isError && existingPlayer === null) {
       mutate({ nick: user.username });
     }
-  }, [user, existingPlayer, isLoading, mutate, router]);
+  }, [user, existingPlayer, isLoading, isError, mutate, router]);
 
   useEffect(() => {
     createPlayer().catch((error) => {
@@ -80,9 +88,22 @@ const AddUser = () => {
       <div className="container mb-6 flex flex-col items-center justify-center text-white">
         <div className="relative flex flex-col justify-center overflow-hidden bg-neutral-900 p-6">
           <h1 className="text-center text-2xl">Create player</h1>
-          <div className="relative py-4 sm:mx-auto">
-            {getStatusMessage(isLoading)}
-          </div>
+          {isError ? (
+            <div className="relative flex flex-col items-center gap-4 py-4 sm:mx-auto">
+              <p>{LOOKUP_ERROR_MESSAGE}</p>
+              <button
+                type="button"
+                className="rounded bg-neutral-700 px-4 py-2 hover:bg-neutral-600"
+                onClick={() => void refetch()}
+              >
+                Try again
+              </button>
+            </div>
+          ) : (
+            <div className="relative py-4 sm:mx-auto">
+              {getStatusMessage(isLoading)}
+            </div>
+          )}
         </div>
       </div>
     </Layout>

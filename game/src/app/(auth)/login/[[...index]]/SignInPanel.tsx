@@ -39,15 +39,34 @@ const usePlayerQuery = (username: string | null | undefined) =>
 const SignInPanel = () => {
   const router = useRouter();
   const { user } = useUser();
-  const { data: paPlayer, isLoading: isPlayerLoading } = usePlayerQuery(
-    user?.username,
-  );
+  const {
+    data: paPlayer,
+    isLoading: isPlayerLoading,
+    isError: isPlayerError,
+    refetch,
+  } = usePlayerQuery(user?.username);
   const hasExistingPlayer = !!paPlayer?.id;
 
   useEffect(() => {
-    if (!user || isPlayerLoading) return;
+    // A failed lookup is not "no player": don't send existing players to addUser.
+    if (!user || isPlayerLoading || isPlayerError) return;
     void router.push(getRedirectDestination(hasExistingPlayer));
-  }, [user, isPlayerLoading, hasExistingPlayer, router]);
+  }, [user, isPlayerLoading, isPlayerError, hasExistingPlayer, router]);
+
+  if (user && isPlayerError) {
+    return (
+      <div className="mt-12 flex flex-col items-center gap-4 text-white">
+        <p>Could not load your player, please try again.</p>
+        <button
+          type="button"
+          className="rounded bg-neutral-700 px-4 py-2 hover:bg-neutral-600"
+          onClick={() => void refetch()}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   if (user) return <RedirectingLayout />;
 

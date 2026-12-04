@@ -64,6 +64,21 @@ describe("Login SignInPanel", () => {
     expect(mockPush).toHaveBeenCalledWith("/");
   });
 
+  it("does not send an existing player to addUser when the lookup fails", () => {
+    mockUseUser.mockReturnValue({ user: { username: "admin" }, isLoaded: true });
+    mockPlayerQuery.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      refetch: jest.fn(),
+    });
+    render(<SignInPanel />);
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Could not load your player, please try again."),
+    ).toBeInTheDocument();
+  });
+
   it("sends a signed-in user without a player to addUser", () => {
     mockUseUser.mockReturnValue({ user: { username: "new" }, isLoaded: true });
     render(<SignInPanel />);

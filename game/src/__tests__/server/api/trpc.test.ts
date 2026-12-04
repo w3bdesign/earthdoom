@@ -88,3 +88,48 @@ describe("createTRPCContext", () => {
     expect(mockGetUsername).toHaveBeenCalledWith("user_1", claims);
   });
 });
+
+describe("errorFormatter", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { TRPCError } = require("@trpc/server") as typeof import("@trpc/server");
+
+  const format = (code: "INTERNAL_SERVER_ERROR" | "UNAUTHORIZED", message: string) => {
+    const error = new TRPCError({ code, message });
+    const shape = {
+      message,
+      code: -32603,
+      data: { code, httpStatus: 500, path: "x", stack: "secret stack" },
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (router._def._config.errorFormatter as any)({
+      shape,
+      error,
+      type: "query",
+      path: "x",
+      input: undefined,
+      ctx: undefined,
+    });
+  };
+
+  beforeEach(() => {
+    mockEnv.NODE_ENV = "production";
+  });
+
+  it("hides internal error details and stack in production", () => {
+    const out = format("INTERNAL_SERVER_ERROR", "Invalid `prisma.paUsers.findUnique()`");
+    expect(out.message).toBe("Internal server error");
+    expect(out.data.stack).toBeUndefined();
+    expect(out.data.code).toBe("INTERNAL_SERVER_ERROR");
+  });
+
+  it("keeps messages of deliberate errors", () => {
+    expect(format("UNAUTHORIZED", "Not logged in").message).toBe("Not logged in");
+  });
+
+  it("shows full details in development", () => {
+    mockEnv.NODE_ENV = "development";
+    const out = format("INTERNAL_SERVER_ERROR", "db boom");
+    expect(out.message).toBe("db boom");
+    expect(out.data.stack).toBe("secret stack");
+  });
+});
