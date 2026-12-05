@@ -99,4 +99,14 @@ describe("MobileNav", () => {
     fireEvent.keyDown(document, { key: "Enter" });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
+  it("reports hover, focus and touch on a tab as navigation intent", () => {
+    const onIntent = vi.fn();
+    render(<MobileNav onIntent={onIntent} />);
+    const mail = within(tabBar()).getByRole("link", { name: "Mail" });
+    fireEvent.mouseEnter(mail);
+    fireEvent.focus(mail);
+    fireEvent.touchStart(mail);
+    expect(onIntent).toHaveBeenCalledTimes(3);
+    expect(onIntent).toHaveBeenCalledWith("/mail");
+  });
 });

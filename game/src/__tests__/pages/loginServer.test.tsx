@@ -125,4 +125,14 @@ describe("Login server page", () => {
     expect(React.isValidElement(element)).toBe(true);
     expect(mockRedirect).not.toHaveBeenCalled();
   });
+  it("builds an empty host when no host header is sent", async () => {
+    mockHeaders.mockResolvedValue(new Headers({}));
+    mockGetViewer.mockResolvedValue({ nick: "admin" });
+    mockGetPlayerByNick.mockResolvedValue({ id: 1 });
+    // The origin is just "https://", so an absolute redirect_url is not same-origin
+    await expectRedirect(
+      renderPage({ redirect_url: "https://game.earthdoom.com/news" }),
+      "/",
+    );
+  });
 });

@@ -1,6 +1,7 @@
 import type React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
+import { ToastComponent } from "@/components/ui";
 import Military from "@/components/features/Military/Military";
 import { createMockPaPlayer } from "@/test-utils/players";
 import type { PaPlayer } from "@/types/player";
@@ -11,6 +12,10 @@ const mockInvalidatePlayer = vi.fn().mockResolvedValue(undefined);
 let capturedMilitaryOnSuccess: (() => Promise<void>) | undefined;
 const mockSendFleet = vi.fn();
 const mockRetreat = vi.fn();
+let capturedMilitaryOnError:
+  ((error: { message: string; data?: { code?: string } }) => void) | undefined;
+let capturedRetreat:
+  { onSuccess: () => Promise<void>; onError: () => void } | undefined;
 
 vi.mock("@/utils/api", () => ({
   api: {
@@ -34,13 +39,18 @@ vi.mock("@/utils/api", () => ({
       militaryAction: {
         useMutation: (opts: {
           onSuccess: typeof capturedMilitaryOnSuccess;
+          onError: typeof capturedMilitaryOnError;
         }) => {
           capturedMilitaryOnSuccess = opts.onSuccess;
+          capturedMilitaryOnError = opts.onError;
           return { mutate: mockSendFleet, isPending: false };
         },
       },
       retreatTroops: {
-        useMutation: () => ({ mutate: mockRetreat, isPending: false }),
+        useMutation: (opts: typeof capturedRetreat) => {
+          capturedRetreat = opts;
+          return { mutate: mockRetreat, isPending: false };
+        },
       },
     },
   },
@@ -201,5 +211,39 @@ describe("Military", () => {
     render(<Military paPlayer={{ ...player, def: 3 } as PaPlayer} />);
     expect(screen.getByText("Fleet away")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retreat" })).toBeNull();
+  });
+
+  it("shows the server's reason for a rejected fleet, else a generic error", () => {
+    render(<Military paPlayer={player} />);
+    capturedMilitaryOnError?.({
+      message: "Target is asleep",
+      data: { code: "BAD_REQUEST" },
+    });
+    expect(ToastComponent).toHaveBeenLastCalledWith({
+      message: "Target is asleep",
+      type: "error",
+    });
+    capturedMilitaryOnError?.({ message: "boom" });
+    expect(ToastComponent).toHaveBeenLastCalledWith({
+      message: "Error ...",
+      type: "error",
+    });
+  });
+
+  it("toasts and refreshes after a retreat, and toasts a failed one", async () => {
+    render(<Military paPlayer={{ ...player, war: 3 } as PaPlayer} />);
+    await act(async () => {
+      await capturedRetreat?.onSuccess();
+    });
+    expect(ToastComponent).toHaveBeenCalledWith({
+      message: "Troops are returning",
+      type: "success",
+    });
+    expect(mockInvalidatePlayer).toHaveBeenCalled();
+    capturedRetreat?.onError();
+    expect(ToastComponent).toHaveBeenLastCalledWith({
+      message: "Error ...",
+      type: "error",
+    });
   });
 });

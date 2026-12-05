@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { LuEye, LuMail, LuSwords, LuShield } from "react-icons/lu";
 
+import { ENABLE_NEWBIE_PROTECTION } from "@/components/ui/tables/constants/NEWBIE_PROTECTION";
+
 interface RankingActionsProps {
   playerNick: string;
   newbie: number;
@@ -20,9 +22,6 @@ interface ActionButtonProps {
   icon: IconType;
   disabled?: boolean;
 }
-
-// TODO: Set this to true for production
-const ENABLE_NEWBIE_PROTECTION = false;
 
 const BASE_CLASS =
   "inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";

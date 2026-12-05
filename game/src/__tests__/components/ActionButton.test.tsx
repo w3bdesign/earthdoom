@@ -360,4 +360,23 @@ describe("ActionButton - affordability hint", () => {
       "aria-describedby",
     );
   });
+  it("renders nothing for a one-off item with an unexpected status value", () => {
+    const player = createMockPaPlayer({ c_crystal: -1 } as never);
+    const { container } = renderInTable(
+      <ActionButton
+        {...defaultProps}
+        paPlayer={[player]}
+        building={createBuilding({ needsFieldName: "c_metal" as never })}
+      />,
+    );
+    expect(container.querySelector("td")).toBeEmptyDOMElement();
+  });
+
+  it("ignores clicks while the player has no id yet", () => {
+    const player = createMockPaPlayer({ id: 0, crystal: 5000, metal: 3000 });
+    renderInTable(<ActionButton {...defaultProps} paPlayer={[player]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Build" }));
+    expect(mockMutate).not.toHaveBeenCalled();
+    expect(mockToast).not.toHaveBeenCalled();
+  });
 });

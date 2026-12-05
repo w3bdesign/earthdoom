@@ -51,4 +51,10 @@ describe("InputNumber", () => {
     expect(ref.current?.value).toBe("12");
     expect(screen.getByRole("spinbutton")).toHaveAttribute("max", "12");
   });
+  it("does nothing on Max when the ref is a callback ref", () => {
+    const refFn = vi.fn();
+    render(<InputNumber ref={refFn} max={9} />);
+    fireEvent.click(screen.getByRole("button", { name: "Max" }));
+    expect(screen.getByRole("spinbutton")).toHaveValue(0);
+  });
 });

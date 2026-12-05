@@ -192,6 +192,13 @@ describe("Production", () => {
     ).toBeInTheDocument();
   });
 
+  it("names only titanium when the player has enough credits", () => {
+    render(<Production paPlayer={makePlayer({ crystal: 5000, metal: 100 })} />);
+    expect(
+      within(rowFor("Destroyer")).getByText("Need 400 more titanium"),
+    ).toBeInTheDocument();
+  });
+
   it("shows units in training with their remaining ETA", () => {
     render(
       <Production

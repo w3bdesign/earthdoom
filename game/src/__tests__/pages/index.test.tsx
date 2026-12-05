@@ -275,4 +275,21 @@ describe("Home component", () => {
     const queryResult = mockUseQuery.mock.results[0]?.value as UseQueryReturn;
     expect(queryResult.isLoading).toBe(true);
   });
+  it("leaves out the tag prefix for players without an alliance", async () => {
+    const { createMockPaPlayer } = await import("../../test-utils/players");
+    mockUseUser.mockReturnValue({
+      isSignedIn: true,
+      user: { username: "testuser" },
+    });
+    mockUseQuery.mockReturnValue({
+      data: createMockPaPlayer({
+        tag: "",
+        nick: "Lonely",
+        rank: 3,
+      }) as unknown as PaPlayer,
+      isLoading: false,
+    });
+    render(<Home />);
+    expect(screen.getByText("Lonely · rank 3")).toBeInTheDocument();
+  });
 });

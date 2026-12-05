@@ -200,4 +200,17 @@ describe("Ranking page", () => {
       "false",
     ]);
   });
+  it("treats a missing newbie flag as 0", () => {
+    setupAuthenticated([
+      createMockPaPlayer({ nick: "Enemy", newbie: undefined as never }),
+    ]);
+    render(<RankingPage />);
+    expect(screen.getByTestId("ranking-actions")).toHaveTextContent("Enemy");
+  });
+
+  it("renders no actions for a row without a nick", () => {
+    setupAuthenticated([{ id: 9, rank: 1, score: 0, size: 0 }]);
+    render(<RankingPage />);
+    expect(screen.queryByTestId("ranking-actions")).not.toBeInTheDocument();
+  });
 });

@@ -25,6 +25,7 @@ vi.mock("@/env.mjs", () => ({
 }));
 
 import { TRPCError } from "@trpc/server";
+import { z } from "zod";
 import {
   createTRPCContext,
   createTRPCRouter,
@@ -153,5 +154,22 @@ describe("errorFormatter", () => {
     const out = format("INTERNAL_SERVER_ERROR", "db boom");
     expect(out.message).toBe("db boom");
     expect(out.data.stack).toBe("secret stack");
+  });
+
+  it("flattens Zod validation errors into data.zodError", () => {
+    const zodError = z.object({ n: z.number() }).safeParse({ n: "x" }).error!;
+    const error = new TRPCError({ code: "BAD_REQUEST", cause: zodError });
+    const errorFormatter = router._def._config.errorFormatter as unknown as (
+      opts: Record<string, unknown>,
+    ) => { data: { zodError: unknown } };
+    const out = errorFormatter({
+      shape: { message: "bad", code: -32600, data: { code: "BAD_REQUEST" } },
+      error,
+      type: "query",
+      path: "x",
+      input: undefined,
+      ctx: undefined,
+    });
+    expect(out.data.zodError).toEqual(zodError.flatten());
   });
 });

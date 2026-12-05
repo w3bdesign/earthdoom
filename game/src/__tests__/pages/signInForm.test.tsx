@@ -397,4 +397,95 @@ describe("SignInForm", () => {
     expect(signIn.create).not.toHaveBeenCalled();
     expect(identifierInput()).toHaveValue("commander@example.com");
   });
+  it("treats a missing identifier field as empty", async () => {
+    render(<SignInForm />);
+    const form = identifierInput().closest("form")!;
+    identifierInput().remove();
+    fireEvent.submit(form);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Enter your email address or username.",
+    );
+    expect(signIn.create).not.toHaveBeenCalled();
+  });
+
+  it("shows an error when Clerk sends a code but lists no email-code factor", async () => {
+    signIn = makeSignIn([{ strategy: "password" }]);
+    render(<SignInForm />);
+    submitIdentifier("commander@example.com");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Code")).not.toBeInTheDocument();
+  });
+
+  it("submits an empty code when the code field is missing", async () => {
+    render(<SignInForm />);
+    await reachCodeStep();
+    const form = codeInput().closest("form")!;
+    codeInput().remove();
+    fireEvent.submit(form);
+    await waitFor(() =>
+      expect(signIn.emailCode.verifyCode).toHaveBeenCalledWith({ code: "" }),
+    );
+  });
+
+  it("switches to the existing session when verifying the code finds one", async () => {
+    signIn.emailCode.verifyCode.mockResolvedValue({
+      error: apiError("identifier_already_signed_in", {
+        sessionId: "sess_other",
+      }),
+    });
+    render(<SignInForm />);
+    await reachCodeStep();
+    submitCode("123456");
+    await waitFor(() =>
+      expect(setActive).toHaveBeenCalledWith({ session: "sess_other" }),
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("explains a failed finalize", async () => {
+    signIn.finalize.mockResolvedValue({
+      error: apiError("too_many_requests", { status: 429 }),
+    });
+    render(<SignInForm />);
+    await reachCodeStep();
+    submitCode("123456");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many attempts. Wait a minute and try again.",
+    );
+  });
+
+  it("shows a generic error when verifying the code throws", async () => {
+    signIn.emailCode.verifyCode.mockRejectedValue(new Error("network down"));
+    render(<SignInForm />);
+    await reachCodeStep();
+    submitCode("123456");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Something went wrong. Try again.",
+    );
+  });
+
+  it("shows a generic error when a resend throws", async () => {
+    vi.useFakeTimers();
+    render(<SignInForm />);
+    await reachCodeStep();
+    act(() => {
+      vi.advanceTimersByTime(RESEND_COOLDOWN_SECONDS * 1000);
+    });
+    signIn.emailCode.sendCode.mockRejectedValueOnce(new Error("network down"));
+    fireEvent.click(screen.getByRole("button", { name: "Send a new code" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Something went wrong. Try again.",
+    );
+  });
+
+  it("still goes back when resetting the sign-in fails", async () => {
+    render(<SignInForm />);
+    await reachCodeStep();
+    signIn.reset.mockRejectedValue(new Error("offline"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Use a different email or username" }),
+    );
+    await waitFor(() => expect(signIn.reset).toHaveBeenCalled());
+    expect(identifierInput()).toHaveValue("commander@example.com");
+  });
 });

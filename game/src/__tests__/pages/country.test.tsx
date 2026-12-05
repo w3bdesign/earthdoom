@@ -132,4 +132,25 @@ describe("Country page", () => {
       "/mail?id=42",
     );
   });
+
+  it("alerts the player id when a spy or mail link is clicked", () => {
+    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+    mockGetAll.mockReturnValue({ data: [player({ id: 42 })] });
+    render(<Country />);
+    fireEvent.click(screen.getByRole("link", { name: "Spy on Player1" }));
+    fireEvent.click(screen.getByRole("link", { name: "Mail Player1" }));
+    expect(alertSpy).toHaveBeenCalledTimes(2);
+    expect(alertSpy).toHaveBeenCalledWith(42);
+    alertSpy.mockRestore();
+  });
+
+  it("accepts typed integers and ignores non-numeric input", () => {
+    mockGetAll.mockReturnValue({ data: null });
+    render(<Country />);
+    const input = screen.getByLabelText("Continent number");
+    fireEvent.change(input, { target: { value: "7" } });
+    expect(input).toHaveValue("7");
+    fireEvent.change(input, { target: { value: "abc" } });
+    expect(input).toHaveValue("7");
+  });
 });
