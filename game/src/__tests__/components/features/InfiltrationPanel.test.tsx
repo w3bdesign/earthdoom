@@ -10,6 +10,9 @@ import { ToastComponent } from "@/components/ui";
 const mockScan = vi.fn();
 const mockInvalidatePlayer = vi.fn().mockResolvedValue(undefined);
 let capturedOnSuccess: ((report: ScanReport) => Promise<void>) | undefined;
+let mockScanState: { isPending: boolean; variables?: { scanType: string } } = {
+  isPending: false,
+};
 let capturedOnError:
   ((error: { message: string; data?: { code: string } }) => void) | undefined;
 
@@ -30,7 +33,7 @@ vi.mock("@/utils/api", () => ({
         }) => {
           capturedOnSuccess = opts.onSuccess;
           capturedOnError = opts.onError;
-          return { mutate: mockScan, isPending: false, variables: undefined };
+          return { mutate: mockScan, ...mockScanState };
         },
       },
     },
@@ -58,7 +61,39 @@ const scanButton = (name: string) =>
   screen.queryByRole("button", { name: `Scan with ${name}` });
 
 describe("InfiltrationPanel", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockScanState = { isPending: false };
+  });
+
+  it("scans the typed nick when the form is submitted", () => {
+    render(<InfiltrationPanel paPlayer={makePlayer()} />);
+    fireEvent.change(screen.getByLabelText("Target nick"), {
+      target: { value: "  typed  " },
+    });
+    fireEvent.submit(screen.getByLabelText("Target nick").closest("form")!);
+    expect(mockScan).toHaveBeenCalledWith({
+      scanType: "basic",
+      targetNick: "typed",
+    });
+  });
+
+  it("marks only the running scan while one is pending", () => {
+    mockScanState = { isPending: true, variables: { scanType: "unit" } };
+    render(<InfiltrationPanel paPlayer={makePlayer({ r_uscan: 1 })} />);
+    expect(scanButton("unit infiltration")).toHaveTextContent("Scanning ...");
+    expect(scanButton("basic infiltration")).toHaveTextContent("Scan");
+    expect(scanButton("basic infiltration")).toBeDisabled();
+  });
+
+  it("shows a generic message for unexpected errors", () => {
+    render(<InfiltrationPanel paPlayer={makePlayer()} />);
+    capturedOnError?.({ message: "boom", data: { code: "INTERNAL" } });
+    expect(ToastComponent).toHaveBeenCalledWith({
+      message: "Error ...",
+      type: "error",
+    });
+  });
 
   it("hides unit and BDU infiltration until their research is done", () => {
     render(<InfiltrationPanel paPlayer={makePlayer()} />);

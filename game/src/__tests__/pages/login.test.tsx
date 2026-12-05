@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import SignInPanel from "@/app/(auth)/login/[[...index]]/SignInPanel";
 
@@ -88,6 +88,23 @@ describe("Login SignInPanel", () => {
     expect(
       screen.getByText("Could not load your player, please try again."),
     ).toBeInTheDocument();
+  });
+
+  it("retries the player lookup from the error state", () => {
+    mockUseUser.mockReturnValue({
+      user: { username: "admin" },
+      isLoaded: true,
+    });
+    const refetch = vi.fn().mockResolvedValue(undefined);
+    mockPlayerQuery.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      refetch,
+    });
+    render(<SignInPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it("sends a signed-in user without a player to addUser", () => {

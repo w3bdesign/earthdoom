@@ -25,6 +25,7 @@ import {
   UNSUPPORTED_STEP,
   type SignInError,
 } from "./signInErrors";
+import { useCooldown } from "./useCooldown";
 
 /** How long a submit waits for Clerk's script before giving up. */
 export const CLERK_TIMEOUT_MS = 15_000;
@@ -114,34 +115,6 @@ const useActivateExistingSession = () => {
     await clerk.setActive({ session: sessionId });
     return true;
   };
-};
-
-/**
- * Counts down `seconds` from mount and from each restart. Works from a fixed end
- * time, so a late or skipped tick never stretches the wait.
- */
-const useCooldown = (seconds: number) => {
-  const [endsAt, setEndsAt] = useState(() => Date.now() + seconds * 1000);
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (Date.now() >= endsAt) return;
-    const timer = setInterval(() => {
-      const time = Date.now();
-      setNow(time);
-      if (time >= endsAt) clearInterval(timer);
-    }, 250);
-    return () => clearInterval(timer);
-  }, [endsAt]);
-
-  const restart = useCallback(() => {
-    const time = Date.now();
-    setNow(time);
-    setEndsAt(time + seconds * 1000);
-  }, [seconds]);
-
-  const secondsLeft = Math.max(0, Math.ceil((endsAt - now) / 1000));
-  return [secondsLeft, restart] as const;
 };
 
 const ErrorAlert = ({ error }: { error?: SignInError }) =>

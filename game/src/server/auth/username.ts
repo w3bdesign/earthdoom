@@ -43,8 +43,10 @@ export async function getUsername(
     if (!username) return undefined;
     if (cache.size >= MAX_ENTRIES) {
       // Drop the oldest entry (Map keeps insertion order)
-      const oldest = cache.keys().next().value;
-      if (oldest !== undefined) cache.delete(oldest);
+      for (const oldest of cache.keys()) {
+        cache.delete(oldest);
+        break;
+      }
     }
     cache.set(userId, { username, expires: now + TTL_MS });
     return username;

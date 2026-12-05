@@ -57,9 +57,7 @@ function buildProductionTooltip(
       `${formatNumber(production.buildingCostTitanium - paPlayer.metal)} more titanium`,
     );
   }
-  return parts.length > 0
-    ? `Need ${parts.join(" and ")}`
-    : "You cannot afford this";
+  return `Need ${parts.join(" and ")}`;
 }
 
 /** Validate inputs and return parsed amount, or null if invalid */

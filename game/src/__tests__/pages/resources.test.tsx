@@ -261,4 +261,13 @@ describe("Resources page", () => {
       type: "error",
     });
   });
+  it("shows a spinner while the player is still loading", () => {
+    mockUsePlayerData.mockReturnValue({
+      paPlayer: createPlayer({ ui_roids: 0 }),
+      isAuthenticated: true,
+      isLoaded: false,
+    });
+    render(<Resources />);
+    expect(screen.getByTestId("loading-spinner")).toBeInTheDocument();
+  });
 });

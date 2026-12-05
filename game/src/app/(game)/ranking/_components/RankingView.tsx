@@ -12,6 +12,56 @@ import PageShell from "@/components/common/PageShell";
 import PageHeader from "@/components/ui/PageHeader";
 import { formatNumber } from "@/utils/functions";
 
+/** Ranking table columns; the Actions column needs the signed-in player */
+const buildColumns = (paPlayer: PaPlayerBase): AdvancedTableColumn[] => [
+  { label: "Rank", accessor: "rank", align: "right" },
+  {
+    label: "Player",
+    primary: true,
+    accessor: (row: PaPlayerBase | Building) => {
+      const player = row as PaPlayerBase;
+      return (
+        <span className="inline-flex flex-wrap items-center gap-2">
+          {player.tag && (
+            <span className="text-sm font-normal text-muted">
+              [{player.tag}]
+            </span>
+          )}
+          <span>{player.nick}</span>
+          <span className="block w-full text-xs font-normal text-muted md:hidden">
+            <span className="whitespace-nowrap">
+              {formatNumber(player.score)} score
+            </span>{" "}
+            ·{" "}
+            <span className="whitespace-nowrap">
+              size {formatNumber(player.size)}
+            </span>
+          </span>
+        </span>
+      );
+    },
+  },
+  { label: "Score", accessor: "score", align: "right", hideOnMobile: true },
+  { label: "Size", accessor: "size", align: "right", hideOnMobile: true },
+  {
+    label: "Actions",
+    type: "button",
+    accessor: (row: PaPlayerBase | Building) => {
+      if ("nick" in row && typeof row.nick === "string") {
+        const playerRow = row as PaPlayerBase;
+        return (
+          <RankingActions
+            playerNick={playerRow.nick}
+            newbie={typeof playerRow.newbie === "number" ? playerRow.newbie : 0}
+            currentPlayer={paPlayer}
+          />
+        );
+      }
+      return <></>;
+    },
+  },
+];
+
 /**
  * Renders the Ranking page component, which displays the player ranking table.
  *
@@ -23,58 +73,6 @@ const RankingPage = () => {
   const { data: paRanking } = api.paUsers.getAll.useQuery(undefined, {
     enabled: !!isSignedIn && !!user?.username,
   });
-
-  const columns: AdvancedTableColumn[] = [
-    { label: "Rank", accessor: "rank", align: "right" },
-    {
-      label: "Player",
-      primary: true,
-      accessor: (row: PaPlayerBase | Building) => {
-        const player = row as PaPlayerBase;
-        return (
-          <span className="inline-flex flex-wrap items-center gap-2">
-            {player.tag && (
-              <span className="text-sm font-normal text-muted">
-                [{player.tag}]
-              </span>
-            )}
-            <span>{player.nick}</span>
-            <span className="block w-full text-xs font-normal text-muted md:hidden">
-              <span className="whitespace-nowrap">
-                {formatNumber(player.score)} score
-              </span>{" "}
-              ·{" "}
-              <span className="whitespace-nowrap">
-                size {formatNumber(player.size)}
-              </span>
-            </span>
-          </span>
-        );
-      },
-    },
-    { label: "Score", accessor: "score", align: "right", hideOnMobile: true },
-    { label: "Size", accessor: "size", align: "right", hideOnMobile: true },
-    {
-      label: "Actions",
-      type: "button",
-      accessor: (row: PaPlayerBase | Building) => {
-        if (!paPlayer) return <></>;
-        if ("nick" in row && typeof row.nick === "string") {
-          const playerRow = row as PaPlayerBase;
-          return (
-            <RankingActions
-              playerNick={playerRow.nick}
-              newbie={
-                typeof playerRow.newbie === "number" ? playerRow.newbie : 0
-              }
-              currentPlayer={paPlayer}
-            />
-          );
-        }
-        return <></>;
-      },
-    },
-  ];
 
   return (
     <PageShell isAuthenticated={isAuthenticated} paPlayer={paPlayer}>
@@ -88,7 +86,7 @@ const RankingPage = () => {
       />
       {paPlayer && paRanking && (
         <AdvancedDataTable
-          columns={columns}
+          columns={buildColumns(paPlayer)}
           data={paRanking as PaPlayerBase[]}
           caption="Player ranking"
           highlightRow={(row) => row.nick === paPlayer.nick}

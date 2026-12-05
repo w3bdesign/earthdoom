@@ -190,4 +190,13 @@ describe("Spying page", () => {
     render(<Spying initialTarget="rival" />);
     expect(screen.getByTestId("infiltration-panel")).toHaveTextContent("rival");
   });
+  it("shows a spinner while the player is still loading", () => {
+    mockUsePlayerData.mockReturnValue({
+      paPlayer: createPlayer(),
+      isAuthenticated: true,
+      isLoaded: false,
+    });
+    render(<Spying />);
+    expect(screen.getByTestId("loading-spinner")).toBeInTheDocument();
+  });
 });

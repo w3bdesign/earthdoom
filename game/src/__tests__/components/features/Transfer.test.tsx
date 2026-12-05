@@ -153,6 +153,14 @@ describe("Transfer", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("falls back to the raw field name for an unknown unit", () => {
+    render(<Transfer paPlayer={player} />);
+    // A value with no matching <option> leaves the select empty
+    fireEvent.change(unitSelect(), { target: { value: "bogus" } });
+    submit();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
+
   it("locks the form while the fleet is away", () => {
     render(<Transfer paPlayer={{ ...player, war: 2 } as PaPlayer} />);
     expect(

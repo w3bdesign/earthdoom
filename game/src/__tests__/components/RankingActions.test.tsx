@@ -1,4 +1,4 @@
-import React from "react";
+import { type ComponentProps } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import RankingActions from "../../components/ui/tables/RankingActions";
 import { createMockPaPlayer } from "../../test-utils/players";
@@ -155,5 +155,17 @@ describe("RankingActions", () => {
     render(<RankingActions {...defaultProps} currentPlayer={noTroops} />);
     fireEvent.click(screen.getByRole("button", { name: "Spy on OtherPlayer" }));
     expect(mockPush).toHaveBeenCalledWith("/spying?target=OtherPlayer");
+  });
+
+  it("defaults to no newbie protection when the flag is omitted", () => {
+    // `newbie` is required in the props type, but callers outside TS may omit it
+    const props = {
+      playerNick: "OtherPlayer",
+      currentPlayer: defaultPlayer,
+    } as unknown as ComponentProps<typeof RankingActions>;
+    render(<RankingActions {...props} />);
+    expect(
+      screen.getByRole("button", { name: "Attack OtherPlayer" }),
+    ).toBeEnabled();
   });
 });

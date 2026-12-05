@@ -19,7 +19,7 @@ import { CombatReport } from "@/components/features/News";
 import { isJSON } from "@/utils/functions";
 
 interface IRenderContentProps {
-  news?: PaNews[];
+  news: PaNews[];
 }
 
 interface Combatants {
@@ -68,16 +68,10 @@ const renderNews = (
     );
   }
 
-  const hasNews = (paNews?.news?.length || 0) > 0;
+  const { news } = paNews;
 
-  if (hasNews) {
-    return (
-      <NewsTable
-        isDeletingAll={isDeletingAll}
-        news={paNews?.news ?? []}
-        nick={nick}
-      />
-    );
+  if (news.length > 0) {
+    return <NewsTable isDeletingAll={isDeletingAll} news={news} nick={nick} />;
   }
 
   return <p className="px-4 py-6 text-sm text-muted">No news to report</p>;
@@ -95,6 +89,7 @@ const News = () => {
   if (!isSignedIn || !user.username) {
     return null;
   }
+  const nick = user.username;
 
   const { data: paNews, isLoading } = api.paNews.getAllNewsByUserId.useQuery({
     nick: user.username,
@@ -163,10 +158,7 @@ const News = () => {
               <Button
                 disabled={isDeletingAll}
                 variant="danger"
-                onClick={() => {
-                  if (!user || !user.username) return;
-                  deleteAllNews({ nick: user.username });
-                }}
+                onClick={() => deleteAllNews({ nick })}
               >
                 Delete all
               </Button>

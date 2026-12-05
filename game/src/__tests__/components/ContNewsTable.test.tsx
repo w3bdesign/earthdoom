@@ -75,4 +75,12 @@ describe("ContNewsTable", () => {
     expect(screen.getByText("1")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
   });
+
+  it("alerts the news id when Delete is clicked", () => {
+    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+    render(<ContNewsTable news={mockNews} />);
+    screen.getAllByRole("button", { name: "Delete" })[1]!.click();
+    expect(alertSpy).toHaveBeenCalledWith(2);
+    alertSpy.mockRestore();
+  });
 });

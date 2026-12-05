@@ -157,4 +157,13 @@ describe("buildShortfall", () => {
       "You cannot afford this",
     );
   });
+  it("needs no credits when an item costs none", () => {
+    const player = createMockPaPlayer({ crystal: 0, metal: 0 });
+    expect(
+      resourceShortfall(
+        player,
+        createBuilding({ buildingCostCrystal: 0, buildingCostTitanium: 10 }),
+      ),
+    ).toEqual({ credits: 0, titanium: 10 });
+  });
 });

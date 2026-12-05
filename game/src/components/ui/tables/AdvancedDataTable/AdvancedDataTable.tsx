@@ -247,8 +247,8 @@ const PrimaryExtras: FC<{
   row: PaPlayerBase | Building;
   columns: AdvancedTableColumn[];
   player?: PaPlayerBase;
-  dimmed?: boolean;
-}> = ({ row, columns, player, dimmed = false }) => {
+  dimmed: boolean;
+}> = ({ row, columns, player, dimmed }) => {
   const dim = dimmed ? DIMMED : "";
   const hasCost = columns.some((col) => col.accessor === "buildingCost");
   const hasEta = columns.some((col) => col.accessor === "buildingETA");

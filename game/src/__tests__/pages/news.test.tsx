@@ -305,4 +305,13 @@ describe("News page", () => {
     render(<News />);
     expect(screen.queryByText("Combat report")).not.toBeInTheDocument();
   });
+  it("shows a spinner in the panel while news is refetching", () => {
+    setupWithNews({ news: [] });
+    mockGetAllNewsByUserId.mockReturnValue({
+      data: { news: [] },
+      isLoading: true,
+    });
+    render(<News />);
+    expect(screen.getByText("Loading...")).toBeInTheDocument();
+  });
 });
