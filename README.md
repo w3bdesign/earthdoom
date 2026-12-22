@@ -10,7 +10,7 @@
 
 ## Earthdoom
 
-![Earthdoom Overview page: resource bar, fleet alerts, fleet status, land, work in progress and forces](docs/screenshots/overview.png)
+![Animated Earthdoom gameplay: constructing a Robot Factory, training light infantry, picking a rival in the ranking and launching an attack](docs/screenshots/gameplay.webp)
 
 Earthdoom is a full-stack web-based strategy game built using Typescript, Next.js, React, tRPC, Tailwind, Prisma and more.
 
