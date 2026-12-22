@@ -1,6 +1,6 @@
 ---
 name: Earth Doom (site)
-description: Marketing and manual site for Earth Doom, in the game's Command Console system with a spaceship-art front door
+description: Marketing and manual site for Earth Doom, in the game's Command Console system with a dotted, turning Earth as its front door
 colors:
   signal-cyan: "#4cc3f2"
   signal-cyan-strong: "#86d8f8"
@@ -170,18 +170,18 @@ This file records the marketing register of earthdoom.com. It is an extension of
 
 **Creative North Star: "The Console, Seen From Orbit"**
 
-The site is the game's own console, opened up for someone who has not played yet. The same abyss-navy ground, hairlines, panel surfaces and Signal Cyan carry over, so a visitor who presses Play now lands somewhere that already looks familiar. What the marketing register adds is scale and one image: the spaceship artwork as a full-bleed hero, wide display headlines (116–118% width, up to 80px), and long-form reading measures for the manual and blog.
+The site is the game's own console, opened up for someone who has not played yet. The same abyss-navy ground, hairlines, panel surfaces and Signal Cyan carry over, so a visitor who presses Play now lands somewhere that already looks familiar. What the marketing register adds is scale and one image: a dotted Earth turning slowly behind the hero copy, wide display headlines (116–118% width, up to 80px), and long-form reading measures for the manual and blog.
 
-Persuasion is done with the game's real material, not with ornament. The home page explains the loop through miniatures of game screens built from real numbers: a building table with resource dots, a land-income bar set, a unit table, and a tick strip that shows an attack's travel and battle ticks. The hero is static on load; motion is quiet scroll-driven arrivals on those artefacts and the mobile menu, and nothing at all under reduced motion.
+Persuasion is done with the game's real material, not with ornament. The home page explains the loop through miniatures of game screens built from real numbers: a building table with resource dots, a land-income bar set, a unit table, and a tick strip that shows an attack's travel and battle ticks. The hero copy is static on load while the Earth turns behind it; other motion is quiet scroll-driven arrivals on those artefacts and the mobile menu, and nothing at all under reduced motion.
 
 Density is lower than the game's: wider section rhythm, 17px reading text, larger buttons for the primary call to action. The tone is still calm and precise; excitement comes from the artwork and the copy (raids, rivals, taking land), never from glows, gradients on UI or decorative colour.
 
 **Key Characteristics:**
 - The game's tokens, unchanged; Signal Cyan is still the only accent and the only solid fill
-- One raster world: the spaceship artwork, used for the hero and the closing call, always under a navy scrim or mask
+- One drawn world, the dotted Earth in the hero, and one raster, the spaceship artwork in the closing call; both sit under a navy scrim or mask
 - Display type set wide (Archivo `wdth` 116–125) with tight negative tracking at large sizes
 - Real game data as the illustration: tables, land bars, tick strip
-- No load animation; scroll arrivals on artefacts only; fully static under `prefers-reduced-motion`
+- No entrance animations; the hero Earth turns slowly and can be paused; scroll arrivals on artefacts only; fully static under `prefers-reduced-motion`
 
 ## Colors
 
@@ -253,14 +253,14 @@ Vertical rhythm is generous and fluid: home sections are separated by 112px (`pt
 - **Game-loop steps:** a two-column grid from 900px (copy 5fr, artefact 7fr, 4rem gap, vertically centred); stacked below with a 1.75rem gap. Copy never exceeds 34rem.
 - **Manual:** a 15rem sticky TOC column plus the article from 1024px (4rem gap, TOC sticky at 6rem from the top). Below 1024px the TOC becomes a collapsible panel that starts closed on small screens.
 - **Manual index (home):** a hairline-ruled list, one column, two from 640px, three from 1024px, 60px rows.
-- **Hero:** height `min(100svh − 4rem, 52rem)`, copy vertically centred and left-aligned. Below 1024px the copy drops to the bottom with 7rem of art showing above it.
+- **Hero:** height `min(100svh − 4rem, 52rem)`, copy vertically centred and left-aligned. Below 1024px the copy drops to the bottom with 16rem of globe showing above it (22rem from 640px).
 - **Anchors:** `scroll-padding-top` and section `scroll-margin-top` of 5.5rem clear the 64px sticky header.
 
 ## Elevation & Depth
 
 Tonal first, as in the parent: Abyss → Rail/Panel → Raised, with Sunken wells inside panels. The panel shadow (`--shadow-panel`) sits on every panel and table wrapper. The sticky header is the one translucent layer: 86% Abyss with a 12px blur, turning solid Rail while the mobile menu is open so page text never shows through. The mobile menu opens below the header with the parent's sheet shadow pointed downwards (`0 12px 32px -8px rgb(0 0 0 / 0.7)`) over a 60% black overlay that covers the page below the header.
 
-The marketing register adds one depth device: **artwork behind a scrim**. The hero places the spaceship art under a navy gradient (94% → 86% → 35% → 10% from the copy side, plus a bottom fade into Abyss; on phones the gradient runs bottom-up). The closing call places the same art at 55% opacity inside a panel with a horizontal mask (30% and vertical on phones). This is the only place gradients appear.
+The marketing register adds one depth device: **artwork behind a scrim**. The hero places the dotted Earth under a navy gradient (75% → 65% at the end of the headline → clear; on phones it runs bottom-up, 100% → 90% → clear). The closing call places the same art at 55% opacity inside a panel with a horizontal mask (30% and vertical on phones). Besides the shading and rim light of the Earth itself, this is the only place gradients appear.
 
 ### Shadow Vocabulary
 - **Panel** (`--shadow-panel`, inherited): panels, table wrappers.
@@ -269,9 +269,9 @@ The marketing register adds one depth device: **artwork behind a scrim**. The he
 `--shadow-lift` is defined in the stylesheet but unused.
 
 ### Named Rules
-**The Scrim Rule.** Text never sits directly on the artwork. Every use of the spaceship image has a solid-navy scrim or mask on the copy side strong enough for AA contrast, and the art stays a background layer (`z-index: -1/-2`, `alt=""` when decorative).
+**The Scrim Rule.** Text never sits directly on the artwork. The Earth and every use of the spaceship image have a solid-navy scrim or mask on the copy side strong enough for AA contrast, and the art stays a background layer (`z-index: -1/-2`, `alt=""` when decorative).
 
-**The Tone Before Shadow Rule (inherited).** No coloured glows, no zero-blur offset shadows; gradients are limited to scrims and masks over artwork.
+**The Tone Before Shadow Rule (inherited).** No coloured glows, no zero-blur offset shadows; gradients are limited to scrims and masks over artwork. The one exception is the thin rim light on the hero Earth, which is part of the drawing, not UI.
 
 ## Shapes
 
@@ -304,8 +304,12 @@ The parent's table spec (`.data-table`): 40px Raised header row with 12px Muted 
 - **Mobile:** a 44px menu toggle opens a panel on Rail below the header, with 48px links and a full-width `lg` Play now. The header stays in place and the toggle's hamburger rotates into an X. Opening (280ms, ease-out-expo): the overlay fades in, the header turns solid, the panel unrolls down from the header edge, and the links rise 8px into place 30ms apart. Closing plays it in reverse: links leave last-first, then the panel rolls up and the overlay fades (about 300ms); the menu is hidden only once that finishes. It closes from the toggle, Esc (focus returns to the toggle), or a tap on the overlay, and closes instantly on page change or when the window widens to desktop. Animated with Motion via `createToggle()` in `src/scripts/animation.ts`.
 - **Footer:** Rail band over the full container width. From 1024px a brand block (wordmark and a 16px Soft pitch) takes 4 of 12 columns and two titled link columns (Explore, Manual) take the right half. Column titles are 18px/600 Ink at 112% width; links are 16px Soft, underlined at rest in Line Strong (Ink on hover), 44px tall. On smaller screens the two link columns sit side by side under the brand block. Copyright sits in a hairline-separated strip.
 
-### Spaceship Hero (signature)
-Full-bleed `<picture>` (AVIF/WebP, 768–2560w) of the spaceship artwork, object-position 62% (40% on phones), under the navy scrim described in Elevation. Left-aligned copy column: Hero Display two-tone headline, lede, `lg` primary + secondary buttons, then a row of three plain facts, each with a 16px green check icon. Below 1024px the copy sits at the bottom of the band over a vertical solid scrim, so text never crosses the bright parts of the art. No entrance animation: art and copy are in place at first paint.
+### Dotted Earth Hero (signature)
+A 2D canvas (`src/scripts/earth.ts`) draws the globe: land as Signal Cyan dots from a real land map (`src/data/land.ts`), sea as sparse faint dots, on a dark navy sphere lit from the upper right with a thin rim light on that side. It opens on Europe and Africa and makes one turn in 90 seconds. Behind it is a fixed field of small stars (inline SVG, generated at build time). From 1024px the globe is slightly taller than the hero, sits right of centre and is cropped by the right edge; below that it sits above the copy.
+
+With a mouse, the globe shifts up to 8px and the stars less, away from the pointer. A 40px pause button sits in the bottom-right corner (WCAG 2.2.2). The globe stops drawing off screen and in hidden tabs. Reduced motion shows one still frame with no pause button and no pointer movement.
+
+Left-aligned copy column: Hero Display two-tone headline, lede, `lg` primary + secondary buttons, then a row of three plain facts, each with a 16px green check icon. The copy has no entrance animation.
 
 ### Game-Loop Artefacts (signature)
 Miniatures of game screens built from real game constants (`src/data/game.ts`), never invented values:
@@ -322,6 +326,7 @@ Hairline-ruled list of manual sections, 60px rows of Ink 500 text with a Field E
 ### Motion
 - Easing: `--ease-out-expo` (`cubic-bezier(0.16, 1, 0.3, 1)`) for the mobile menu, nav underlines and view transitions (`EASE_OUT_EXPO` in `src/scripts/animation.ts` mirrors it for Motion); 150ms ease-out for hover colour.
 - **Mobile menu:** animated with Motion (JavaScript), not CSS, so the close animation always finishes before the menu is hidden. See Navigation.
+- **Hero Earth:** one turn in 90 seconds, linear; pointer shift eases over 700ms. See Dotted Earth Hero.
 - **Scroll arrivals** (`.arrive`): artefacts only (the economy, land and unit panels and the manual index) fade up 18px from a 6px blur over the first 55% of their entry, driven by `animation-timeline: view()`. Content is visible by default; browsers without scroll timelines show it static.
 - **Page changes:** cross-document view transitions cross-fade in 220ms.
 - **Reduced motion:** every CSS animation and transition collapses to 0.01ms and view transitions are switched off. The mobile menu opens and closes instantly (`createToggle()` uses zero duration).
@@ -330,15 +335,15 @@ Hairline-ruled list of manual sections, 60px rows of Ink 500 text with a Field E
 
 ### Do:
 - **Do** take every colour, radius, shadow and table rule from the parent tokens in `global.css`; add a site token only when the game has no equivalent (as with Soft).
-- **Do** use the spaceship artwork (`src/assets/spaceship.jpg`, existing project art carried over from the old site) as the only photographic/illustrative raster, always under a navy scrim or mask.
+- **Do** use the spaceship artwork (`src/assets/spaceship.jpg`, existing project art carried over from the old site) as the only photographic/illustrative raster (closing call and social card), always under a navy scrim or mask.
 - **Do** illustrate the game with real game data in game-styled panels: tables with resource dots, land bars, the tick strip.
 - **Do** set headings wide (112%+, 116–118% for display) with balanced wrapping, and keep labels sentence case at 12px/500.
 - **Do** give every page a clear route to Play now (`https://game.earthdoom.com/login`) in Signal Cyan, one primary per area.
-- **Do** keep motion to scroll arrivals on artefacts and the mobile menu (no load animation on the hero), and keep everything readable and static under reduced motion.
+- **Do** keep motion to the hero Earth, scroll arrivals on artefacts and the mobile menu (no entrance animation on the hero copy), and keep everything readable and static under reduced motion.
 - **Do** write copy that sells the game: raids, rivals, taking land from real players.
 
 ### Don't:
-- **Don't** introduce a second accent, colour glows or gradients on UI; gradients exist only as scrims and masks over the artwork.
+- **Don't** introduce a second accent, colour glows or gradients on UI; gradients exist only as scrims and masks over the artwork, and inside the Earth drawing.
 - **Don't** put small uppercase or tracked labels (kickers, eyebrows) above headings.
 - **Don't** lead marketing copy with tick timing; explain ticks inside the loop walkthrough and manual.
 - **Don't** mention the developer in site copy.
