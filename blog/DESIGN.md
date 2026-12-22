@@ -172,7 +172,7 @@ This file records the marketing register of earthdoom.com. It is an extension of
 
 The site is the game's own console, opened up for someone who has not played yet. The same abyss-navy ground, hairlines, panel surfaces and Signal Cyan carry over, so a visitor who presses Play now lands somewhere that already looks familiar. What the marketing register adds is scale and one image: a dotted Earth turning slowly behind the hero copy, wide display headlines (116–118% width, up to 80px), and long-form reading measures for the manual and blog.
 
-Persuasion is done with the game's real material, not with ornament. The home page explains the loop through miniatures of game screens built from real numbers: a building table with resource dots, a land-income bar set, a unit table, and a tick strip that shows an attack's travel and battle ticks. The hero copy is static on load while the Earth turns behind it; other motion is quiet scroll-driven arrivals on those artefacts and the mobile menu, and nothing at all under reduced motion.
+Persuasion is done with the game's real material, not with ornament. The home page explains the loop through miniatures of game screens built from real numbers: a building table with resource dots, a land-income bar set, a unit table, and a tick strip that shows an attack's travel and battle ticks. The hero copy is static on load while the Earth turns and faint stars twinkle behind it; other motion is quiet scroll-driven arrivals on those artefacts and the mobile menu, and nothing at all under reduced motion.
 
 Density is lower than the game's: wider section rhythm, 17px reading text, larger buttons for the primary call to action. The tone is still calm and precise; excitement comes from the artwork and the copy (raids, rivals, taking land), never from glows, gradients on UI or decorative colour.
 
@@ -181,7 +181,7 @@ Density is lower than the game's: wider section rhythm, 17px reading text, large
 - One drawn world, the dotted Earth in the hero, and one raster, the spaceship artwork in the closing call; both sit under a navy scrim or mask
 - Display type set wide (Archivo `wdth` 116–125) with tight negative tracking at large sizes
 - Real game data as the illustration: tables, land bars, tick strip
-- No entrance animations; the hero Earth turns slowly and can be paused; scroll arrivals on artefacts only; fully static under `prefers-reduced-motion`
+- No entrance animations; the hero Earth turns slowly and its stars twinkle faintly, and both can be paused; scroll arrivals on artefacts only; fully static under `prefers-reduced-motion`
 
 ## Colors
 
@@ -305,9 +305,9 @@ The parent's table spec (`.data-table`): 40px Raised header row with 12px Muted 
 - **Footer:** Rail band over the full container width. From 1024px a brand block (wordmark and a 16px Soft pitch) takes 4 of 12 columns and two titled link columns (Explore, Manual) take the right half. Column titles are 18px/600 Ink at 112% width; links are 16px Soft, underlined at rest in Line Strong (Ink on hover), 44px tall. On smaller screens the two link columns sit side by side under the brand block. Copyright sits in a hairline-separated strip.
 
 ### Dotted Earth Hero (signature)
-A 2D canvas (`src/scripts/earth.ts`) draws the globe: land as Signal Cyan dots from a real land map (`src/data/land.ts`), sea as sparse faint dots, on a dark navy sphere lit from the upper right with a thin rim light on that side. It opens on Europe and Africa and makes one turn in 90 seconds. Behind it is a fixed field of small stars (inline SVG, generated at build time). From 1024px the globe is slightly taller than the hero, sits right of centre and is cropped by the right edge; below that it sits above the copy.
+A 2D canvas (`src/scripts/earth.ts`) draws the globe: land as Signal Cyan dots from a real land map (`src/data/land.ts`), sea as sparse faint dots, on a dark navy sphere lit from the upper right with a thin rim light on that side. It opens on Europe and Africa and makes one turn in 90 seconds. Behind it is a fixed field of small stars (inline SVG, generated at build time); one in three is slightly larger and brighter and twinkles, fading almost out and back over 4 to 9 seconds. From 1024px the globe fits inside the hero with a small margin above and below, sits right of centre and may be cropped by the right edge only; below that it sits above the copy.
 
-A 40px pause button sits in the bottom-right corner (WCAG 2.2.2). The globe stops drawing off screen and in hidden tabs. Reduced motion shows one still frame with no pause button.
+A 40px pause button in the bottom-right corner stops both the globe and the stars (WCAG 2.2.2). The globe stops drawing off screen and in hidden tabs. Reduced motion shows one still frame and steady stars, with no pause button.
 
 Left-aligned copy column: Hero Display two-tone headline, lede, `lg` primary + secondary buttons, then a row of three plain facts, each with a 16px green check icon. The copy has no entrance animation.
 
@@ -326,7 +326,7 @@ Hairline-ruled list of manual sections, 60px rows of Ink 500 text with a Field E
 ### Motion
 - Easing: `--ease-out-expo` (`cubic-bezier(0.16, 1, 0.3, 1)`) for the mobile menu, nav underlines and view transitions (`EASE_OUT_EXPO` in `src/scripts/animation.ts` mirrors it for Motion); 150ms ease-out for hover colour.
 - **Mobile menu:** animated with Motion (JavaScript), not CSS, so the close animation always finishes before the menu is hidden. See Navigation.
-- **Hero Earth:** one turn in 90 seconds, linear. See Dotted Earth Hero.
+- **Hero Earth:** one turn in 90 seconds, linear; stars twinkle over 4 to 9 seconds, ease-in-out. See Dotted Earth Hero.
 - **Scroll arrivals** (`.arrive`): artefacts only (the economy, land and unit panels and the manual index) fade up 18px from a 6px blur over the first 55% of their entry, driven by `animation-timeline: view()`. Content is visible by default; browsers without scroll timelines show it static.
 - **Page changes:** cross-document view transitions cross-fade in 220ms.
 - **Reduced motion:** every CSS animation and transition collapses to 0.01ms and view transitions are switched off. The mobile menu opens and closes instantly (`createToggle()` uses zero duration).
@@ -339,7 +339,7 @@ Hairline-ruled list of manual sections, 60px rows of Ink 500 text with a Field E
 - **Do** illustrate the game with real game data in game-styled panels: tables with resource dots, land bars, the tick strip.
 - **Do** set headings wide (112%+, 116–118% for display) with balanced wrapping, and keep labels sentence case at 12px/500.
 - **Do** give every page a clear route to Play now (`https://game.earthdoom.com/login`) in Signal Cyan, one primary per area.
-- **Do** keep motion to the hero Earth, scroll arrivals on artefacts and the mobile menu (no entrance animation on the hero copy), and keep everything readable and static under reduced motion.
+- **Do** keep motion to the hero Earth and its stars, scroll arrivals on artefacts and the mobile menu (no entrance animation on the hero copy), and keep everything readable and static under reduced motion.
 - **Do** write copy that sells the game: raids, rivals, taking land from real players.
 
 ### Don't:
