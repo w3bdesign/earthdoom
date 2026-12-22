@@ -25,8 +25,6 @@ const stars = Array.from({ length: 260 }, () => {
     opacity: (0.35 + random() * 0.4 + size * 0.25).toFixed(2),
   };
 });
-
-const drift = "transition-[translate] duration-700 ease-out";
 ---
 
 <section
@@ -35,7 +33,7 @@ const drift = "transition-[translate] duration-700 ease-out";
   aria-labelledby="hero-title"
 >
   <svg
-    class:list={["hero-stars absolute top-0 left-1/2 -z-30 h-250 w-650 -translate-x-1/2 fill-ink", drift]}
+    class="absolute top-0 left-1/2 -z-30 h-250 w-650 -translate-x-1/2 fill-ink"
     viewBox="0 0 2600 1000"
     aria-hidden="true"
   >
@@ -47,7 +45,7 @@ const drift = "transition-[translate] duration-700 ease-out";
     class="absolute -top-14 left-[62%] -z-20 aspect-square w-[min(118vw,38rem)] -translate-x-1/2 lg:top-1/2 lg:left-[82%] xl:left-[calc(50%+min(28vw,31rem))] lg:h-[112%] lg:w-auto lg:-translate-y-1/2"
     aria-hidden="true"
   >
-    <canvas class:list={["hero-globe block size-full", drift]}></canvas>
+    <canvas class="hero-globe block size-full"></canvas>
   </div>
 
   <!-- Scrim: navy up to where the headline ends (bright land passes behind it), then clear. -->
@@ -99,7 +97,6 @@ const drift = "transition-[translate] duration-700 ease-out";
 
   const hero = document.getElementById("hero")!;
   const globe = hero.querySelector<HTMLCanvasElement>(".hero-globe")!;
-  const stars = hero.querySelector<SVGElement>(".hero-stars")!;
   const button = hero.querySelector<HTMLButtonElement>(".hero-pause")!;
   let paused = false;
 
@@ -114,17 +111,4 @@ const drift = "transition-[translate] duration-700 ease-out";
     button.querySelector(".hero-pause-icon")!.classList.toggle("hidden", paused);
     button.querySelector(".hero-play-icon")!.classList.toggle("hidden", !paused);
   });
-
-  // Parallax: the globe leans a few pixels away from the mouse, the stars less.
-  const canLean = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
-  function lean(x: number, y: number) {
-    globe.style.translate = `${x * -16}px ${y * -10}px`;
-    stars.style.translate = `calc(-50% + ${x * -5}px) ${y * -3}px`;
-  }
-  hero.addEventListener("pointermove", (event) => {
-    if (!canLean.matches || paused) return;
-    const box = hero.getBoundingClientRect();
-    lean((event.clientX - box.left) / box.width - 0.5, (event.clientY - box.top) / box.height - 0.5);
-  });
-  hero.addEventListener("pointerleave", () => lean(0, 0));
 </script>
