@@ -25,6 +25,16 @@ const stars = Array.from({ length: 260 }, () => {
     opacity: (0.35 + random() * 0.4 + size * 0.25).toFixed(2),
   };
 });
+// One star in three twinkles, each at its own pace and starting point. These are larger
+// and brighter than the rest, or the change would not show through the scrim.
+const twinkles = stars.map((star, i) => {
+  if (i % 3) return undefined;
+  const seconds = 4 + random() * 5;
+  const delay = -random() * seconds;
+  star.r = Math.max(Number(star.r), 1.4).toFixed(2);
+  star.opacity = "0.95";
+  return `animation-duration:${seconds.toFixed(1)}s;animation-delay:${delay.toFixed(1)}s`;
+});
 ---
 
 <section
@@ -37,7 +47,18 @@ const stars = Array.from({ length: 260 }, () => {
     viewBox="0 0 2600 1000"
     aria-hidden="true"
   >
-    {stars.map((star) => <circle cx={star.x} cy={star.y} r={star.r} opacity={star.opacity} />)}
+    {
+      stars.map((star, i) => (
+        <circle
+          cx={star.x}
+          cy={star.y}
+          r={star.r}
+          opacity={star.opacity}
+          class={twinkles[i] && "twinkle"}
+          style={twinkles[i]}
+        />
+      ))
+    }
   </svg>
 
   <!-- The globe, drawn by src/scripts/earth.ts. -->
@@ -92,6 +113,23 @@ const stars = Array.from({ length: 260 }, () => {
   </button>
 </section>
 
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .twinkle {
+      animation: twinkle 6s ease-in-out infinite;
+    }
+    #hero[data-paused] .twinkle {
+      animation-play-state: paused;
+    }
+  }
+  /* Starts and ends at the star's own opacity attribute. */
+  @keyframes twinkle {
+    50% {
+      opacity: 0.15;
+    }
+  }
+</style>
+
 <script>
   import { mountEarth } from "../../scripts/earth";
 
@@ -107,6 +145,7 @@ const stars = Array.from({ length: 260 }, () => {
   button.addEventListener("click", () => {
     paused = !paused;
     earth.setPaused(paused);
+    hero.toggleAttribute("data-paused", paused); // stops the stars too
     button.ariaLabel = paused ? "Play the background animation" : "Pause the background animation";
     button.querySelector(".hero-pause-icon")!.classList.toggle("hidden", paused);
     button.querySelector(".hero-play-icon")!.classList.toggle("hidden", !paused);
