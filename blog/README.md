@@ -56,8 +56,10 @@ The site is fully static. Run `npm run build` and upload the **contents** of `di
 │   │   └── Manual/         # Manual text (ManualSections.js), section ids, damage table
 │   ├── content/blog/       # Blog posts (Markdown / MDX)
 │   ├── data/game.ts        # Game facts quoted on the home page (costs, ETAs, attack timing)
+│   ├── data/land.ts        # Land map for the dotted Earth in the hero
 │   ├── layouts/            # BaseLayout (every page) and BlogPost
 │   ├── pages/              # Routes: /, /manual, /about, /blog, /404, /rss.xml
+│   ├── scripts/            # Menu animation helper and the hero's dotted Earth (canvas)
 │   ├── styles/global.css   # Design tokens (@theme) and .prose; everything else is utilities
 │   └── consts.ts           # Site title, description, Play URL, nav links
 ├── PRODUCT.md              # Product and audience notes used for design work
@@ -69,6 +71,7 @@ The site is fully static. Run `npm run build` and upload the **contents** of `di
 
 - Game numbers on the home page come from `src/data/game.ts`. Keep them in step with the game and the manual.
 - The manual text lives in `src/components/Manual/ManualSections.js`; section anchors (`/manual/#getting-started`) are generated from the titles.
+- The land map for the dotted Earth is derived from NASA's [Blue Marble](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/) imagery (credit: NASA Earth Observatory).
 - The blog is not linked from the navigation yet, and its posts are still placeholders.
 
 ## Design checks
