@@ -41,7 +41,9 @@ This file provides guidance to agents when working with code in this repository.
 
 ```bash
 # Blog (run from blog/ directory)
-npm run check        # Astro validation
+npm run check             # Astro validation
+npm run test:e2e:install  # Download Chromium for Playwright (once)
+npm run test:e2e          # Playwright e2e + axe scans in e2e/; builds and previews the site on port 4322
 
 # Game (run from game/ directory)
 npm test                 # Vitest (vitest run)
@@ -57,7 +59,7 @@ npm run prisma:generate  # Manual Prisma generation
 
 - `ci.yml`: one `Checks` job for the game (lint, typecheck, format). No build job: Vercel builds every push
 - `test.yml`: Vitest + Codecov
-- `blog.yml`: `astro check` + build
+- `blog.yml`: `astro check` + build + Playwright e2e against that build
 - `semgrep.yml`: Semgrep SAST (`p/default`, `p/typescript`, `p/react`, `p/nextjs`), SARIF to code scanning; ignores in `.semgrepignore`
 - These run on PRs and on pushes to `master` only (not `develop`, to avoid running twice for an open PR), and are meant to be required status checks on `master`. Run the same commands locally before pushing
 - Actions are pinned to commit SHAs with a version comment; Renovate updates them

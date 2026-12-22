@@ -35,6 +35,8 @@ The site is served at `http://localhost:4321/`.
 | `npm run build`   | Build the production site to `./dist/`              |
 | `npm run preview` | Preview the built site locally                      |
 | `npm run check`   | Type-check the project (`astro check`)              |
+| `npm run test:e2e:install` | Download Chromium for the end-to-end tests (once) |
+| `npm run test:e2e` | Build the site and run the Playwright tests in `e2e/` |
 
 ## Deploying
 
@@ -62,6 +64,7 @@ The site is fully static. Run `npm run build` and upload the **contents** of `di
 │   ├── scripts/            # Menu animation helper and the hero's dotted Earth (canvas)
 │   ├── styles/global.css   # Design tokens (@theme) and .prose; everything else is utilities
 │   └── consts.ts           # Site title, description, Play URL, nav links
+├── e2e/                    # Playwright end-to-end tests
 ├── PRODUCT.md              # Product and audience notes used for design work
 ├── DESIGN.md               # The site's design system
 └── astro.config.mjs
