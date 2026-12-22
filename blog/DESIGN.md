@@ -307,7 +307,7 @@ The parent's table spec (`.data-table`): 40px Raised header row with 12px Muted 
 ### Dotted Earth Hero (signature)
 A 2D canvas (`src/scripts/earth.ts`) draws the globe: land as Signal Cyan dots from a real land map (`src/data/land.ts`), sea as sparse faint dots, on a dark navy sphere lit from the upper right with a thin rim light on that side. It opens on Europe and Africa and makes one turn in 90 seconds. Behind it is a fixed field of small stars (inline SVG, generated at build time). From 1024px the globe is slightly taller than the hero, sits right of centre and is cropped by the right edge; below that it sits above the copy.
 
-With a mouse, the globe shifts up to 8px and the stars less, away from the pointer. A 40px pause button sits in the bottom-right corner (WCAG 2.2.2). The globe stops drawing off screen and in hidden tabs. Reduced motion shows one still frame with no pause button and no pointer movement.
+A 40px pause button sits in the bottom-right corner (WCAG 2.2.2). The globe stops drawing off screen and in hidden tabs. Reduced motion shows one still frame with no pause button.
 
 Left-aligned copy column: Hero Display two-tone headline, lede, `lg` primary + secondary buttons, then a row of three plain facts, each with a 16px green check icon. The copy has no entrance animation.
 
@@ -326,7 +326,7 @@ Hairline-ruled list of manual sections, 60px rows of Ink 500 text with a Field E
 ### Motion
 - Easing: `--ease-out-expo` (`cubic-bezier(0.16, 1, 0.3, 1)`) for the mobile menu, nav underlines and view transitions (`EASE_OUT_EXPO` in `src/scripts/animation.ts` mirrors it for Motion); 150ms ease-out for hover colour.
 - **Mobile menu:** animated with Motion (JavaScript), not CSS, so the close animation always finishes before the menu is hidden. See Navigation.
-- **Hero Earth:** one turn in 90 seconds, linear; pointer shift eases over 700ms. See Dotted Earth Hero.
+- **Hero Earth:** one turn in 90 seconds, linear. See Dotted Earth Hero.
 - **Scroll arrivals** (`.arrive`): artefacts only (the economy, land and unit panels and the manual index) fade up 18px from a 6px blur over the first 55% of their entry, driven by `animation-timeline: view()`. Content is visible by default; browsers without scroll timelines show it static.
 - **Page changes:** cross-document view transitions cross-fade in 220ms.
 - **Reduced motion:** every CSS animation and transition collapses to 0.01ms and view transitions are switched off. The mobile menu opens and closes instantly (`createToggle()` uses zero duration).
