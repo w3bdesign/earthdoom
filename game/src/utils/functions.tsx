@@ -205,32 +205,11 @@ export const renderIncomeData = (paPlayer: PaUserWithConstruct) => {
 
   const tax = 20;
   const extraTitanium = paPlayer.r_immetal ? 1 : 0;
-  const extraCrystal = paPlayer.r_imcrystal ? 1 : 0;
 
   const civilians = paPlayer.civilians || 1000;
   const metalroid = paPlayer.asteroid_metal;
 
-  console.log("Extra crystal:", extraCrystal);
-
   const incomeCredits = Math.floor((civilians * tax) / 100);
-
-  const incomeCreditsWithTest =
-    extraCrystal === 1
-      ? incomeCredits + Math.floor(incomeCredits * 0.1)
-      : incomeCredits;
-
-  console.log("Extra crystal bonus:", incomeCreditsWithTest);
-
-  /*
-
-  const incomeCreditsWithBonus =
-    extraCrystal === 1
-      ? incomeCredits + Math.floor(incomeCredits * 0.1)
-      : incomeCredits;
-
-      */
-
-  const incomeCreditsWithBonus = incomeCredits;
 
   const incomeTitanium =
     metalroid * 60 + (extraTitanium === 1 ? Math.floor(metalroid * 0.1) : 0);
@@ -241,7 +220,7 @@ export const renderIncomeData = (paPlayer: PaUserWithConstruct) => {
     datasets: [
       {
         label: "Income",
-        data: [incomeTitanium, incomeCreditsWithBonus, incomeEnergy],
+        data: [incomeTitanium, incomeCredits, incomeEnergy],
         backgroundColor: ["rgba(59, 113, 202, 1)"],
         borderColor: ["rgba(255,255,255,1)"],
         borderWidth: 2,

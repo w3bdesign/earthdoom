@@ -1,6 +1,9 @@
 import type React from "react";
+import { useState } from "react";
 import { Bar } from "react-chartjs-2";
 import { Chart, registerables } from "chart.js";
+
+import { formatNumber } from "@/utils/functions";
 
 export interface ChartData {
   labels: string[];
@@ -30,6 +33,11 @@ const AXIS = { color: "#9aa9bc", font: { family: "inherit" } };
 
 const BarChart: React.FC<Props> = ({ chartData }) => {
   const { labels } = chartData;
+  const [reducedMotion] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
 
   const data = {
     labels,
@@ -45,6 +53,7 @@ const BarChart: React.FC<Props> = ({ chartData }) => {
   const options = {
     responsive: true,
     maintainAspectRatio: false,
+    ...(reducedMotion && { animation: false as const }),
     plugins: {
       legend: { display: false },
       title: { display: false, text: "Income" },
@@ -79,6 +88,18 @@ const BarChart: React.FC<Props> = ({ chartData }) => {
         aria-label="Income per tick by resource"
         role="img"
       />
+      {/* The same numbers for screen readers, which can't read the canvas */}
+      <table className="sr-only">
+        <caption>Income per tick</caption>
+        <tbody>
+          {labels.map((label, index) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              <td>{formatNumber(chartData.datasets[0]?.data[index] ?? 0)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 };

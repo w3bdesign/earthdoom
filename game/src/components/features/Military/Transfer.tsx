@@ -15,7 +15,7 @@ import type { FC, FormEvent } from "react";
 import type { PaPlayer } from "@/types/player";
 
 import { Button, ToastComponent } from "@/components/ui";
-import Field, { INPUT_CLASS } from "@/components/ui/Field";
+import Field, { hintId, INPUT_CLASS } from "@/components/ui/Field";
 import Panel from "@/components/ui/Panel";
 
 import SegmentedControl, { type SegmentOption } from "./SegmentedControl";
@@ -233,7 +233,7 @@ const Transfer: FC<ITransferProps> = ({ paPlayer }) => {
                       clearErrorAnd(setAmount)(event.target.value)
                     }
                     aria-invalid={!!error}
-                    aria-describedby={error ? "transfer-error" : undefined}
+                    aria-describedby={`${error ? "transfer-error " : ""}${hintId("transfer-amount")}`}
                     className={INPUT_CLASS}
                   />
                   <Button

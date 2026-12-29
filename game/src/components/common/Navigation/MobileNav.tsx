@@ -10,6 +10,7 @@ import {
   TAB_BAR_HREFS,
   TAB_BAR_LABELS,
 } from "../Header/constants/LINKS";
+import Modal from "@/components/ui/Modal";
 import NavLink from "./NavLink";
 import { isActive, navLinkState } from "./isActive";
 
@@ -23,8 +24,7 @@ interface MobileNavProps {
 const MobileNav = ({ unreadMail = 0, onIntent }: MobileNavProps) => {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const moreRef = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLDialogElement>(null);
 
   const tabs = TAB_BAR_HREFS.map((href) =>
     LINKS.find((link) => link.href === href),
@@ -34,18 +34,14 @@ const MobileNav = ({ unreadMail = 0, onIntent }: MobileNavProps) => {
 
   useEffect(() => {
     if (!open) return;
-    sheetRef.current?.querySelector<HTMLElement>("a, button")?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    // The sheet is hidden from 768px; left open there it would block the whole page
+    const wide = window.matchMedia("(min-width: 768px)");
+    const onChange = () => sheetRef.current?.close();
+    wide.addEventListener("change", onChange);
+    return () => wide.removeEventListener("change", onChange);
   }, [open]);
 
-  const close = () => {
-    setOpen(false);
-    moreRef.current?.focus();
-  };
+  const close = () => sheetRef.current?.close();
 
   const tabClass = (active: boolean) =>
     `relative flex flex-1 flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium ${
@@ -55,35 +51,26 @@ const MobileNav = ({ unreadMail = 0, onIntent }: MobileNavProps) => {
   return (
     <div className="md:hidden">
       {open && (
-        <>
-          <div
-            aria-hidden
-            className="fixed inset-0 z-40 bg-black/60"
-            onClick={close}
-          />
-          <div
-            ref={sheetRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="All pages"
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-2xl border-t border-line-strong bg-panel px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-sheet"
-          >
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-base font-semibold">All pages</h2>
-              <button
-                type="button"
-                onClick={close}
-                aria-label="Close"
-                className="grid h-10 w-10 place-items-center rounded-md text-muted hover:bg-white/5 hover:text-ink"
-              >
-                <LuX aria-hidden className="h-5 w-5" />
-              </button>
-            </div>
-            <nav aria-label="All pages" className="flex flex-col gap-4">
-              {[
-                ...LINK_GROUPS,
-                { id: "account" as const, label: "Account" },
-              ].map((group) => (
+        <Modal
+          ref={sheetRef}
+          onClose={() => setOpen(false)}
+          aria-label="All pages"
+          className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border-t border-line-strong bg-panel px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] text-ink shadow-sheet backdrop:bg-black/60"
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-base font-semibold">All pages</h2>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close"
+              className="grid h-10 w-10 place-items-center rounded-md text-muted hover:bg-white/5 hover:text-ink"
+            >
+              <LuX aria-hidden className="h-5 w-5" />
+            </button>
+          </div>
+          <nav aria-label="All pages" className="flex flex-col gap-4">
+            {[...LINK_GROUPS, { id: "account" as const, label: "Account" }].map(
+              (group) => (
                 <div key={group.id}>
                   <h3 className="mb-1 px-3 text-xs font-medium text-muted">
                     {group.label}
@@ -94,17 +81,17 @@ const MobileNav = ({ unreadMail = 0, onIntent }: MobileNavProps) => {
                         <NavLink
                           link={link}
                           {...navLinkState(link.href, pathname, unreadMail)}
-                          onNavigate={() => setOpen(false)}
+                          onNavigate={close}
                           onIntent={onIntent}
                         />
                       </li>
                     ))}
                   </ul>
                 </div>
-              ))}
-            </nav>
-          </div>
-        </>
+              ),
+            )}
+          </nav>
+        </Modal>
       )}
       <nav
         aria-label="Primary"
@@ -138,11 +125,10 @@ const MobileNav = ({ unreadMail = 0, onIntent }: MobileNavProps) => {
           );
         })}
         <button
-          ref={moreRef}
           type="button"
           aria-expanded={open}
           aria-haspopup="dialog"
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => setOpen(true)}
           className={tabClass(open || moreActive)}
         >
           <LuEllipsis aria-hidden className="h-5 w-5" />

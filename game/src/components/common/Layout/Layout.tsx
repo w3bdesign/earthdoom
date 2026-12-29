@@ -49,9 +49,9 @@ const Layout = ({ paPlayer, children }: ILayoutProps) => {
       >
         Skip to content
       </a>
-      <div className="min-h-screen bg-ground text-ink">
+      <div className="min-h-dvh bg-ground text-ink">
         <Sidebar unreadMail={unreadMail} onIntent={prefetchForHref} />
-        <div className="flex min-h-screen flex-col md:pl-16 lg:pl-60">
+        <div className="flex min-h-dvh flex-col md:pl-16 lg:pl-60">
           <header className="flex h-12 items-center justify-between border-b border-line bg-rail px-4 md:hidden">
             <Link
               href="/"

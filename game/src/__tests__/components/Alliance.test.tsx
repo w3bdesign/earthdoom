@@ -9,14 +9,6 @@ vi.mock("../../components/ui/notifications/ToastComponent", () => ({
   ToastComponent: vi.fn(),
 }));
 
-// Mock the ConfirmationToast
-const mockShowConfirmationToast = vi.fn();
-vi.mock("../../components/ui/notifications/ConfirmationToast", () => ({
-  __esModule: true,
-  showConfirmationToast: (props: unknown) => mockShowConfirmationToast(props),
-  default: (props: unknown) => mockShowConfirmationToast(props),
-}));
-
 // Mock the API
 const mockCreateAlliance = vi.fn();
 const mockJoinAlliance = vi.fn();
@@ -165,19 +157,17 @@ describe("Alliance Component", () => {
     expect(screen.getByText("Join alliance")).toBeInTheDocument();
   });
 
-  it("calls showConfirmationToast when leave button is clicked", () => {
+  it("stays in the alliance when leaving is cancelled", () => {
     const playerWithTag = { ...mockPlayer, tag: "TEST" };
     render(<Alliance paPlayer={playerWithTag} paTag={mockTags} />);
 
-    const leaveButton = screen.getByRole("button", { name: "Leave alliance" });
-    fireEvent.click(leaveButton);
-
-    expect(mockShowConfirmationToast).toHaveBeenCalledWith({
-      message: "Are you sure you want to leave your alliance?",
-      onConfirm: expect.any(Function),
-      confirmText: "Leave",
-      cancelText: "Cancel",
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Leave alliance" }));
+    expect(
+      screen.getByRole("dialog", { name: "Leave alliance?" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(mockLeaveAlliance).not.toHaveBeenCalled();
   });
 
   it("displays leader status when player is alliance leader", () => {
@@ -203,7 +193,11 @@ describe("Alliance Component", () => {
     expect(createInput).toHaveAttribute("title", "Please enter letters only");
 
     const joinInput = screen.getByLabelText("Alliance password");
-    expect(joinInput).toHaveAttribute("pattern", "[A-Za-z]+");
-    expect(joinInput).toHaveAttribute("title", "Please enter letters only");
+    // Passwords are UUIDs, so a letters-only pattern would reject them
+    expect(joinInput).not.toHaveAttribute("pattern");
+    fireEvent.change(joinInput, {
+      target: { value: "0b9f3c1e-5a1d-4a53-9c55-2f1c7c0e6a11" },
+    });
+    expect(joinInput).toBeValid();
   });
 });

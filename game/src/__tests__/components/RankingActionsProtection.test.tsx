@@ -6,10 +6,6 @@ vi.mock("@/components/ui/tables/constants/NEWBIE_PROTECTION", () => ({
   ENABLE_NEWBIE_PROTECTION: true,
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
-}));
-
 vi.mock("@clerk/nextjs", () => ({
   useUser: () => ({ user: { username: "CurrentUser" } }),
 }));
@@ -40,7 +36,7 @@ describe("RankingActions with newbie protection on", () => {
       />,
     );
     expect(
-      screen.getByRole("button", { name: "Attack Veteran" }),
-    ).toBeEnabled();
+      screen.getByRole("link", { name: "Attack Veteran" }),
+    ).toBeInTheDocument();
   });
 });

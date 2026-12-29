@@ -128,10 +128,14 @@ describe("InfiltrationPanel", () => {
   it("does not scan without a nick or without enough energy", () => {
     const { rerender } = render(<InfiltrationPanel paPlayer={makePlayer()} />);
     fireEvent.click(scanButton("basic infiltration")!);
-    expect(ToastComponent).toHaveBeenLastCalledWith({
-      message: "Enter the nick of the player to spy on",
-      type: "error",
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter the nick of the player to spy on",
+    );
+    expect(screen.getByLabelText("Target nick")).toBeInvalid();
+    fireEvent.change(screen.getByLabelText("Target nick"), {
+      target: { value: "r" },
     });
+    expect(screen.queryByRole("alert")).toBeNull();
 
     rerender(
       <InfiltrationPanel
@@ -141,10 +145,7 @@ describe("InfiltrationPanel", () => {
       />,
     );
     fireEvent.click(scanButton("basic infiltration")!);
-    expect(ToastComponent).toHaveBeenLastCalledWith({
-      message: "Not enough energy",
-      type: "error",
-    });
+    expect(screen.getByRole("alert")).toHaveTextContent("Not enough energy");
     expect(mockScan).not.toHaveBeenCalled();
   });
 

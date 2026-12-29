@@ -1,15 +1,7 @@
 import { type ComponentProps } from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import RankingActions from "../../components/ui/tables/RankingActions";
 import { createMockPaPlayer } from "../../test-utils/players";
-
-const mockPush = vi.fn();
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: mockPush,
-  }),
-}));
 
 vi.mock("@clerk/nextjs", () => ({
   useUser: () => ({
@@ -49,38 +41,33 @@ describe("RankingActions", () => {
   it('shows "You" instead of actions for the current user', () => {
     render(<RankingActions {...defaultProps} playerNick="CurrentUser" />);
     expect(screen.getByText("You")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("renders mail button for other players", () => {
     render(<RankingActions {...defaultProps} />);
-    const mailButton = screen.getByRole("button", { name: "Mail OtherPlayer" });
+    const mailButton = screen.getByRole("link", { name: "Mail OtherPlayer" });
     expect(mailButton).toHaveTextContent("Mail");
   });
 
-  it("navigates to mail page when mail button is clicked", () => {
+  it("links mail to mail page", () => {
     render(<RankingActions {...defaultProps} />);
-    fireEvent.click(screen.getByRole("button", { name: "Mail OtherPlayer" }));
-    expect(mockPush).toHaveBeenCalledWith("/mail?nick=OtherPlayer");
+    expect(
+      screen.getByRole("link", { name: "Mail OtherPlayer" }),
+    ).toHaveAttribute("href", "/mail?nick=OtherPlayer");
   });
 
   it("URL-encodes nicks with reserved characters in every action", () => {
     render(<RankingActions {...defaultProps} playerNick="A&B x+y" />);
-    fireEvent.click(screen.getByRole("button", { name: /^Mail/ }));
-    fireEvent.click(screen.getByRole("button", { name: /^Spy/ }));
-    fireEvent.click(screen.getByRole("button", { name: /^Attack/ }));
-    fireEvent.click(screen.getByRole("button", { name: /^Defend/ }));
-
-    expect(mockPush).toHaveBeenNthCalledWith(1, "/mail?nick=A%26B%20x%2By");
-    expect(mockPush).toHaveBeenNthCalledWith(2, "/spying?target=A%26B%20x%2By");
-    expect(mockPush).toHaveBeenNthCalledWith(
-      3,
+    const hrefs = screen
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    expect(hrefs).toEqual([
+      "/mail?nick=A%26B%20x%2By",
+      "/spying?target=A%26B%20x%2By",
       "/military?target=A%26B%20x%2By&action=attack",
-    );
-    expect(mockPush).toHaveBeenNthCalledWith(
-      4,
       "/military?target=A%26B%20x%2By&action=defend",
-    );
+    ]);
     // Round-trips through URLSearchParams back to the exact nick
     expect(new URLSearchParams("nick=A%26B%20x%2By").get("nick")).toBe(
       "A&B x+y",
@@ -90,38 +77,36 @@ describe("RankingActions", () => {
   it("renders attack and defend buttons when player has troops", () => {
     render(<RankingActions {...defaultProps} />);
     expect(
-      screen.getByRole("button", { name: "Attack OtherPlayer" }),
+      screen.getByRole("link", { name: "Attack OtherPlayer" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Defend OtherPlayer" }),
+      screen.getByRole("link", { name: "Defend OtherPlayer" }),
     ).toBeInTheDocument();
   });
 
   it("does not render attack and defend buttons when player has no troops", () => {
     render(<RankingActions {...defaultProps} currentPlayer={noTroops} />);
-    expect(screen.queryByRole("button", { name: /^Attack/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Defend/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Attack/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Defend/ })).toBeNull();
   });
 
-  it("navigates to military attack page when attack button is clicked", () => {
+  it("links attack to military attack page", () => {
     render(<RankingActions {...defaultProps} />);
-    fireEvent.click(screen.getByRole("button", { name: "Attack OtherPlayer" }));
-    expect(mockPush).toHaveBeenCalledWith(
-      "/military?target=OtherPlayer&action=attack",
-    );
+    expect(
+      screen.getByRole("link", { name: "Attack OtherPlayer" }),
+    ).toHaveAttribute("href", "/military?target=OtherPlayer&action=attack");
   });
 
-  it("navigates to military defend page when defend button is clicked", () => {
+  it("links defend to military defend page", () => {
     render(<RankingActions {...defaultProps} />);
-    fireEvent.click(screen.getByRole("button", { name: "Defend OtherPlayer" }));
-    expect(mockPush).toHaveBeenCalledWith(
-      "/military?target=OtherPlayer&action=defend",
-    );
+    expect(
+      screen.getByRole("link", { name: "Defend OtherPlayer" }),
+    ).toHaveAttribute("href", "/military?target=OtherPlayer&action=defend");
   });
 
   it("uses icons, not emoji, for the actions", () => {
     render(<RankingActions {...defaultProps} />);
-    screen.getAllByRole("button").forEach((button) => {
+    screen.getAllByRole("link").forEach((button) => {
       expect(button.querySelector("svg")).toBeInTheDocument();
       expect(button.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
     });
@@ -130,13 +115,13 @@ describe("RankingActions", () => {
   it("still shows mail button even with no troops", () => {
     render(<RankingActions {...defaultProps} currentPlayer={noTroops} />);
     expect(
-      screen.getByRole("button", { name: "Mail OtherPlayer" }),
+      screen.getByRole("link", { name: "Mail OtherPlayer" }),
     ).toBeInTheDocument();
   });
 
   it("gives every action a tooltip that matches its name", () => {
     render(<RankingActions {...defaultProps} />);
-    screen.getAllByRole("button").forEach((button) => {
+    screen.getAllByRole("link").forEach((button) => {
       expect(button).toHaveAttribute(
         "title",
         button.getAttribute("aria-label"),
@@ -144,17 +129,18 @@ describe("RankingActions", () => {
     });
   });
 
-  it("attack button is not disabled when newbie protection is off (ENABLE_NEWBIE_PROTECTION = false)", () => {
+  it("attack stays a link when newbie protection is off (ENABLE_NEWBIE_PROTECTION = false)", () => {
     render(<RankingActions {...defaultProps} newbie={50} />);
     expect(
-      screen.getByRole("button", { name: "Attack OtherPlayer" }),
-    ).not.toBeDisabled();
+      screen.getByRole("link", { name: "Attack OtherPlayer" }),
+    ).toBeInTheDocument();
   });
 
-  it("navigates to the spying page when spy button is clicked, even with no troops", () => {
+  it("links spy to the spying page, even with no troops", () => {
     render(<RankingActions {...defaultProps} currentPlayer={noTroops} />);
-    fireEvent.click(screen.getByRole("button", { name: "Spy on OtherPlayer" }));
-    expect(mockPush).toHaveBeenCalledWith("/spying?target=OtherPlayer");
+    expect(
+      screen.getByRole("link", { name: "Spy on OtherPlayer" }),
+    ).toHaveAttribute("href", "/spying?target=OtherPlayer");
   });
 
   it("defaults to no newbie protection when the flag is omitted", () => {
@@ -165,7 +151,7 @@ describe("RankingActions", () => {
     } as unknown as ComponentProps<typeof RankingActions>;
     render(<RankingActions {...props} />);
     expect(
-      screen.getByRole("button", { name: "Attack OtherPlayer" }),
-    ).toBeEnabled();
+      screen.getByRole("link", { name: "Attack OtherPlayer" }),
+    ).toBeInTheDocument();
   });
 });

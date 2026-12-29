@@ -25,10 +25,12 @@ vi.mock("next/link", () => ({
   default: ({
     children,
     href,
+    prefetch: _prefetch,
     ...props
   }: {
     children: React.ReactNode;
     href: string;
+    prefetch?: boolean;
     [key: string]: unknown;
   }) => (
     <a href={href} {...props}>
@@ -122,26 +124,16 @@ describe("Country page", () => {
   });
 
   it("renders spying and mail links for each player", () => {
-    mockGetAll.mockReturnValue({ data: [player({ id: 42 })] });
+    mockGetAll.mockReturnValue({ data: [player({ nick: "A&B" })] });
     render(<Country />);
-    expect(
-      screen.getByRole("link", { name: "Spy on Player1" }),
-    ).toHaveAttribute("href", "/spy?id=42");
-    expect(screen.getByRole("link", { name: "Mail Player1" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Spy on A&B" })).toHaveAttribute(
       "href",
-      "/mail?id=42",
+      "/spying?target=A%26B",
     );
-  });
-
-  it("alerts the player id when a spy or mail link is clicked", () => {
-    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
-    mockGetAll.mockReturnValue({ data: [player({ id: 42 })] });
-    render(<Country />);
-    fireEvent.click(screen.getByRole("link", { name: "Spy on Player1" }));
-    fireEvent.click(screen.getByRole("link", { name: "Mail Player1" }));
-    expect(alertSpy).toHaveBeenCalledTimes(2);
-    expect(alertSpy).toHaveBeenCalledWith(42);
-    alertSpy.mockRestore();
+    expect(screen.getByRole("link", { name: "Mail A&B" })).toHaveAttribute(
+      "href",
+      "/mail?nick=A%26B",
+    );
   });
 
   it("accepts typed integers and ignores non-numeric input", () => {

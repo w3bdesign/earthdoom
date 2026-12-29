@@ -1,17 +1,13 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { api } from "@/utils/api";
 
-import type { FC, ChangeEvent, FormEvent } from "react";
+import type { FC, FormEvent } from "react";
 
 import { Button, ToastComponent } from "@/components/ui";
 import Field, { INPUT_CLASS } from "@/components/ui/Field";
 
 interface INewMailProps {
   recipient: string;
-}
-
-interface IHandleInputChange {
-  (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): void;
 }
 
 /**
@@ -22,13 +18,13 @@ interface IHandleInputChange {
  */
 const NewMail: FC<INewMailProps> = ({ recipient }) => {
   const ctx = api.useUtils();
-  const [mailContent, setMailContent] = useState("");
-  const [mailHeader, setMailHeader] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
 
   const { mutate: sendMail, isPending: isLoading } =
     api.paMail.sendMail.useMutation({
       onSuccess: async () => {
+        // Only now: a mail that failed to send stays in the form
+        formRef.current?.reset();
         ToastComponent({ message: "Mail sent!", type: "success" });
         await Promise.all([
           ctx.paMail.getAllMailByNick.invalidate(),
@@ -40,22 +36,14 @@ const NewMail: FC<INewMailProps> = ({ recipient }) => {
       },
     });
 
-  const handleInputMailContentChange: IHandleInputChange = (event) => {
-    setMailContent(event.target.value);
-  };
-
-  const handleInputMailHeaderChange: IHandleInputChange = (event) => {
-    setMailHeader(event.target.value);
-  };
-
   const handleMailSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    formRef.current?.reset();
+    const data = new FormData(event.currentTarget);
 
     sendMail({
       nick: recipient,
-      news: mailContent,
-      header: mailHeader,
+      news: String(data.get("news")),
+      header: String(data.get("header")),
     });
   };
 
@@ -78,8 +66,7 @@ const NewMail: FC<INewMailProps> = ({ recipient }) => {
         <input
           type="text"
           id="title"
-          name="attack"
-          onChange={handleInputMailHeaderChange}
+          name="header"
           className={INPUT_CLASS}
           maxLength={200}
           required
@@ -88,9 +75,8 @@ const NewMail: FC<INewMailProps> = ({ recipient }) => {
       <Field label="Content" htmlFor="content">
         <textarea
           id="content"
-          name="attack"
+          name="news"
           rows={5}
-          onChange={handleInputMailContentChange}
           className={`${INPUT_CLASS} h-auto py-2`}
           maxLength={5000}
           required

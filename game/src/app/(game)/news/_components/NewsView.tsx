@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { format } from "date-fns";
 import { useUser } from "@clerk/nextjs";
 
@@ -14,6 +15,7 @@ import NewsTable from "@/components/features/News/NewsTable";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import PageHeader from "@/components/ui/PageHeader";
 import Panel from "@/components/ui/Panel";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui";
 import { CombatReport } from "@/components/features/News";
 import { isJSON } from "@/utils/functions";
@@ -85,19 +87,19 @@ const renderNews = (
 const News = () => {
   const ctx = api.useUtils();
   const { user, isSignedIn } = useUser();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  if (!isSignedIn || !user.username) {
-    return null;
-  }
-  const nick = user.username;
+  const nick = (isSignedIn && user.username) || "";
 
-  const { data: paNews, isLoading } = api.paNews.getAllNewsByUserId.useQuery({
-    nick: user.username,
-  });
+  const { data: paNews, isLoading } = api.paNews.getAllNewsByUserId.useQuery(
+    { nick },
+    { enabled: !!nick },
+  );
 
-  const { data: paPlayer } = api.paUsers.getPlayerByNick.useQuery({
-    nick: user.username,
-  });
+  const { data: paPlayer } = api.paUsers.getPlayerByNick.useQuery(
+    { nick },
+    { enabled: !!nick },
+  );
 
   const { mutate: deleteAllNews, isPending: isDeletingAll } =
     api.paNews.deleteAllNews.useMutation({
@@ -115,6 +117,10 @@ const News = () => {
         settle: () => ctx.paNews.getAllNewsByUserId.invalidate(),
       }),
     });
+
+  if (!nick) {
+    return null;
+  }
 
   if (!paNews || !paPlayer) {
     return (
@@ -137,6 +143,7 @@ const News = () => {
       }
 
       return {
+        id: report.id,
         title: news.title,
         defenders: news.defenders,
         attackers: news.attackers,
@@ -158,7 +165,7 @@ const News = () => {
               <Button
                 disabled={isDeletingAll}
                 variant="danger"
-                onClick={() => deleteAllNews({ nick })}
+                onClick={() => setConfirmingDelete(true)}
               >
                 Delete all
               </Button>
@@ -167,16 +174,24 @@ const News = () => {
         />
         <div className="flex flex-col gap-4">
           <Panel flush>
-            {paNews &&
-              renderNews(isLoading, paNews, isDeletingAll, user.username)}
+            {paNews && renderNews(isLoading, paNews, isDeletingAll, nick)}
           </Panel>
           {combatReports &&
-            combatReports.map((report) =>
-              report?.title ? (
-                <CombatReport key={report.title} {...report} />
-              ) : null,
-            )}
+            combatReports.map((report) => {
+              if (!report?.title) return null;
+              const { id, ...content } = report;
+              return <CombatReport key={id} {...content} />;
+            })}
         </div>
+        {confirmingDelete && (
+          <ConfirmDialog
+            title="Delete all news?"
+            message="This also deletes your combat reports. It can not be undone."
+            confirmText="Delete"
+            onConfirm={() => deleteAllNews({ nick })}
+            onClose={() => setConfirmingDelete(false)}
+          />
+        )}
       </Layout>
     </>
   );

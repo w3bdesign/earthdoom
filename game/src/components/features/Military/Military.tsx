@@ -14,7 +14,7 @@ import type { FC, FormEvent } from "react";
 import type { PaPlayer } from "@/types/player";
 
 import { Button, ToastComponent } from "@/components/ui";
-import Field, { INPUT_CLASS } from "@/components/ui/Field";
+import Field, { hintId, INPUT_CLASS } from "@/components/ui/Field";
 import Panel from "@/components/ui/Panel";
 
 import SegmentedControl, { type SegmentOption } from "./SegmentedControl";
@@ -245,7 +245,7 @@ const Military: FC<IMilitaryProps> = ({
             value={target}
             onChange={(event) => clearErrorAnd(setTarget)(event.target.value)}
             aria-invalid={!!error}
-            aria-describedby={error ? "military-error" : undefined}
+            aria-describedby={`${error ? "military-error " : ""}${hintId("military-target")}`}
             className={INPUT_CLASS}
           />
         </Field>
