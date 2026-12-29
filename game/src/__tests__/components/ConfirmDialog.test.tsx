@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -32,6 +33,24 @@ describe("ConfirmDialog", () => {
     const { dialog } = setup();
     expect(dialog.open).toBe(true);
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+  });
+
+  it("opens once when effects run twice", () => {
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+    render(
+      <StrictMode>
+        <ConfirmDialog
+          title="Delete it?"
+          message="It can not be undone."
+          confirmText="Delete"
+          onConfirm={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </StrictMode>,
+    );
+    expect(screen.getByRole<HTMLDialogElement>("dialog").open).toBe(true);
+    expect(showModal).toHaveBeenCalledTimes(1);
+    showModal.mockRestore();
   });
 
   it("closes, then confirms", () => {

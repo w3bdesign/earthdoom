@@ -46,6 +46,13 @@ describe("BarChart", () => {
     ],
   };
 
+  it("shows 0 for a resource without a number", () => {
+    const { getByRole } = render(
+      <BarChart chartData={{ ...mockChartData, datasets: [] }} />,
+    );
+    expect(getByRole("row", { name: "Titanium 0" })).toBeInTheDocument();
+  });
+
   it("renders the bar chart component", () => {
     const { getByTestId } = render(<BarChart chartData={mockChartData} />);
     expect(getByTestId("bar-chart")).toBeInTheDocument();
