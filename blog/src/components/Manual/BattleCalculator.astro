@@ -38,6 +38,8 @@ const panel = "rounded-lg border border-line bg-panel shadow-panel";
 const th = "h-10 bg-raised px-3 text-xs font-medium whitespace-nowrap text-muted sm:px-4";
 const td = "border-t border-line px-3 py-2.5 text-right whitespace-nowrap tabular-nums sm:px-4";
 const rowHead = "border-t border-line px-3 py-2.5 text-left font-semibold text-ink sm:px-4";
+// Follows the row across to its numbers, like the damage table.
+const row = "hover:bg-raised";
 const note = "block text-xs font-normal text-muted";
 const title = "text-xl font-semibold text-ink font-stretch-112%";
 // The game's form field (game/src/components/ui/Field.tsx).
@@ -76,7 +78,7 @@ const field = { type: "text", inputmode: "numeric", autocomplete: "off", maxleng
       <tbody>
         {
           DEFENDER_UNITS.map((unit) => (
-            <tr>
+            <tr class={row}>
               <th scope="row" class={rowHead}>
                 <span id={`battle-${unit}`}>{UNIT_LABELS[unit].name}</span>
                 {UNIT_LABELS[unit].note && <span class={note}>{UNIT_LABELS[unit].note}</span>}
@@ -183,7 +185,7 @@ const field = { type: "text", inputmode: "numeric", autocomplete: "off", maxleng
               </thead>
               <tbody>
                 {units.map((unit) => (
-                  <tr data-unit={`${key}-${unit}`} hidden={texts[`${key}-${unit}-before`] === "0"}>
+                  <tr class={row} data-unit={`${key}-${unit}`} hidden={texts[`${key}-${unit}-before`] === "0"}>
                     <th scope="row" class={rowHead}>
                       {UNIT_LABELS[unit].name}
                       {key === "a" && unit === "astropods" && <span class={note}>Shot down or left on land</span>}
@@ -216,7 +218,7 @@ const field = { type: "text", inputmode: "numeric", autocomplete: "off", maxleng
           <tbody>
             {
               LAND_TYPES.map((type) => (
-                <tr>
+                <tr class={row}>
                   <th scope="row" class={rowHead}>{LAND_LABELS[type]}</th>
                   <td class={`${td} text-soft`} data-out={`land-${type}-before`}>{texts[`land-${type}-before`]}</td>
                   <td class={`${td} text-hostile`} data-out={`land-${type}-lost`}>{texts[`land-${type}-lost`]}</td>
@@ -239,14 +241,14 @@ const field = { type: "text", inputmode: "numeric", autocomplete: "off", maxleng
             </tr>
           </thead>
           <tbody>
-            <tr>
+            <tr class={row}>
               <th scope="row" class={rowHead}>
                 <span class="mr-1.5 inline-block size-2 rounded-full bg-titanium" aria-hidden="true"></span>Titanium
               </th>
               <td class={`${td} text-ink`} data-out="salvage-titanium-min">{texts["salvage-titanium-min"]}</td>
               <td class={`${td} text-ink`} data-out="salvage-titanium-max">{texts["salvage-titanium-max"]}</td>
             </tr>
-            <tr>
+            <tr class={row}>
               <th scope="row" class={rowHead}>
                 <span class="mr-1.5 inline-block size-2 rounded-full bg-credits" aria-hidden="true"></span>Credits
               </th>
@@ -286,7 +288,7 @@ const field = { type: "text", inputmode: "numeric", autocomplete: "off", maxleng
         <tbody>
           {
             ticks.map((i) => (
-              <tr data-tick={i}>
+              <tr class={row} data-tick={i}>
                 <th scope="row" class={rowHead}>{i + 1}</th>
                 {["attacker", "defender", "blocked", "land"].map((column) => (
                   <td class={`${td} text-soft`} data-out={`t${i}-${column}`}>{texts[`t${i}-${column}`]}</td>
