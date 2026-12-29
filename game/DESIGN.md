@@ -212,7 +212,7 @@ A low-light navy palette with one cool accent and a small, strict set of semanti
 
 ## Layout
 
-- **Shell:** a fixed left sidebar on desktop (240px, ≥1024px), collapsed to a 64px icon rail on tablet (768–1023px), replaced on phones by a 48px top header plus a 64px bottom tab bar (Overview, Build, Military, Mail, More). "More" opens a bottom sheet with every page in its group.
+- **Shell:** a fixed left sidebar on desktop (240px, ≥1024px), collapsed to a 64px icon rail on tablet (768–1023px), replaced on phones by a 48px top header plus a 64px bottom tab bar (Overview, Build, Military, Mail, More). "More" opens a bottom sheet (a native modal `<dialog>`) with every page in its group.
 - **Content:** centred column, max width 72rem (`max-w-6xl`), 16px side padding on phones, 32px from 768px. A sticky resource bar sits at the top of the content; fleet alerts stack directly beneath it.
 - **Page rhythm:** page header (title + one-line description + page actions on the right), 24px gap, then content. Panels in a grid separate by 16px.
 - **Grids:** Overview uses two columns from 1024px with full-width rows for "In progress" and "Forces". Military uses a main column plus a 22rem side column.
@@ -276,10 +276,15 @@ The signature pattern of the build tables: a status shown in place of the action
 - **Unaffordable rows:** never hidden, so players can see what to save for. The name, description and ETA drop to 60% opacity; the cost and the action stay at full strength so the coral amount and the disabled button read clearly. Built or in-progress rows are not dimmed.
 
 ### Inputs / Fields
-- **Style:** 40px, Sunken Navy fill, 1px Field Edge border, 6px radius, 12px side padding, Slate Mist placeholder.
+- **Style:** 40px, 14px text (16px on phones, so iOS does not zoom in), Sunken Navy fill, 1px Field Edge border, 6px radius, 12px side padding, Slate Mist placeholder.
 - **Focus:** border turns Signal Cyan with a 2px 30% cyan ring.
+- **Invalid:** coral border, with the reason as text below the field.
 - **Field:** label above (14px medium, Console White), optional hint below (12px Slate Mist).
 - **Number inputs:** spinners hidden; quantity inputs pair with a small "Max" text button in Signal Cyan.
+
+### Confirmations
+- **Use:** before anything that can not be undone (Leave alliance, Delete all): `ConfirmDialog`, a native modal `<dialog>`.
+- **Style:** centred, max 24rem, Panel Navy, 8px radius, above a 60% black scrim. Cancel (secondary, focused first), then the danger action.
 
 ### Alerts
 - **Style:** full 1px tinted border, 10% tint fill, 8px radius, leading 20px icon, bold title plus body text, optional action link on the right.
