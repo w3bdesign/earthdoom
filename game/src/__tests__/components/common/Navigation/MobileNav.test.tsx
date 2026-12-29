@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
 
 import MobileNav from "../../../../components/common/Navigation/MobileNav";
 
@@ -63,26 +63,33 @@ describe("MobileNav", () => {
 
   it("closes with the Close button and returns focus to More", () => {
     render(<MobileNav />);
+    more().focus();
     fireEvent.click(more());
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(more()).toHaveFocus();
   });
 
-  it("closes with Escape", () => {
+  it("unmounts when the browser closes it (Escape, back gesture)", () => {
     render(<MobileNav />);
     fireEvent.click(more());
-    fireEvent.keyDown(document, { key: "Escape" });
+    act(() => screen.getByRole<HTMLDialogElement>("dialog").close());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("closes when the backdrop is clicked", () => {
-    const { container } = render(<MobileNav />);
+  it("closes when the window grows to the sidebar layout", () => {
+    const listeners: (() => void)[] = [];
+    const original = window.matchMedia;
+    window.matchMedia = (() => ({
+      addEventListener: (_type: string, listener: () => void) =>
+        listeners.push(listener),
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+    render(<MobileNav />);
     fireEvent.click(more());
-    const backdrop = container.querySelector(".bg-black\\/60");
-    expect(backdrop).not.toBeNull();
-    fireEvent.click(backdrop as Element);
+    act(() => listeners.forEach((listener) => listener()));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    window.matchMedia = original;
   });
 
   it("closes after choosing a page", () => {
@@ -93,12 +100,6 @@ describe("MobileNav", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("ignores other keys while open", () => {
-    render(<MobileNav />);
-    fireEvent.click(more());
-    fireEvent.keyDown(document, { key: "Enter" });
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-  });
   it("reports hover, focus and touch on a tab as navigation intent", () => {
     const onIntent = vi.fn();
     render(<MobileNav onIntent={onIntent} />);

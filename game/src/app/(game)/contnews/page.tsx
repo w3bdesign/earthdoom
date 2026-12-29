@@ -1,12 +1,16 @@
+import type { Metadata } from "next";
+
 import { getViewer, HydrateClient, trpc } from "@/trpc/server";
 
 import ContNewsView from "./_components/ContNewsView";
 
-/** Starts the page query on the server and streams it to the client view. */
+export const metadata: Metadata = { title: "Continent news" };
+
+/** Loads the page query on the server, so the first render has its data. */
 export default async function ContnewsPage() {
   const viewer = await getViewer();
   if (viewer)
-    void trpc.paUsers.getContinentIncoming.prefetch({ nick: viewer.nick });
+    await trpc.paUsers.getContinentIncoming.prefetch({ nick: viewer.nick });
 
   return (
     <HydrateClient>

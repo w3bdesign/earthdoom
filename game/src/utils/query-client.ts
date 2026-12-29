@@ -1,7 +1,4 @@
-import {
-  QueryClient,
-  defaultShouldDehydrateQuery,
-} from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import superjson from "superjson";
 
 /**
@@ -21,10 +18,8 @@ export const makeQueryClient = () =>
       },
       dehydrate: {
         serializeData: superjson.serialize,
-        // Also send queries still in flight so pages can stream them
-        shouldDehydrateQuery: (query) =>
-          defaultShouldDehydrateQuery(query) ||
-          query.state.status === "pending",
+        // Finished queries only (the default). One still in flight would render as a
+        // skeleton on the server but with data in the browser: a hydration mismatch.
       },
       hydrate: {
         deserializeData: superjson.deserialize,

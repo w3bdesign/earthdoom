@@ -15,6 +15,22 @@ Object.defineProperty(window, "matchMedia", {
   })),
 });
 
+// jsdom has no showModal/close: a minimal stand-in that opens, moves focus in, and on
+// close gives focus back and fires `close`, as browsers do.
+const openers = new WeakMap<HTMLDialogElement, Element | null>();
+HTMLDialogElement.prototype.showModal = function () {
+  openers.set(this, document.activeElement);
+  this.open = true;
+  this.querySelector<HTMLElement>("a, button, input")?.focus();
+};
+HTMLDialogElement.prototype.close = function () {
+  if (!this.open) return;
+  this.open = false;
+  const opener = openers.get(this);
+  if (opener instanceof HTMLElement) opener.focus();
+  this.dispatchEvent(new Event("close"));
+};
+
 // Testing Library's waitFor/findBy only advance fake timers when they see a
 // global `jest`. Point that hook at Vitest so tests using vi.useFakeTimers()
 // behave as they did under Jest.

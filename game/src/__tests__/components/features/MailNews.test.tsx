@@ -146,6 +146,16 @@ describe("NewMail", () => {
   it("toasts and refreshes mail on success, toasts on error", async () => {
     render(<NewMail recipient="Rival" />);
     const o = h.opts.sendMail!;
+    const title = screen.getByLabelText("Title");
+    fireEvent.change(title, { target: { value: "Hello" } });
+    fireEvent.change(screen.getByLabelText("Content"), {
+      target: { value: "World" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    // A failed mail stays in the form
+    o.onError!();
+    expect(title).toHaveValue("Hello");
+    expect(screen.getByLabelText("Content")).toHaveValue("World");
     await act(async () => {
       await o.onSuccess!();
     });
@@ -155,7 +165,7 @@ describe("NewMail", () => {
     });
     expect(h.ctx.paMail.getAllMailByNick.invalidate).toHaveBeenCalled();
     expect(h.ctx.paMail.getSentMailByNick.invalidate).toHaveBeenCalled();
-    o.onError!();
+    expect(title).toHaveValue("");
     expect(h.toast).toHaveBeenCalledWith({
       message: "Error ...",
       type: "error",

@@ -76,6 +76,17 @@
   html {
     color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
+    /* Keep focused elements clear of the sticky resource bar and the phone tab bar */
+    scroll-padding-block: 5rem;
+  }
+
+  /* Scrolling in or around a modal must not move the page behind it */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 
   body {

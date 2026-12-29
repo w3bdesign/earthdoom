@@ -17,7 +17,7 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
-  title: "Earth Doom",
+  title: { default: "Earth Doom", template: "%s · Earth Doom" },
   description: "Earth Doom - www.earthdoom.com",
   authors: [{ name: "Daniel" }],
   manifest: "/site.webmanifest",

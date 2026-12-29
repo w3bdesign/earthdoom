@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
+
 import MilitaryView from "./_components/MilitaryView";
+
+export const metadata: Metadata = { title: "Military" };
 
 type SearchParams = Promise<{
   target?: string | string[];

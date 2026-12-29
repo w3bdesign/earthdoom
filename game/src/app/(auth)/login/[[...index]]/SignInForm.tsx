@@ -201,6 +201,7 @@ const IdentifierStep = ({
           defaultValue={state.identifier}
           autoComplete="username"
           autoCapitalize="none"
+          autoCorrect="off"
           spellCheck={false}
           required
           className={INPUT_CLASS}

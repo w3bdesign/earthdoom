@@ -99,23 +99,19 @@ const PlayerRow: FC<{ player: PublicPlayer; now: number }> = ({
     <td className={TD}>
       <div className="flex items-center gap-2">
         <Link
-          href={`/spy?id=${player.id}`}
+          href={`/spying?target=${encodeURIComponent(player.nick)}`}
           className={ACTION_LINK}
           aria-label={`Spy on ${player.nick}`}
-          onClick={() => {
-            alert(player.id);
-          }}
+          prefetch={false}
         >
           <LuRadar aria-hidden className="h-4 w-4" />
           <span className="hidden md:inline">Spy</span>
         </Link>
         <Link
-          href={`/mail?id=${player.id}`}
+          href={`/mail?nick=${encodeURIComponent(player.nick)}`}
           className={ACTION_LINK}
           aria-label={`Mail ${player.nick}`}
-          onClick={() => {
-            alert(player.id);
-          }}
+          prefetch={false}
         >
           <LuMail aria-hidden className="h-4 w-4" />
           <span className="hidden md:inline">Mail</span>

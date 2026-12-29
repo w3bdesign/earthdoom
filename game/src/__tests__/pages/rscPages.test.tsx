@@ -159,6 +159,22 @@ describe("viewer-prefetching RSC pages", () => {
   );
 
   it.each(cases)(
+    "%s waits for its data before rendering",
+    async (_n, Page, _text, fn) => {
+      mocks.getViewer.mockResolvedValue({ nick: "admin" });
+      let finish = () => {};
+      fn().mockReturnValueOnce(new Promise<void>((r) => (finish = r)));
+      const rendered = vi.fn();
+      const page = Page().then(rendered);
+      await new Promise((r) => setTimeout(r));
+      expect(rendered).not.toHaveBeenCalled();
+      finish();
+      await page;
+      expect(rendered).toHaveBeenCalled();
+    },
+  );
+
+  it.each(cases)(
     "%s skips prefetch without a viewer",
     async (_n, Page, text, fn) => {
       mocks.getViewer.mockResolvedValue(null);

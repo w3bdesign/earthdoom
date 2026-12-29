@@ -63,6 +63,7 @@ const InfiltrationPanel: FC<InfiltrationPanelProps> = ({
   initialTarget = "",
 }) => {
   const [targetNick, setTargetNick] = useState(initialTarget);
+  const [error, setError] = useState("");
   const [report, setReport] = useState<ScanReport | null>(null);
   const { mutate, isPending, variables } = useScan(setReport);
 
@@ -72,15 +73,13 @@ const InfiltrationPanel: FC<InfiltrationPanelProps> = ({
 
   const startScan = (scanType: InfiltrationType) => {
     const nick = targetNick.trim();
-    const error = scanError(
+    const problem = scanError(
       nick,
       paPlayer.energy,
       INFILTRATION[scanType].energy,
     );
-    if (error) {
-      ToastComponent({ message: error, type: "error" });
-      return;
-    }
+    setError(problem ?? "");
+    if (problem) return;
     mutate({ scanType, targetNick: nick });
   };
 
@@ -101,11 +100,25 @@ const InfiltrationPanel: FC<InfiltrationPanelProps> = ({
               id="infiltration-target"
               className={INPUT_CLASS}
               value={targetNick}
-              onChange={(event) => setTargetNick(event.target.value)}
+              onChange={(event) => {
+                setTargetNick(event.target.value);
+                setError("");
+              }}
+              aria-invalid={!!error}
+              aria-describedby={error ? "infiltration-error" : undefined}
               placeholder="Nick"
               autoComplete="off"
             />
           </Field>
+          {error && (
+            <p
+              id="infiltration-error"
+              role="alert"
+              className="text-sm text-hostile"
+            >
+              {error}
+            </p>
+          )}
           <ul className="divide-y divide-line">
             {scans.map((type) => {
               const scan = INFILTRATION[type];

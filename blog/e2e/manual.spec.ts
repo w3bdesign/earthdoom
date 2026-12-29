@@ -1,7 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SECTIONS } from "../src/components/Manual/sections";
 
-const ENTRIES = [...SECTIONS.map(({ id, title }) => ({ id, title })), { id: "damage-table", title: "Damage table" }];
+const ENTRIES = [
+  ...SECTIONS.map(({ id, title }) => ({ id, title })),
+  { id: "battle-calculator", title: "Battle calculator" },
+  { id: "damage-table", title: "Damage table" },
+];
 
 const contents = (page: Page) => page.getByRole("navigation", { name: "Manual contents" });
 

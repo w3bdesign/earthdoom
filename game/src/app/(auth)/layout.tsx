@@ -10,7 +10,7 @@ import BrandMark from "@/components/common/Brand/BrandMark";
  */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center bg-ground px-4 text-ink">
+    <div className="flex min-h-dvh flex-col items-center bg-ground px-4 text-ink">
       <header className="flex h-16 items-center">
         <Link
           href="/"

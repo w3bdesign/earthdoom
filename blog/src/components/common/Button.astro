@@ -18,6 +18,8 @@ const {
   class: className = "",
   ...rest
 } = Astro.props as Props;
+// Merged here: written twice in the markup, the first type would win.
+const buttonAttributes = { type: "button", ...rest } as HTMLAttributes<"button">;
 
 const base =
   "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold transition-[background-color,border-color,color,translate] duration-150 ease-out active:translate-y-px";
@@ -44,9 +46,8 @@ const classes = [base, sizes[size], variants[variant], className].join(" ");
     </a>
   ) : (
     <button
-      type="button"
       class={classes}
-      {...(rest as HTMLAttributes<"button">)}
+      {...buttonAttributes}
     >
       <slot />
     </button>

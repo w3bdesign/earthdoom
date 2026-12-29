@@ -195,12 +195,19 @@ describe("News page", () => {
     ).toBeInTheDocument();
   });
 
-  it("calls deleteAllNews when Delete All is clicked", () => {
+  it("deletes all news only after confirming", () => {
     setupWithNews({
       news: [{ id: 1, news: "Test news", time: 1000000, userId: 1, seen: 0 }],
     });
     render(<News />);
     fireEvent.click(screen.getByRole("button", { name: "Delete all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(mockDeleteAllNews).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(mockDeleteAllNews).toHaveBeenCalledWith({ nick: "TestUser" });
   });
 

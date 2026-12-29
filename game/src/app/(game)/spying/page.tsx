@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
+
 import SpyingView from "./_components/SpyingView";
+
+export const metadata: Metadata = { title: "Spying" };
 
 type SearchParams = Promise<{ target?: string | string[] }>;
 

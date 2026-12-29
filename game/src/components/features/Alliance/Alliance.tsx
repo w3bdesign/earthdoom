@@ -1,16 +1,16 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui";
-import Field, { INPUT_CLASS } from "@/components/ui/Field";
+import Field, { hintId, INPUT_CLASS } from "@/components/ui/Field";
 import PageHeader from "@/components/ui/PageHeader";
 import Panel from "@/components/ui/Panel";
 
 import type { PaUsers, PaTag } from "@/generated/prisma/browser";
-import type { FC } from "react";
+import type { FC, FormEvent, InputHTMLAttributes } from "react";
 
 import { api } from "@/utils/api";
 import { ToastComponent } from "@/components/ui/notifications/ToastComponent";
-import showConfirmationToast from "@/components/ui/notifications/ConfirmationToast";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 /** Alliance as listed by the server: the password is never sent */
 type AllianceTag = Pick<PaTag, "id" | "tag" | "leader">;
@@ -28,10 +28,9 @@ const showError = (message: string) => {
   ToastComponent({ message, type: "error" });
 };
 
-const findLeaderTag = (
-  paTag: AllianceTag[],
-  nick: string,
-): AllianceTag | undefined => paTag.find((tag) => tag.leader === nick);
+/** Leads the alliance they are in: one they left still lists them as leader */
+const leadsOwnAlliance = (paTag: AllianceTag[], { nick, tag }: PaUsers) =>
+  paTag.some((alliance) => alliance.leader === nick && alliance.tag === tag);
 
 /**
  * Renders a form for creating, joining, and leaving an alliance.
@@ -43,13 +42,10 @@ const findLeaderTag = (
 const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
   const ctx = api.useUtils();
 
-  const createAllianceRef = useRef<HTMLInputElement>(null);
-  const joinAllianceRef = useRef<HTMLInputElement>(null);
-
-  const leaderTag = findLeaderTag(paTag, paPlayer.nick);
-  const isLeader = leaderTag !== undefined;
+  const isLeader = leadsOwnAlliance(paTag, paPlayer);
   // Only stored hashed, so the plaintext is shown once: right after it is made
   const [alliancePassword, setAlliancePassword] = useState<string | null>(null);
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
 
   const invalidateAndRefetch = async () => {
     await ctx.paTag.getAll.invalidate();
@@ -103,6 +99,7 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
   const { mutate: leaveAlliance, isPending: isLeaveAllianceLoading } =
     api.paTag.leaveAlliance.useMutation({
       onSuccess: async () => {
+        setAlliancePassword(null);
         showSuccess("Alliance left");
         await ctx.paUsers.getPlayerByNick.invalidate();
       },
@@ -117,41 +114,8 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
     isJoinAllianceLoading ||
     isResetPasswordLoading;
 
-  const handleCreate = (event: { preventDefault: () => void }) => {
-    event.preventDefault();
-    const value = createAllianceRef?.current?.value;
-    if (!value) {
-      showError("You need to type something");
-      return;
-    }
-    createAlliance({ tagName: value });
-  };
-
-  const handleLeave = (event: { preventDefault: () => void }) => {
-    event.preventDefault();
-    showConfirmationToast({
-      message: "Are you sure you want to leave your alliance?",
-      onConfirm: () => leaveAlliance(),
-      confirmText: "Leave",
-      cancelText: "Cancel",
-    });
-  };
-
-  const handleJoin = (event: { preventDefault: () => void }) => {
-    event.preventDefault();
-    const value = joinAllianceRef?.current?.value;
-    if (!value) {
-      showError("You need to type something");
-      return;
-    }
-    joinAlliance({ tagPassword: value });
-  };
-
   return (
-    <form
-      className="flex flex-col gap-4 [&>div:first-child]:mb-2"
-      onSubmit={(event) => event.preventDefault()}
-    >
+    <div className="flex flex-col gap-4 [&>div:first-child]:mb-2">
       <AllianceHeader
         paPlayer={paPlayer}
         isLeader={isLeader}
@@ -168,7 +132,7 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
             variant="danger"
             extraClasses="mt-3"
             disabled={isAnyMutationLoading}
-            onClick={handleLeave}
+            onClick={() => setConfirmingLeave(true)}
           >
             Leave alliance
           </Button>
@@ -177,30 +141,45 @@ const Alliance: FC<IAllianceProps> = ({ paPlayer, paTag }) => {
       {!paPlayer.tag && (
         <div className="grid gap-4 md:grid-cols-2">
           <Panel title="Create alliance">
-            <AllianceInput
+            <AllianceForm
               label="Alliance tag"
               id="alliance-create-alliance"
               hint="Letters only. You become the leader and get a password to share."
-              inputRef={createAllianceRef}
+              name="tagName"
+              constraints={{
+                maxLength: 20,
+                pattern: "[A-Za-z]+",
+                title: "Please enter letters only",
+              }}
               buttonText="Create"
               disabled={isAnyMutationLoading}
-              onClick={handleCreate}
+              onSubmit={(tagName) => createAlliance({ tagName })}
             />
           </Panel>
           <Panel title="Join alliance">
-            <AllianceInput
+            <AllianceForm
               label="Alliance password"
               id="alliance-join-alliance"
               hint="Ask the alliance leader for the password."
-              inputRef={joinAllianceRef}
+              name="tagPassword"
+              constraints={{ maxLength: 100 }}
               buttonText="Join"
               disabled={isAnyMutationLoading}
-              onClick={handleJoin}
+              onSubmit={(tagPassword) => joinAlliance({ tagPassword })}
             />
           </Panel>
         </div>
       )}
-    </form>
+      {confirmingLeave && (
+        <ConfirmDialog
+          title="Leave alliance?"
+          message={`You need the password to join ${paPlayer.tag} again.`}
+          confirmText="Leave"
+          onConfirm={() => leaveAlliance()}
+          onClose={() => setConfirmingLeave(false)}
+        />
+      )}
+    </div>
   );
 };
 
@@ -250,33 +229,62 @@ const AllianceHeader: FC<{
     )}
   </>
 );
-/** Reusable alliance input field with label and action button */
-const AllianceInput: FC<{
+
+interface AllianceFormProps {
   label: string;
   id: string;
+  name: string;
   hint: string;
-  inputRef: React.RefObject<HTMLInputElement | null>;
+  /** Limits of the value; the server checks them too */
+  constraints: Pick<
+    InputHTMLAttributes<HTMLInputElement>,
+    "maxLength" | "pattern" | "title"
+  >;
   buttonText: string;
   disabled: boolean;
-  onClick: (event: { preventDefault: () => void }) => void;
-}> = ({ label, id, hint, inputRef, buttonText, disabled, onClick }) => (
-  <div className="flex flex-col gap-3">
-    <Field label={label} htmlFor={id} hint={hint}>
-      <input
-        type="text"
-        className={INPUT_CLASS}
-        id={id}
-        pattern="[A-Za-z]+"
-        title="Please enter letters only"
-        ref={inputRef}
-      />
-    </Field>
-    <div>
-      <Button disabled={disabled} onClick={onClick}>
-        {buttonText}
-      </Button>
-    </div>
-  </div>
-);
+  onSubmit: (value: string) => void;
+}
+
+/** A form with one required text field and its submit button */
+const AllianceForm: FC<AllianceFormProps> = ({
+  label,
+  id,
+  name,
+  hint,
+  constraints,
+  buttonText,
+  disabled,
+  onSubmit,
+}) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onSubmit(String(new FormData(event.currentTarget).get(name)).trim());
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <Field label={label} htmlFor={id} hint={hint}>
+        <input
+          type="text"
+          className={INPUT_CLASS}
+          id={id}
+          name={name}
+          aria-describedby={hintId(id)}
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          required
+          {...constraints}
+        />
+      </Field>
+      <div>
+        <Button type="submit" disabled={disabled}>
+          {buttonText}
+        </Button>
+      </div>
+    </form>
+  );
+};
 
 export default Alliance;

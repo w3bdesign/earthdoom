@@ -128,7 +128,13 @@ const ProductionRow: FC<BuildingRowProps> = ({ paPlayer, production }) => {
   });
 
   if (!isLoaded) {
-    return <div>Loading user data...</div>;
+    return (
+      <tr>
+        <td colSpan={HEADERS.length} className={TD}>
+          Loading user data...
+        </td>
+      </tr>
+    );
   }
 
   // Same rule as the server: the required building must be finished
@@ -212,7 +218,7 @@ const ProductionRow: FC<BuildingRowProps> = ({ paPlayer, production }) => {
             type="number"
             inputMode="numeric"
             aria-label={`Amount of ${production.buildingName}`}
-            className={`${INPUT_CLASS} w-20 text-right tabular-nums sm:w-28`}
+            className={`${INPUT_CLASS} w-20 min-w-18 text-right tabular-nums sm:w-28`}
             placeholder="Amount"
             ref={unitAmountRef}
             defaultValue={maximumToTrain(paPlayer, production)}

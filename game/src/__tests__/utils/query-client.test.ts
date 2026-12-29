@@ -30,13 +30,14 @@ describe("makeQueryClient", () => {
     expect(h?.deserializeData).toBe(superjson.deserialize);
   });
 
-  it("dehydrates queries still in flight so pages can stream them", () => {
+  it("leaves out queries still in flight, which would not match on hydration", async () => {
     const server = makeQueryClient();
     void server.prefetchQuery({
       queryKey: ["pending"],
       queryFn: () => new Promise(() => undefined),
     });
+    await server.prefetchQuery({ queryKey: ["done"], queryFn: () => 1 });
     const state = dehydrate(server);
-    expect(state.queries.map((q) => q.queryKey)).toContainEqual(["pending"]);
+    expect(state.queries.map((q) => q.queryKey)).toEqual([["done"]]);
   });
 });

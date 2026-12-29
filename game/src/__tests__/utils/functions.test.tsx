@@ -205,8 +205,7 @@ describe("canAffordToTrain", () => {
 });
 
 describe("renderIncomeData", () => {
-  it("uses 1,000 civilians when none are set and logs the credits research bonus", () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  it("uses 1,000 civilians when none are set", () => {
     const player = createMockPlayer({
       asteroid_metal: 0,
       civilians: 0,
@@ -217,11 +216,8 @@ describe("renderIncomeData", () => {
     const result = renderIncomeData(
       player as Parameters<typeof renderIncomeData>[0],
     );
-    // 1,000 civilians x 20% tax; the bonus is only logged, not paid
+    // 1,000 civilians x 20% tax; the credits research bonus is not paid
     expect(result.datasets[0]!.data[1]).toBe(200);
-    expect(log).toHaveBeenCalledWith("Extra crystal:", 1);
-    expect(log).toHaveBeenCalledWith("Extra crystal bonus:", 220);
-    log.mockRestore();
   });
 
   it("returns chart data with correct labels", () => {

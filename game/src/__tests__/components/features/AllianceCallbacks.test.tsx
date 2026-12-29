@@ -12,7 +12,6 @@ const h = vi.hoisted(() => {
     mutate: {} as Record<string, ReturnType<typeof vi.fn>>,
     pending: "" as string,
     toast: vi.fn(),
-    confirm: vi.fn(),
     invalidateTags: vi.fn().mockResolvedValue(undefined),
     invalidatePlayer: vi.fn().mockResolvedValue(undefined),
     mutation: (key: string) => ({
@@ -28,9 +27,6 @@ const h = vi.hoisted(() => {
 
 vi.mock("@/components/ui/notifications/ToastComponent", () => ({
   ToastComponent: (...args: unknown[]) => h.toast(...args),
-}));
-vi.mock("@/components/ui/notifications/ConfirmationToast", () => ({
-  default: (...args: unknown[]) => h.confirm(...args),
 }));
 vi.mock("@/utils/api", () => ({
   api: {
@@ -66,8 +62,8 @@ describe("Alliance mutations", () => {
     render(<Alliance paPlayer={player()} paTag={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     fireEvent.click(screen.getByRole("button", { name: "Join" }));
-    expect(h.toast).toHaveBeenCalledTimes(2);
-    errorToast("You need to type something");
+    expect(screen.getByLabelText("Alliance tag")).toBeInvalid();
+    expect(screen.getByLabelText("Alliance password")).toBeInvalid();
     expect(h.mutate.createAlliance).not.toHaveBeenCalled();
     expect(h.mutate.joinAlliance).not.toHaveBeenCalled();
   });
@@ -133,10 +129,8 @@ describe("Alliance mutations", () => {
   it("leaves after confirming", async () => {
     render(<Alliance paPlayer={player("ABC")} paTag={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Leave alliance" }));
-    const { onConfirm } = h.confirm.mock.calls[0]![0] as {
-      onConfirm: () => void;
-    };
-    onConfirm();
+    expect(h.mutate.leaveAlliance).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
     expect(h.mutate.leaveAlliance).toHaveBeenCalled();
     await act(async () => {
       await h.opts.leaveAlliance!.onSuccess!();
@@ -145,6 +139,25 @@ describe("Alliance mutations", () => {
     expect(h.invalidatePlayer).toHaveBeenCalled();
     h.opts.leaveAlliance!.onError!();
     errorToast("Database error");
+  });
+
+  it("is a plain member after leaving their own alliance for another", async () => {
+    const { rerender } = render(
+      <Alliance paPlayer={player("ABC")} paTag={tagged} />,
+    );
+    act(() => {
+      h.opts.resetPassword!.onSuccess!({ password: "fresh" });
+    });
+    await act(async () => {
+      await h.opts.leaveAlliance!.onSuccess!();
+    });
+    // ABC still lists them as its leader
+    const tags = [...tagged, { id: 2, tag: "WOLF", leader: "Other" }];
+    rerender(<Alliance paPlayer={player("WOLF")} paTag={tags} />);
+    expect(screen.getByText("You are a member of WOLF.")).toBeInTheDocument();
+    expect(screen.queryByText("fresh")).not.toBeInTheDocument();
+    rerender(<Alliance paPlayer={player("ABC")} paTag={tags} />);
+    expect(screen.queryByText("fresh")).not.toBeInTheDocument();
   });
 
   it("does not submit the form natively", () => {

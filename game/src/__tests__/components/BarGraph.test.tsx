@@ -46,9 +46,32 @@ describe("BarChart", () => {
     ],
   };
 
+  it("shows 0 for a resource without a number", () => {
+    const { getByRole } = render(
+      <BarChart chartData={{ ...mockChartData, datasets: [] }} />,
+    );
+    expect(getByRole("row", { name: "Titanium 0" })).toBeInTheDocument();
+  });
+
   it("renders the bar chart component", () => {
     const { getByTestId } = render(<BarChart chartData={mockChartData} />);
     expect(getByTestId("bar-chart")).toBeInTheDocument();
+  });
+
+  it("lists the values for screen readers", () => {
+    const { getByRole } = render(<BarChart chartData={mockChartData} />);
+    const table = getByRole("table", { name: "Income per tick" });
+    expect(table).toHaveTextContent("Titanium600Credits200Energy225");
+  });
+
+  it("does not animate under reduced motion", () => {
+    vi.mocked(window.matchMedia).mockReturnValueOnce({
+      matches: true,
+    } as MediaQueryList);
+    const { getByTestId } = render(<BarChart chartData={mockChartData} />);
+    expect(getByTestId("bar-chart").dataset.options).toContain(
+      '"animation":false',
+    );
   });
 
   it("passes data to the Bar component", () => {

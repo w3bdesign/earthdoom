@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -5,6 +6,8 @@ import { getViewer, trpc } from "@/trpc/server";
 import { getSafeRedirect } from "@/utils/safeRedirect";
 
 import SignInPanel from "./SignInPanel";
+
+export const metadata: Metadata = { title: "Sign in" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

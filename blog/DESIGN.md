@@ -298,6 +298,12 @@ The parent's pill: Raised fill, Line Strong border, Muted 12px/500 text, 2px × 
 ### Tables
 The parent's table spec (`.data-table`): 40px Raised header row with 12px Muted labels, 12px × 16px cells, Line rules between rows, Ink semibold names with a 12px Muted note underneath, right-aligned tabular numbers. Amounts carry a resource dot; a Sunken legend strip under the table names the dots. The damage table adds sticky header row and sticky first column, Raised row hover, an en dash in Field Edge for empty cells, and sideways scrolling inside a focusable region.
 
+### Form Fields
+The game's field (`../game/src/components/ui/Field.tsx`): Sunken fill, Field Edge border, 6px radius, 40px tall (44px on phones), 16px text on phones and 14px from 768px. Numbers are right-aligned and tabular. Hover lightens the border to Muted, focus turns it Signal Cyan with the site's focus ring, and an error turns it Hostile Coral with a 12px coral message under the field. Errors show on leaving the field or submitting, never while typing. A choice of a few numbers is a row of radio buttons drawn as Raised tiles; the chosen one has a Signal Cyan border and a 15% cyan tint.
+
+### Battle Calculator (manual)
+One panel for the form: a table with a row per unit and a column per side, then land and ticks, then the primary and secondary buttons. The result below it opens with one 18px Ink sentence, followed by table panels in two columns from 1280px (attacker and land, defender and salvage). Losses are Hostile Coral, what is left is Ink. Units nobody sent are left out. A closed "Tick by tick" panel holds the breakdown. The rules live in `src/data/combat.ts`, which the damage table reads too, so the two always agree.
+
 ### Navigation
 - **Header:** sticky, 64px, translucent Abyss with blur and a Line bottom rule. Logo + wordmark left; nav links and a `md` Play now right. The home page leaves out the desktop nav links and Play now (the hero carries the call to action) but keeps the mobile menu, so the header is the same on every page on phones.
 - **Nav links:** plain text, not buttons. 40px, 12px padding, 14px/500 Muted. Hover turns the text Ink and draws a 2px Ink underline that grows from the left (240ms, ease-out-expo). The current page is Ink at 600 with a full-width 2px Signal Cyan underline; on desktop that underline slides to the new link on page change (cross-document view transition, 320ms). Play now stays the only button in the header.

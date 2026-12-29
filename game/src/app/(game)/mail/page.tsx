@@ -1,10 +1,14 @@
+import type { Metadata } from "next";
+
 import { getViewer, HydrateClient, trpc } from "@/trpc/server";
 
 import MailView from "./_components/MailView";
 
+export const metadata: Metadata = { title: "Mail" };
+
 type SearchParams = Promise<{ nick?: string | string[] }>;
 
-/** Streams the inbox and sent mail from the server; `?nick=` opens a new mail to that player. */
+/** Loads the inbox and sent mail on the server; `?nick=` opens a new mail to that player. */
 export default async function MailPage({
   searchParams,
 }: {
@@ -12,8 +16,10 @@ export default async function MailPage({
 }) {
   const [viewer, { nick }] = await Promise.all([getViewer(), searchParams]);
   if (viewer) {
-    void trpc.paMail.getAllMailByNick.prefetch({ nick: viewer.nick });
-    void trpc.paMail.getSentMailByNick.prefetch({ nick: viewer.nick });
+    await Promise.all([
+      trpc.paMail.getAllMailByNick.prefetch({ nick: viewer.nick }),
+      trpc.paMail.getSentMailByNick.prefetch({ nick: viewer.nick }),
+    ]);
   }
 
   return (
