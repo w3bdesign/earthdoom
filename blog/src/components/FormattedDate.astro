@@ -8,6 +8,7 @@ const { date } = Astro.props;
       year: "numeric",
       month: "short",
       day: "numeric",
+      timeZone: "UTC", // post dates have no time; keep the day on any build machine
     })
   }
 </time>

@@ -40,4 +40,20 @@ test("a contents link jumps to its section and is marked as current", async ({ p
   await expect(page.locator(`#${id}`).getByRole("heading", { level: 2 })).toBeInViewport();
   await expect(link).toHaveAttribute("aria-current", "true");
   await expect(contents(page).locator("[aria-current]")).toHaveCount(1);
+
+  // Just below the sticky header, not a second header's height further down.
+  const header = (await page.getByRole("banner").boundingBox())!;
+  await expect
+    .poll(async () => (await page.locator(`#${id}`).boundingBox())!.y - header.height)
+    .toBeLessThan(40);
+  expect((await page.locator(`#${id}`).boundingBox())!.y).toBeGreaterThanOrEqual(header.height);
+});
+
+test("the contents list follows the window between small and large sizes", async ({ page, isMobile }) => {
+  test.skip(isMobile, "desktop only");
+  const firstLink = contents(page).getByRole("link").first();
+  await page.setViewportSize({ width: 600, height: 800 });
+  await expect(firstLink).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(firstLink).toBeVisible();
 });

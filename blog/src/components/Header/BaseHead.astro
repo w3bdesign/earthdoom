@@ -2,7 +2,7 @@
 import "../../styles/global.css";
 import { Font, getImage } from "astro:assets";
 import spaceship from "../../assets/spaceship.jpg";
-import { SITE_TITLE } from "../../consts";
+import { PLAY_URL, SITE_TITLE } from "../../consts";
 
 export interface Props {
   title: string;
@@ -25,6 +25,19 @@ const social = await getImage({
   format: "jpg",
 });
 const socialURL = new URL(social.src, Astro.site);
+const socialAlt = "A spaceship from the strategy game Earth Doom";
+
+// Prerender the next page once a visitor hovers over or presses its link. The game's
+// login page is on another origin and opts in to this in game/next.config.mjs.
+// Browsers without speculation rules ignore it.
+const speculationRules = {
+  prerender: [
+    {
+      where: { or: [{ href_matches: "/*" }, { href_matches: PLAY_URL }] },
+      eagerness: "moderate",
+    },
+  ],
+};
 ---
 
 <meta charset="utf-8" />
@@ -60,8 +73,12 @@ const socialURL = new URL(social.src, Astro.site);
 <meta property="og:image" content={socialURL} />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={socialAlt} />
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={fullTitle} />
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={socialURL} />
+<meta name="twitter:image:alt" content={socialAlt} />
+
+<script is:inline type="speculationrules" set:html={JSON.stringify(speculationRules)} />

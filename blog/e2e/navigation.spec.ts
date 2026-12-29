@@ -28,6 +28,21 @@ test.describe("desktop navigation", () => {
   });
 });
 
+test("page transitions are off under reduced motion", async ({ page }) => {
+  const revealed = () =>
+    page.evaluate(() => (window as unknown as { transition?: boolean }).transition);
+  await page.addInitScript(() => {
+    window.addEventListener("pagereveal", (event) => {
+      (window as unknown as { transition?: boolean }).transition = Boolean(event.viewTransition);
+    });
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.locator("#hero").getByRole("link", { name: "Read the manual" }).click();
+  await expect(page).toHaveURL("/manual/");
+  await expect.poll(revealed).toBe(false);
+});
+
 test.describe("mobile menu", () => {
   onlyOn("mobile");
 

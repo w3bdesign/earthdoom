@@ -34,14 +34,14 @@ const toc = [
           >
             Contents
           </summary>
-          <ol class="border-l border-line">
+          <ol class="scrollspy border-l border-line">
             {
               toc.map((item) => (
                 <li>
                   <a
                     href={`#${item.id}`}
                     data-toc={item.id}
-                    class="-ml-px block border-l-2 border-transparent py-1.5 pl-4 text-sm leading-[1.4] text-muted transition-colors duration-150 ease-out hover:text-ink aria-[current=true]:border-accent aria-[current=true]:font-semibold aria-[current=true]:text-ink"
+                    class="-ml-px block border-l-2 border-transparent py-1.5 pl-4 text-sm leading-[1.4] text-muted transition-colors duration-150 ease-out hover:text-ink current-target:border-accent current-target:font-semibold current-target:text-ink"
                   >
                     {item.title}
                   </a>
@@ -50,12 +50,26 @@ const toc = [
             }
           </ol>
         </details>
+        <!-- Runs before the first paint: open beside the text on large screens, closed above it on small ones. -->
+        <script is:inline>
+          {
+            const details = document.currentScript.previousElementSibling;
+            const wide = matchMedia("(min-width: 1024px)");
+            const sync = () => {
+              details.open = wide.matches;
+              // The list can't be collapsed on large screens, so its summary is no tab stop there.
+              details.querySelector("summary").tabIndex = wide.matches ? -1 : 0;
+            };
+            sync();
+            wide.addEventListener("change", sync);
+          }
+        </script>
       </nav>
 
       <article class="min-w-0 divide-y divide-line *:first:pt-0">
         {
           SECTIONS.map((section) => (
-            <section id={section.id} class="scroll-mt-22 py-12" aria-labelledby={`${section.id}-title`}>
+            <section id={section.id} class="py-12" aria-labelledby={`${section.id}-title`}>
               <h2
                 id={`${section.id}-title`}
                 class="text-[clamp(1.5rem,1.3rem+0.8vw,2rem)] leading-[1.15] font-bold text-ink"
@@ -74,28 +88,32 @@ const toc = [
 
 <script>
   // Scroll-spy: mark the section being read in the contents list.
-  const links = new Map(
-    [...document.querySelectorAll<HTMLAnchorElement>("[data-toc]")].map((a) => [a.dataset.toc!, a]),
-  );
-  let current: HTMLAnchorElement | undefined;
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        current?.removeAttribute("aria-current");
-        current = links.get(entry.target.id);
-        current?.setAttribute("aria-current", "true");
-      }
-    },
-    { rootMargin: "-20% 0px -70% 0px" },
-  );
-  links.forEach((_, id) => {
-    const section = document.getElementById(id);
-    if (section) observer.observe(section);
-  });
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-toc]")];
 
-  // On small screens the contents list starts closed.
-  if (matchMedia("(max-width: 1023px)").matches) {
-    document.querySelector<HTMLDetailsElement>(".toc-details")?.removeAttribute("open");
+  function setCurrent(current: Element | null | undefined) {
+    for (const link of links) {
+      if (link === current) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+  }
+
+  if (CSS.supports("scroll-target-group: auto")) {
+    // CSS highlights the link (:target-current); this tells assistive technology.
+    const sync = () => setCurrent(document.querySelector("[data-toc]:target-current"));
+    sync();
+    // :target-current is only updated in the frame after scrollend, so read it one frame later.
+    document.addEventListener("scrollend", () => requestAnimationFrame(() => requestAnimationFrame(sync)));
+  } else {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries.findLast((item) => item.isIntersecting);
+        if (entry) setCurrent(links.find((link) => link.dataset.toc === entry.target.id));
+      },
+      { rootMargin: "-20% 0px -70% 0px" },
+    );
+    for (const link of links) {
+      const section = document.getElementById(link.dataset.toc!);
+      if (section) observer.observe(section);
+    }
   }
 </script>
