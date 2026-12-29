@@ -1,17 +1,16 @@
 ---
-/** Damage table from the original manual. Rows are targets, columns are attackers. */
-const ATTACKERS = ["Infantry", "Shadows", "Goliaths", "Hellspawn", "Ares", "Lucius", "Avengers", "Reaper"];
+/** Damage table, from the rules the battle calculator uses. Rows are targets, columns are shooters. */
+import { ATTACKING_SHADOWS_VS_HELLSPAWNS, DEFENDER_UNITS, POWER, SHOOTERS, UNIT_LABELS } from "../../data/combat";
 
-const ROWS: [string, (string | null)[]][] = [
-  ["Infantry", ["0.025", "0.02", "1.6", "0.8", "3.00", null, null, null]],
-  ["Shadows", ["0.02", "0.105", "1.2", "0.31", "2.35", null, null, null]],
-  ["Goliaths", ["0.015", "0.025", "0.05", "0.3", "0.125", null, null, null]],
-  ["Grabbers", ["0.015", "0.015", "0.055", "0.11", "0.135", null, null, null]],
-  ["Hellspawn", ["0.0025", "0.027", "0.025", "0.05", "0.18", "0.08", null, null]],
-  ["Ares", ["0.0035", "0.025", "0.025", "0.04", "0.05", "0.1", null, null]],
-  ["Medusas", ["0.02", "0.005", "0.015", "0.25", "1.00", null, null, null]],
-  ["Reaper", ["0.005", "0.04", "0.1", "0.15", "0.25", null, "0.2", null]],
-];
+const format = (value: number) => value.toLocaleString("en-US", { maximumSignificantDigits: 3 });
+
+const ROWS = DEFENDER_UNITS.map((target) => ({
+  name: UNIT_LABELS[target].name,
+  cells: SHOOTERS.map((shooter) => ({
+    value: POWER[shooter][target],
+    attacking: shooter === "wraiths" && target === "destroyers" ? ATTACKING_SHADOWS_VS_HELLSPAWNS : undefined,
+  })),
+}));
 
 const th = "sticky top-0 z-10 h-10 bg-raised px-4 text-xs font-medium whitespace-nowrap text-muted";
 const td = "border-t border-line px-4 py-3 text-right whitespace-nowrap text-soft group-hover:bg-raised";
@@ -24,8 +23,14 @@ const stickyCol = "sticky left-0 shadow-[1px_0_0_var(--color-line)]";
     Damage table
   </h2>
   <p class="mt-5 max-w-[68ch] text-soft">
-    How much damage each attacking unit (columns) deals to each target (rows).
-    An empty cell means that attacker does not hit that target.
+    How many units of each target (rows) one shooting unit (columns) destroys
+    per tick. At 0.125, eight Shadows destroy one Infantry. An empty cell means
+    that unit does not hit that target.
+  </p>
+  <p class="mt-4 max-w-[68ch] text-soft">
+    Reaper, Avengers and Lucius are defences: they only fire when their owner
+    is attacked. Grabbers and Medusas never shoot. Shadows hit Hellspawns
+    harder when attacking than when defending, so that cell has two numbers.
   </p>
   <div
     class="relative mt-6 max-w-full min-w-0 overflow-auto rounded-lg border border-line bg-panel shadow-panel"
@@ -37,27 +42,30 @@ const stickyCol = "sticky left-0 shadow-[1px_0_0_var(--color-line)]";
       <thead>
         <tr>
           <th scope="col" class={`${th} ${stickyCol} z-20 text-left`}>Target</th>
-          {ATTACKERS.map((a) => <th scope="col" class={`${th} text-right`}>{a}</th>)}
+          {SHOOTERS.map((unit) => <th scope="col" class={`${th} text-right`}>{UNIT_LABELS[unit].name}</th>)}
         </tr>
       </thead>
       <tbody>
         {
-          ROWS.map(([target, values]) => (
+          ROWS.map(({ name, cells }) => (
             <tr class="group">
               <th
                 scope="row"
                 class={`${stickyCol} border-t border-line bg-panel px-4 py-3 text-left font-semibold text-ink group-hover:bg-raised`}
               >
-                {target}
+                {name}
               </th>
-              {values.map((v) =>
-                v === null ? (
+              {cells.map(({ value, attacking }) =>
+                value === undefined ? (
                   <td class={`${td} text-muted`}>
                     <span aria-hidden="true">–</span>
                     <span class="sr-only">none</span>
                   </td>
                 ) : (
-                  <td class={td}>{v}</td>
+                  <td class={td}>
+                    {format(value)}
+                    {attacking && <span class="block text-xs text-muted">{format(attacking)} attacking</span>}
+                  </td>
                 ),
               )}
             </tr>

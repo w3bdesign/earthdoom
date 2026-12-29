@@ -1,0 +1,392 @@
+---
+/**
+ * Battle calculator: one attacker against one defender, with the ticker's own rules.
+ * The example is calculated at build time, so the result is there before (and without) JavaScript.
+ */
+import ChevronRight from "@lucide/astro/icons/chevron-right";
+import Button from "../common/Button.astro";
+import { ATTACKER_UNITS, DEFENDER_UNITS, LAND_LABELS, LAND_TYPES, MAX_TICKS, UNIT_LABELS } from "../../data/combat";
+import { resultTexts, simulate, type BattleInput } from "../../scripts/battle";
+
+const EXAMPLE: BattleInput = {
+  attacker: { infinitys: 400, wraiths: 250, warfrigs: 60, destroyers: 0, scorpions: 0, astropods: 80 },
+  defender: {
+    infinitys: 300,
+    wraiths: 120,
+    warfrigs: 20,
+    destroyers: 0,
+    scorpions: 0,
+    astropods: 0,
+    cobras: 30,
+    rcannons: 40,
+    avengers: 0,
+    lstalkers: 0,
+  },
+  land: { titanium: 120, houses: 60, undeveloped: 20 },
+};
+const texts = resultTexts(simulate(EXAMPLE, MAX_TICKS));
+
+const attackerUnits: readonly string[] = ATTACKER_UNITS;
+const ticks = Array.from({ length: MAX_TICKS }, (_, i) => i);
+const SIDES = [
+  { key: "a", title: "Attacker", units: ATTACKER_UNITS },
+  { key: "d", title: "Defender", units: DEFENDER_UNITS },
+] as const;
+
+// Class lists used more than once in this file.
+const panel = "rounded-lg border border-line bg-panel shadow-panel";
+const th = "h-10 bg-raised px-3 text-xs font-medium whitespace-nowrap text-muted sm:px-4";
+const td = "border-t border-line px-3 py-2.5 text-right whitespace-nowrap tabular-nums sm:px-4";
+const rowHead = "border-t border-line px-3 py-2.5 text-left font-semibold text-ink sm:px-4";
+const note = "block text-xs font-normal text-muted";
+const title = "text-xl font-semibold text-ink font-stretch-112%";
+// The game's form field (game/src/components/ui/Field.tsx).
+const input =
+  "h-11 w-full rounded-md border border-field bg-sunken px-3 text-right text-base text-ink tabular-nums transition-colors duration-150 ease-out hover:border-muted focus:border-accent aria-invalid:border-hostile sm:h-10 md:text-sm";
+const error = "mt-1 text-left text-xs text-hostile";
+const field = { type: "text", inputmode: "numeric", autocomplete: "off", maxlength: 12 } as const;
+---
+
+<section id="battle-calculator" class="py-12" aria-labelledby="battle-calculator-title">
+  <h2
+    id="battle-calculator-title"
+    class="text-[clamp(1.5rem,1.3rem+0.8vw,2rem)] leading-[1.15] font-bold text-ink"
+  >
+    Battle calculator
+  </h2>
+  <p class="mt-5 max-w-[68ch] text-soft">
+    See how an attack ends before you send it. The calculator uses the same
+    rules as the game. The numbers below are an example, so replace them with
+    your own.
+  </p>
+  <noscript>
+    <p class="mt-4 max-w-[68ch] text-ink">Turn on JavaScript to calculate your own battle. The example works without it.</p>
+  </noscript>
+
+  <form id="battle-form" class={`${panel} mt-6`} aria-labelledby="battle-calculator-title" novalidate>
+    <table class="w-full table-fixed text-sm">
+      <caption class="sr-only">Units on each side</caption>
+      <thead>
+        <tr>
+          <th scope="col" class={`${th} w-[38%] rounded-tl-lg text-left`}>Unit</th>
+          <th scope="col" id="battle-a" class={`${th} text-right`}>Attacker</th>
+          <th scope="col" id="battle-d" class={`${th} rounded-tr-lg text-right`}>Defender</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          DEFENDER_UNITS.map((unit) => (
+            <tr>
+              <th scope="row" class={rowHead}>
+                <span id={`battle-${unit}`}>{UNIT_LABELS[unit].name}</span>
+                {UNIT_LABELS[unit].note && <span class={note}>{UNIT_LABELS[unit].note}</span>}
+              </th>
+              {SIDES.map(({ key }) =>
+                key === "a" && !attackerUnits.includes(unit) ? (
+                  <td class={`${td} text-muted`}>
+                    <span aria-hidden="true">–</span>
+                    <span class="sr-only">Cannot attack</span>
+                  </td>
+                ) : (
+                  <td class="border-t border-line px-3 py-1.5 sm:px-4">
+                    <input
+                      {...field}
+                      name={`${key}-${unit}`}
+                      value={key === "a" ? EXAMPLE.attacker[unit as keyof BattleInput["attacker"]] : EXAMPLE.defender[unit]}
+                      class={input}
+                      aria-labelledby={`battle-${key} battle-${unit}`}
+                      aria-describedby={`battle-${key}-${unit}-error`}
+                    />
+                    <p id={`battle-${key}-${unit}-error`} class={error} hidden />
+                  </td>
+                ),
+              )}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+
+    <div class="grid gap-6 border-t border-line px-3 py-4 sm:px-4 sm:py-5 xl:grid-cols-[3fr_2fr] xl:gap-10">
+      <fieldset class="min-w-0">
+        <legend class="font-semibold text-ink">Defender's land</legend>
+        <div class="mt-3 grid grid-cols-3 gap-3">
+          {
+            LAND_TYPES.map((type) => (
+              <div>
+                <label for={`battle-land-${type}`} class="text-sm text-soft">{LAND_LABELS[type]}</label>
+                <input
+                  {...field}
+                  id={`battle-land-${type}`}
+                  name={`land-${type}`}
+                  value={EXAMPLE.land[type]}
+                  class={`${input} mt-1.5`}
+                  aria-describedby={`battle-land-${type}-error`}
+                />
+                <p id={`battle-land-${type}-error`} class={error} hidden />
+              </div>
+            ))
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="min-w-0">
+        <legend class="font-semibold text-ink">Ticks of fighting</legend>
+        <div class="mt-3 grid grid-cols-5 gap-2">
+          {
+            ticks.map((i) => (
+              <label class="relative flex h-11 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-raised text-sm font-semibold text-soft transition-colors duration-150 ease-out hover:border-field hover:text-ink has-checked:border-accent has-checked:bg-accent/15 has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent sm:h-10">
+                <input
+                  type="radio"
+                  name="ticks"
+                  autocomplete="off"
+                  value={i + 1}
+                  checked={i + 1 === MAX_TICKS}
+                  class="absolute inset-0 cursor-pointer appearance-none rounded-md outline-none"
+                />
+                {i + 1}
+              </label>
+            ))
+          }
+        </div>
+        <p class="mt-2 text-xs text-muted">An attack fights for five ticks unless it is called back.</p>
+      </fieldset>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 border-t border-line px-3 py-4 sm:px-4">
+      <Button type="submit" class="max-sm:h-11 max-sm:grow">Calculate battle</Button>
+      <Button type="reset" variant="secondary" class="max-sm:h-11">Reset example</Button>
+    </div>
+  </form>
+
+  <div id="battle-result" class="mt-10">
+    <h3 class={title}>Result</h3>
+    <p id="battle-stale" class="mt-2 text-sm text-ink" hidden>
+      You changed the numbers. Calculate again to update this result.
+    </p>
+    <p class="mt-3 max-w-[68ch] scroll-mb-6 text-lg text-ink" role="status" data-out="summary">{texts.summary}</p>
+
+    <div class="mt-6 grid items-start gap-6 xl:grid-cols-2">
+      {
+        SIDES.map(({ key, title: side, units }) => (
+          <div class="grid gap-6">
+            <div class={`${panel} overflow-x-auto`}>
+              <table class="w-full text-sm">
+                <caption class="sr-only">{side}: units before, lost and left</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class={`${th} text-left`}>{side}</th>
+                    <th scope="col" class={`${th} text-right`}>Before</th>
+                    <th scope="col" class={`${th} text-right`}>Lost</th>
+                    <th scope="col" class={`${th} text-right`}>Left</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {units.map((unit) => (
+                    <tr data-unit={`${key}-${unit}`} hidden={texts[`${key}-${unit}-before`] === "0"}>
+                      <th scope="row" class={rowHead}>
+                        {UNIT_LABELS[unit].name}
+                        {key === "a" && unit === "astropods" && <span class={note}>Lost includes those left on claimed land</span>}
+                      </th>
+                      <td class={`${td} text-soft`} data-out={`${key}-${unit}-before`}>{texts[`${key}-${unit}-before`]}</td>
+                      <td class={`${td} text-hostile`} data-out={`${key}-${unit}-lost`}>{texts[`${key}-${unit}-lost`]}</td>
+                      <td class={`${td} text-ink`} data-out={`${key}-${unit}-left`}>{texts[`${key}-${unit}-left`]}</td>
+                    </tr>
+                  ))}
+                  <tr data-no-units={key} hidden>
+                    <td colspan="4" class="border-t border-line px-3 py-2.5 text-muted sm:px-4">No units</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            {key === "a" ? (
+              <div class={`${panel} overflow-x-auto`}>
+                <table class="w-full text-sm">
+                  <caption class="sr-only">Defender's land before, taken and left</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" class={`${th} text-left`}>Defender's land</th>
+                      <th scope="col" class={`${th} text-right`}>Before</th>
+                      <th scope="col" class={`${th} text-right`}>Taken</th>
+                      <th scope="col" class={`${th} text-right`}>Left</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {
+                      LAND_TYPES.map((type) => (
+                        <tr>
+                          <th scope="row" class={rowHead}>{LAND_LABELS[type]}</th>
+                          <td class={`${td} text-soft`} data-out={`land-${type}-before`}>{texts[`land-${type}-before`]}</td>
+                          <td class={`${td} text-hostile`} data-out={`land-${type}-lost`}>{texts[`land-${type}-lost`]}</td>
+                          <td class={`${td} text-ink`} data-out={`land-${type}-left`}>{texts[`land-${type}-left`]}</td>
+                        </tr>
+                      ))
+                    }
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div class={`${panel} overflow-x-auto`}>
+                <table class="w-full text-sm">
+                  <caption class="sr-only">Salvage the defender recovers</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" class={`${th} text-left`}>Salvage</th>
+                      <th scope="col" class={`${th} text-right`}>Defender gets</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row" class={rowHead}>
+                        <span class="mr-1.5 inline-block size-2 rounded-full bg-titanium" aria-hidden="true"></span>Titanium
+                      </th>
+                      <td class={`${td} text-ink whitespace-normal!`} data-out="salvage-titanium">{texts["salvage-titanium"]}</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" class={rowHead}>
+                        <span class="mr-1.5 inline-block size-2 rounded-full bg-credits" aria-hidden="true"></span>Credits
+                      </th>
+                      <td class={`${td} text-ink whitespace-normal!`} data-out="salvage-credits">{texts["salvage-credits"]}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ))
+      }
+    </div>
+
+    <details class={`${panel} group mt-6 overflow-x-auto`}>
+      <summary
+        class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-ink transition-colors duration-150 ease-out hover:bg-raised focus-visible:-outline-offset-2 sm:px-4 [&::-webkit-details-marker]:hidden"
+      >
+        <ChevronRight
+          size={16}
+          class="text-muted transition-transform duration-150 ease-out group-open:rotate-90"
+          aria-hidden="true"
+        />
+        Tick by tick
+      </summary>
+      <table class="w-full text-sm">
+        <caption class="sr-only">Losses, blocked Grabbers and land taken in each tick</caption>
+        <thead>
+          <tr class="*:h-auto *:py-2.5 *:align-bottom *:whitespace-normal">
+            <th scope="col" class={`${th} text-left`}>Tick</th>
+            <th scope="col" class={`${th} text-right`}>Attacker loses</th>
+            <th scope="col" class={`${th} text-right`}>Defender loses</th>
+            <th scope="col" class={`${th} text-right`}>Grabbers blocked</th>
+            <th scope="col" class={`${th} text-right`}>Land taken</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            ticks.map((i) => (
+              <tr data-tick={i}>
+                <th scope="row" class={rowHead}>{i + 1}</th>
+                {["attacker", "defender", "blocked", "land"].map((column) => (
+                  <td class={`${td} text-soft`} data-out={`t${i}-${column}`}>{texts[`t${i}-${column}`]}</td>
+                ))}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </details>
+
+    <div class="prose mt-8">
+      <h3>What the numbers mean</h3>
+      <ul>
+        <li>A Grabber that claims land stays there, so it counts as lost. One shot down in a tick still claims land in that tick.</li>
+        <li>Each surviving Medusa blocks one Grabber per tick. A tick takes at most 10% of each type of land.</li>
+        <li>The game adds a small random bonus to salvage, so it is shown as a range.</li>
+        <li>
+          The defender's whole army is at home and in one place. Allies, new units and income between ticks are left out.
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { ATTACKER_UNITS, DEFENDER_UNITS, LAND_TYPES } from "../../data/combat";
+  import { MAX_COUNT, parseCount, resultTexts, simulate, sum } from "../../scripts/battle";
+  import { formatNumber } from "../../data/game";
+
+  const form = document.querySelector<HTMLFormElement>("#battle-form")!;
+  const stale = document.querySelector<HTMLElement>("#battle-stale")!;
+  const summary = document.querySelector<HTMLElement>('#battle-result [data-out="summary"]')!;
+  const outputs = [...document.querySelectorAll<HTMLElement>("#battle-result [data-out]")];
+  const unitRows = [...document.querySelectorAll<HTMLElement>("#battle-result [data-unit]")];
+  const noUnitRows = [...document.querySelectorAll<HTMLElement>("#battle-result [data-no-units]")];
+  const tickRows = [...document.querySelectorAll<HTMLElement>("#battle-result [data-tick]")];
+  const inputs = [...form.querySelectorAll<HTMLInputElement>('input[type="text"]')];
+
+  function setError(input: HTMLInputElement, message: string) {
+    const error = document.getElementById(input.getAttribute("aria-describedby")!)!;
+    error.textContent = message;
+    error.hidden = !message;
+    if (message) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+  }
+
+  function validate(input: HTMLInputElement) {
+    const valid = parseCount(input.value) !== null;
+    setError(input, valid ? "" : `Enter a whole number up to ${formatNumber(MAX_COUNT)}.`);
+    return valid;
+  }
+
+  const count = (name: string) => parseCount((form.elements.namedItem(name) as HTMLInputElement).value) ?? 0;
+  const counts = <K extends string>(prefix: string, keys: readonly K[]) =>
+    Object.fromEntries(keys.map((key) => [key, count(`${prefix}-${key}`)])) as Record<K, number>;
+
+  /** Shows the result, or the first error. Returns whether there is a new result. */
+  function calculate() {
+    const invalid = inputs.filter((input) => !validate(input));
+    if (invalid.length > 0) {
+      invalid[0].focus();
+      return false;
+    }
+    const attacker = counts("a", ATTACKER_UNITS);
+    if (sum(attacker) === 0) {
+      setError(inputs[0], "Send at least one attacking unit.");
+      inputs[0].focus();
+      return false;
+    }
+
+    const ticks = Number(new FormData(form).get("ticks"));
+    const battle = { attacker, defender: counts("d", DEFENDER_UNITS), land: counts("land", LAND_TYPES) };
+    const texts = resultTexts(simulate(battle, ticks));
+    for (const output of outputs) output.textContent = texts[output.dataset.out!];
+    for (const row of unitRows) row.hidden = texts[`${row.dataset.unit}-before`] === "0";
+    for (const row of noUnitRows) row.hidden = sum(row.dataset.noUnits === "a" ? battle.attacker : battle.defender) > 0;
+    for (const row of tickRows) row.hidden = Number(row.dataset.tick) >= ticks;
+    stale.hidden = true;
+    return true;
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (calculate()) summary.scrollIntoView({ block: "nearest" });
+  });
+  // The fields get their example values back only after this event.
+  form.addEventListener("reset", () => setTimeout(calculate));
+  form.addEventListener("input", (event) => {
+    stale.hidden = false;
+    const input = event.target as HTMLInputElement;
+    if (input.type === "text" && input.hasAttribute("aria-invalid") && parseCount(input.value) !== null) setError(input, "");
+  });
+  // Typing replaces the number that was there, also after a click.
+  form.addEventListener("focusin", (event) => {
+    const input = event.target as HTMLInputElement;
+    if (input.type === "text") setTimeout(() => document.activeElement === input && input.select());
+  });
+  form.addEventListener("focusout", (event) => {
+    const input = event.target as HTMLInputElement;
+    // An error that appears now would move the button away from under the pointer. Both buttons validate anyway.
+    if (event.relatedTarget instanceof HTMLButtonElement) return;
+    if (input.type === "text") validate(input);
+  });
+  // Some browsers keep typed values over a reload; show the result that belongs to them.
+  if (inputs.some((input) => input.value !== input.defaultValue)) calculate();
+</script>

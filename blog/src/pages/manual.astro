@@ -1,17 +1,19 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import BattleCalculator from "../components/Manual/BattleCalculator.astro";
 import Stats from "../components/Manual/Stats.astro";
 import { SECTIONS } from "../components/Manual/sections";
 
 const toc = [
   ...SECTIONS.map(({ id, title }) => ({ id, title })),
+  { id: "battle-calculator", title: "Battle calculator" },
   { id: "damage-table", title: "Damage table" },
 ];
 ---
 
 <BaseLayout
   title="Manual"
-  description="How to play Earth Doom: credits and titanium, land, units, energy, attacking and the damage table."
+  description="How to play Earth Doom: credits and titanium, land, units, energy, attacking, a battle calculator and the damage table."
 >
   <div class="mx-auto max-w-7xl px-4 md:px-8">
     <header class="border-b border-line pt-[clamp(3.5rem,3rem+3vw,6rem)] pb-[clamp(2.5rem,2rem+2vw,4rem)]">
@@ -80,6 +82,7 @@ const toc = [
             </section>
           ))
         }
+        <BattleCalculator />
         <Stats />
       </article>
     </div>
