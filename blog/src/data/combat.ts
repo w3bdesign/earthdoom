@@ -19,7 +19,7 @@ export const UNIT_LABELS: Record<DefenderUnit, { name: string; note?: string }> 
   destroyers: { name: "Hellspawns" },
   scorpions: { name: "Ares" },
   astropods: { name: "Grabbers", note: "Claim land" },
-  cobras: { name: "Medusas", note: "Heavy Infantry, block Grabbers" },
+  cobras: { name: "Medusas", note: "Heavy Infantry" },
   rcannons: { name: "Reaper", note: "Defence" },
   avengers: { name: "Avengers", note: "Defence" },
   lstalkers: { name: "Lucius", note: "Defence" },

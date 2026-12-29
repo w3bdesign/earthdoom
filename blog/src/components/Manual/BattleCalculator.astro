@@ -88,7 +88,7 @@ const field = { type: "text", inputmode: "numeric", autocomplete: "off", maxleng
                     <span class="sr-only">Cannot attack</span>
                   </td>
                 ) : (
-                  <td class="border-t border-line px-3 py-1.5 sm:px-4">
+                  <td class="border-t border-line px-3 py-1.5 sm:px-4 sm:py-2">
                     <input
                       {...field}
                       name={`${key}-${unit}`}
@@ -107,14 +107,15 @@ const field = { type: "text", inputmode: "numeric", autocomplete: "off", maxleng
       </tbody>
     </table>
 
-    <div class="grid gap-6 border-t border-line px-3 py-4 sm:px-4 sm:py-5 xl:grid-cols-[3fr_2fr] xl:gap-10">
-      <fieldset class="min-w-0">
+    <!-- From xl the ticks sit under the Defender column: 69% is the width of the two columns before it. -->
+    <div class="grid gap-y-6 border-t border-line py-4 sm:py-5 xl:grid-cols-[69%_31%]">
+      <fieldset class="min-w-0 px-3 sm:px-4">
         <legend class="font-semibold text-ink">Defender's land</legend>
         <div class="mt-3 grid grid-cols-3 gap-3">
           {
             LAND_TYPES.map((type) => (
               <div>
-                <label for={`battle-land-${type}`} class="text-sm text-soft">{LAND_LABELS[type]}</label>
+                <label for={`battle-land-${type}`} class="block text-sm text-soft">{LAND_LABELS[type]}</label>
                 <input
                   {...field}
                   id={`battle-land-${type}`}
@@ -130,9 +131,10 @@ const field = { type: "text", inputmode: "numeric", autocomplete: "off", maxleng
         </div>
       </fieldset>
 
-      <fieldset class="min-w-0">
+      <fieldset class="min-w-0 px-3 sm:px-4">
         <legend class="font-semibold text-ink">Ticks of fighting</legend>
-        <div class="mt-3 grid grid-cols-5 gap-2">
+        <p class="mt-3 text-sm text-soft">A full attack lasts five</p>
+        <div class="mt-1.5 grid grid-cols-5 gap-2">
           {
             ticks.map((i) => (
               <label class="relative flex h-11 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-raised text-sm font-semibold text-soft transition-colors duration-150 ease-out hover:border-field hover:text-ink has-checked:border-accent has-checked:bg-accent/15 has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent sm:h-10">
@@ -149,7 +151,6 @@ const field = { type: "text", inputmode: "numeric", autocomplete: "off", maxleng
             ))
           }
         </div>
-        <p class="mt-2 text-xs text-muted">An attack fights for five ticks unless it is called back.</p>
       </fieldset>
     </div>
 
@@ -166,95 +167,98 @@ const field = { type: "text", inputmode: "numeric", autocomplete: "off", maxleng
     </p>
     <p class="mt-3 max-w-[68ch] scroll-mb-6 text-lg text-ink" role="status" data-out="summary">{texts.summary}</p>
 
-    <div class="mt-6 grid items-start gap-6 xl:grid-cols-2">
+    <div class="mt-6 grid gap-6 xl:grid-cols-2">
       {
         SIDES.map(({ key, title: side, units }) => (
-          <div class="grid gap-6">
-            <div class={`${panel} overflow-x-auto`}>
-              <table class="w-full text-sm">
-                <caption class="sr-only">{side}: units before, lost and left</caption>
-                <thead>
-                  <tr>
-                    <th scope="col" class={`${th} text-left`}>{side}</th>
-                    <th scope="col" class={`${th} text-right`}>Before</th>
-                    <th scope="col" class={`${th} text-right`}>Lost</th>
-                    <th scope="col" class={`${th} text-right`}>Left</th>
+          <div class={`${panel} overflow-x-auto`}>
+            <table class="w-full text-sm">
+              <caption class="sr-only">{side}: units before, lost and left</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class={`${th} text-left`}>{side}</th>
+                  <th scope="col" class={`${th} w-[19%] text-right`}>Before</th>
+                  <th scope="col" class={`${th} w-[19%] text-right`}>Lost</th>
+                  <th scope="col" class={`${th} w-[19%] text-right`}>Left</th>
+                </tr>
+              </thead>
+              <tbody>
+                {units.map((unit) => (
+                  <tr data-unit={`${key}-${unit}`} hidden={texts[`${key}-${unit}-before`] === "0"}>
+                    <th scope="row" class={rowHead}>
+                      {UNIT_LABELS[unit].name}
+                      {key === "a" && unit === "astropods" && <span class={note}>Shot down or left on land</span>}
+                    </th>
+                    <td class={`${td} text-soft`} data-out={`${key}-${unit}-before`}>{texts[`${key}-${unit}-before`]}</td>
+                    <td class={`${td} text-hostile`} data-out={`${key}-${unit}-lost`}>{texts[`${key}-${unit}-lost`]}</td>
+                    <td class={`${td} text-ink`} data-out={`${key}-${unit}-left`}>{texts[`${key}-${unit}-left`]}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {units.map((unit) => (
-                    <tr data-unit={`${key}-${unit}`} hidden={texts[`${key}-${unit}-before`] === "0"}>
-                      <th scope="row" class={rowHead}>
-                        {UNIT_LABELS[unit].name}
-                        {key === "a" && unit === "astropods" && <span class={note}>Lost includes those left on claimed land</span>}
-                      </th>
-                      <td class={`${td} text-soft`} data-out={`${key}-${unit}-before`}>{texts[`${key}-${unit}-before`]}</td>
-                      <td class={`${td} text-hostile`} data-out={`${key}-${unit}-lost`}>{texts[`${key}-${unit}-lost`]}</td>
-                      <td class={`${td} text-ink`} data-out={`${key}-${unit}-left`}>{texts[`${key}-${unit}-left`]}</td>
-                    </tr>
-                  ))}
-                  <tr data-no-units={key} hidden>
-                    <td colspan="4" class="border-t border-line px-3 py-2.5 text-muted sm:px-4">No units</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            {key === "a" ? (
-              <div class={`${panel} overflow-x-auto`}>
-                <table class="w-full text-sm">
-                  <caption class="sr-only">Defender's land before, taken and left</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col" class={`${th} text-left`}>Defender's land</th>
-                      <th scope="col" class={`${th} text-right`}>Before</th>
-                      <th scope="col" class={`${th} text-right`}>Taken</th>
-                      <th scope="col" class={`${th} text-right`}>Left</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {
-                      LAND_TYPES.map((type) => (
-                        <tr>
-                          <th scope="row" class={rowHead}>{LAND_LABELS[type]}</th>
-                          <td class={`${td} text-soft`} data-out={`land-${type}-before`}>{texts[`land-${type}-before`]}</td>
-                          <td class={`${td} text-hostile`} data-out={`land-${type}-lost`}>{texts[`land-${type}-lost`]}</td>
-                          <td class={`${td} text-ink`} data-out={`land-${type}-left`}>{texts[`land-${type}-left`]}</td>
-                        </tr>
-                      ))
-                    }
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div class={`${panel} overflow-x-auto`}>
-                <table class="w-full text-sm">
-                  <caption class="sr-only">Salvage the defender recovers</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col" class={`${th} text-left`}>Salvage</th>
-                      <th scope="col" class={`${th} text-right`}>Defender gets</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <th scope="row" class={rowHead}>
-                        <span class="mr-1.5 inline-block size-2 rounded-full bg-titanium" aria-hidden="true"></span>Titanium
-                      </th>
-                      <td class={`${td} text-ink whitespace-normal!`} data-out="salvage-titanium">{texts["salvage-titanium"]}</td>
-                    </tr>
-                    <tr>
-                      <th scope="row" class={rowHead}>
-                        <span class="mr-1.5 inline-block size-2 rounded-full bg-credits" aria-hidden="true"></span>Credits
-                      </th>
-                      <td class={`${td} text-ink whitespace-normal!`} data-out="salvage-credits">{texts["salvage-credits"]}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            )}
+                ))}
+                <tr data-no-units={key} hidden>
+                  <td colspan="4" class="border-t border-line px-3 py-2.5 text-muted sm:px-4">No units</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         ))
       }
+
+      <div class={`${panel} overflow-x-auto`}>
+        <table class="w-full text-sm">
+          <caption class="sr-only">Defender's land before, taken and left</caption>
+          <thead>
+            <tr>
+              <th scope="col" class={`${th} text-left`}>Defender's land</th>
+              <th scope="col" class={`${th} w-[19%] text-right`}>Before</th>
+              <th scope="col" class={`${th} w-[19%] text-right`}>Taken</th>
+              <th scope="col" class={`${th} w-[19%] text-right`}>Left</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              LAND_TYPES.map((type) => (
+                <tr>
+                  <th scope="row" class={rowHead}>{LAND_LABELS[type]}</th>
+                  <td class={`${td} text-soft`} data-out={`land-${type}-before`}>{texts[`land-${type}-before`]}</td>
+                  <td class={`${td} text-hostile`} data-out={`land-${type}-lost`}>{texts[`land-${type}-lost`]}</td>
+                  <td class={`${td} text-ink`} data-out={`land-${type}-left`}>{texts[`land-${type}-left`]}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class={`${panel} overflow-x-auto`}>
+        <table class="w-full text-sm">
+          <caption class="sr-only">Salvage the defender recovers</caption>
+          <thead>
+            <tr>
+              <th scope="col" class={`${th} text-left`}>Defender's salvage</th>
+              <th scope="col" class={`${th} w-[19%] text-right`}>At least</th>
+              <th scope="col" class={`${th} w-[19%] text-right`}>At most</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" class={rowHead}>
+                <span class="mr-1.5 inline-block size-2 rounded-full bg-titanium" aria-hidden="true"></span>Titanium
+              </th>
+              <td class={`${td} text-ink`} data-out="salvage-titanium-min">{texts["salvage-titanium-min"]}</td>
+              <td class={`${td} text-ink`} data-out="salvage-titanium-max">{texts["salvage-titanium-max"]}</td>
+            </tr>
+            <tr>
+              <th scope="row" class={rowHead}>
+                <span class="mr-1.5 inline-block size-2 rounded-full bg-credits" aria-hidden="true"></span>Credits
+              </th>
+              <td class={`${td} text-ink`} data-out="salvage-credits-min">{texts["salvage-credits-min"]}</td>
+              <td class={`${td} text-ink`} data-out="salvage-credits-max">{texts["salvage-credits-max"]}</td>
+            </tr>
+            <tr>
+              <td colspan="3" class="border-t border-line px-3 py-2.5 text-muted sm:px-4">The game adds a small random bonus.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <details class={`${panel} group mt-6 overflow-x-auto`}>
@@ -299,7 +303,6 @@ const field = { type: "text", inputmode: "numeric", autocomplete: "off", maxleng
       <ul>
         <li>A Grabber that claims land stays there, so it counts as lost. One shot down in a tick still claims land in that tick.</li>
         <li>Each surviving Medusa blocks one Grabber per tick. A tick takes at most 10% of each type of land.</li>
-        <li>The game adds a small random bonus to salvage, so it is shown as a range.</li>
         <li>
           The defender's whole army is at home and in one place. Allies, new units and income between ticks are left out.
         </li>
