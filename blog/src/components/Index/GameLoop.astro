@@ -70,10 +70,10 @@ const land = [
               const c = cost(item.cost);
               return (
                 <tr>
-                  <td class={td}>
+                  <th scope="row" class={`${td} text-left font-normal`}>
                     <span class="font-semibold text-ink">{item.name}</span>
                     <span class="block text-xs text-muted">{item.note}</span>
-                  </td>
+                  </th>
                   <td class={`${td} ${num}`}>
                     {c.kind && <span class={`${dot} ${dotColor[c.kind]}`} aria-hidden="true" />}
                     {c.label}
@@ -151,10 +151,10 @@ const land = [
               const c = cost(unit.cost);
               return (
                 <tr>
-                  <td class={td}>
+                  <th scope="row" class={`${td} text-left font-normal`}>
                     <span class="font-semibold text-ink">{unit.name}</span>
                     <span class="block text-xs text-muted">{unit.note}</span>
-                  </td>
+                  </th>
                   <td class={`${td} ${num}`}>
                     {c.kind && <span class={`${dot} ${dotColor[c.kind]}`} aria-hidden="true" />}
                     {c.label}

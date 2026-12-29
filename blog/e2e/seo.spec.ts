@@ -46,6 +46,14 @@ test("the home page describes the game in structured data", async ({ page }) => 
   expect(game).toMatchObject({ url: `${SITE}/`, offers: { price: 0, url: PLAY_URL } });
 });
 
+test("every page can prerender the game's login page and the site's own pages", async ({ page }) => {
+  for (const path of ["/", "/manual/"]) {
+    await page.goto(path);
+    const rules = JSON.parse((await page.locator("script[type='speculationrules']").textContent())!);
+    expect(rules.prerender[0].where.or).toEqual([{ href_matches: "/*" }, { href_matches: PLAY_URL }]);
+  }
+});
+
 test("the RSS feed has the same posts as the blog", async ({ page }) => {
   const posts = await postPaths(page);
   expect(await xmlValues(page, "/rss.xml", "item > link")).toEqual(posts.map((path) => SITE + path));

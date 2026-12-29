@@ -254,7 +254,7 @@ Vertical rhythm is generous and fluid: home sections are separated by 112px (`pt
 - **Manual:** a 15rem sticky TOC column plus the article from 1024px (4rem gap, TOC sticky at 6rem from the top). Below 1024px the TOC becomes a collapsible panel that starts closed on small screens.
 - **Manual index (home):** a hairline-ruled list, one column, two from 640px, three from 1024px, 60px rows.
 - **Hero:** height `min(100svh − 4rem, 52rem)`, copy vertically centred and left-aligned. Below 1024px the copy drops to the bottom with 16rem of globe showing above it (22rem from 640px).
-- **Anchors:** `scroll-padding-top` and section `scroll-margin-top` of 5.5rem clear the 64px sticky header.
+- **Anchors:** `scroll-padding-top` of 5.5rem on `<html>` clears the 64px sticky header.
 
 ## Elevation & Depth
 
@@ -318,7 +318,7 @@ Miniatures of game screens built from real game constants (`src/data/game.ts`), 
 - **Tick strip:** one 2px-radius segment per tick (35 columns, 3px gap; 2px gap and 32px tall under 520px), cyan-tinted for travel and coral-tinted for battle, with badge legends and tick counts. When scroll timelines are supported, segments fill in one by one as the panel scrolls through view (each offset 0.8% of the range, all complete by about the middle of the viewport, from 15% opacity and 40% height). The strip's panel has no `.arrive` of its own, so only one effect runs on it.
 
 ### Manual TOC with Scroll-Spy (signature)
-A left-ruled ordered list (1px Line rail). Links are 14px Muted with a 2px transparent left border; the section being read (IntersectionObserver, root margin −20% / −70%) gets `aria-current`, an Ink 600 label and a Signal Cyan left border. Sticky on desktop with a `md` Play now beneath; a collapsible panel on smaller screens.
+A left-ruled ordered list (1px Line rail). Links are 14px Muted with a 2px transparent left border; the section being read (CSS `:target-current`; IntersectionObserver, root margin −20% / −70%, where unsupported) gets `aria-current`, an Ink 600 label and a Signal Cyan left border. Sticky on desktop with a `md` Play now beneath; a collapsible panel on smaller screens.
 
 ### Manual Index (home)
 Hairline-ruled list of manual sections, 60px rows of Ink 500 text with a Field Edge arrow; on hover the text turns Signal Cyan Strong and the arrow turns cyan and slides 4px right (200ms ease-out-expo).

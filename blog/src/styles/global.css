@@ -84,12 +84,32 @@
 }
 
 /* Page changes cross-fade; the header underline slides between links. */
-@view-transition {
-  navigation: auto;
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
 }
 ::view-transition-group(*) {
   animation-duration: 260ms;
   animation-timing-function: var(--ease-out-expo);
+}
+
+/*
+ * Scrollspy (the manual's contents list). Browsers without scroll-target-group get
+ * the same state from the script in manual.astro, through aria-current.
+ */
+@utility scrollspy {
+  scroll-target-group: auto;
+}
+@custom-variant current-target {
+  &:target-current {
+    @slot;
+  }
+  @supports not (scroll-target-group: auto) {
+    &[aria-current="true"] {
+      @slot;
+    }
+  }
 }
 
 /* Long-form HTML we don't control (markdown, manual content). */
