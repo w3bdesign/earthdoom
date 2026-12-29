@@ -136,9 +136,6 @@ export function simulate(input: BattleInput, tickCount: number): BattleResult {
   };
 }
 
-const formatRange = ({ min, max }: Range) =>
-  min === max ? formatNumber(min) : `${formatNumber(min)}–${formatNumber(max)}`;
-
 const plural = (count: number, noun: string) => `${formatNumber(count)} ${noun}${count === 1 ? "" : "s"}`;
 
 /** Every text in the result, by the `data-out` name of its element. */
@@ -161,8 +158,10 @@ export function resultTexts({ input, ticks, total }: BattleResult): Record<strin
     texts[`t${i}-land`] = tick ? formatNumber(sum(tick.land)) : "";
   }
 
-  texts["salvage-credits"] = formatRange(total.salvage.credits);
-  texts["salvage-titanium"] = formatRange(total.salvage.titanium);
+  for (const resource of ["credits", "titanium"] as const) {
+    texts[`salvage-${resource}-min`] = formatNumber(total.salvage[resource].min);
+    texts[`salvage-${resource}-max`] = formatNumber(total.salvage[resource].max);
+  }
 
   const landBefore = sum(input.land);
   texts.summary =
