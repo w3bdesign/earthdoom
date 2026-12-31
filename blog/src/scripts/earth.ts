@@ -6,8 +6,12 @@ const TURN_SECONDS = 90;
 const START_LONGITUDE = 15;
 /** Globe radius as a share of half the canvas; the rest is room for the rim glow. */
 const RADIUS = 0.9;
-/** Dots are drawn in batches of equal brightness, which is much faster than one by one. */
-const SHADES = 10;
+/** Dots are drawn in batches of equal opacity, which is much faster than one by one. */
+const SHADES = 16;
+/** Dots fade out towards the edge, starting at this depth (0 is the edge, 1 the point nearest the viewer). */
+const FADE_DEPTH = 0.45;
+/** Blue of the glow around the edge: deeper than the accent, so the white line stands out. */
+const GLOW = "#2f7df6";
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
@@ -22,9 +26,9 @@ interface Dot {
   ring: number;
   height: number;
   longitude: number;
-  land: boolean;
 }
 
+/** One dot for every spot of land; the sea stays clear. */
 function readDots(): Dot[] {
   const bits = atob(LAND_BITS);
   const dots: Dot[] = [];
@@ -34,13 +38,11 @@ function readDots(): Dot[] {
     const count = Math.max(1, Math.round(2 * LAND_ROWS * Math.cos(latitude)));
     for (let i = 0; i < count; i++, index++) {
       const land = ((bits.charCodeAt(index >> 3) >> (index & 7)) & 1) === 1;
-      // The sea keeps one dot in four: just enough to show the curve of the globe.
-      if (!land && (row % 2 || i % 2)) continue;
+      if (!land) continue;
       dots.push({
         ring: Math.cos(latitude),
         height: Math.sin(latitude),
         longitude: ((i + 0.5) / count) * 2 * Math.PI - Math.PI,
-        land,
       });
     }
   }
@@ -61,10 +63,13 @@ export function mountEarth(canvas: HTMLCanvasElement, { onAnimated }: EarthOptio
   const context = canvas.getContext("2d");
   if (!context) return { setPaused() {} };
   const ctx = context;
+  const body = document.createElement("canvas");
+  const bodyCtx = body.getContext("2d")!;
 
   const styles = getComputedStyle(canvas);
   const accent = styles.getPropertyValue("--color-accent");
   const highlight = styles.getPropertyValue("--color-accent-strong");
+  const white = styles.getPropertyValue("--color-ink");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const dots = readDots();
 
@@ -74,35 +79,64 @@ export function mountEarth(canvas: HTMLCanvasElement, { onAnimated }: EarthOptio
   let last = 0;
   let angle = radians(-START_LONGITUDE);
 
-  function drawBody(centre: number, radius: number) {
-    // Rim glow, on the lit side only.
-    const glow = ctx.createRadialGradient(centre, centre, radius * 0.97, centre, centre, radius * 1.1);
-    glow.addColorStop(0, `color-mix(in srgb, ${accent} 42%, transparent)`);
-    glow.addColorStop(0.25, `color-mix(in srgb, ${accent} 16%, transparent)`);
-    glow.addColorStop(1, "transparent");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const fade = ctx.createLinearGradient(
-      centre - radius * 0.5, centre + radius * 0.35, centre + radius * 0.75, centre - radius * 0.5,
+  /** Everything but the dots. It never changes, so it is drawn once per size and reused in every frame. */
+  function drawBody() {
+    const size = (body.width = body.height = canvas.width);
+    const centre = size / 2;
+    const radius = centre * RADIUS;
+    const tint = (color: string, percent: number) => `color-mix(in srgb, ${color} ${percent}%, transparent)`;
+
+    // Plain white looks yellow next to this much blue, so the line gets some of the accent.
+    const ice = `color-mix(in srgb, ${white} 45%, ${highlight})`;
+
+    // Halo: a thin white line on the edge itself, then blue fading into space, on the lit side only.
+    const halo = bodyCtx.createRadialGradient(centre, centre, radius * 0.99, centre, centre, radius * 1.1);
+    halo.addColorStop(0, tint(ice, 63));
+    halo.addColorStop(0.1, tint(ice, 63));
+    halo.addColorStop(0.18, tint(highlight, 49));
+    halo.addColorStop(0.32, tint(GLOW, 41));
+    halo.addColorStop(0.55, tint(GLOW, 17));
+    halo.addColorStop(0.78, tint(GLOW, 5));
+    halo.addColorStop(1, tint(GLOW, 0));
+    bodyCtx.fillStyle = halo;
+    bodyCtx.fillRect(0, 0, size, size);
+    const fade = bodyCtx.createLinearGradient(
+      centre - radius * 0.6, centre + radius * 0.4, centre + radius * 0.75, centre - radius * 0.5,
     );
     fade.addColorStop(0, "transparent");
     fade.addColorStop(1, "#000");
-    ctx.globalCompositeOperation = "destination-in";
-    ctx.fillStyle = fade;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.globalCompositeOperation = "source-over";
+    bodyCtx.globalCompositeOperation = "destination-in";
+    bodyCtx.fillStyle = fade;
+    bodyCtx.fillRect(0, 0, size, size);
+    bodyCtx.globalCompositeOperation = "source-over";
 
-    // The sphere itself: dark, lifting to blue towards the light.
-    const light = ctx.createRadialGradient(
-      centre + radius * 0.55, centre - radius * 0.4, 0, centre + radius * 0.2, centre - radius * 0.15, radius * 1.35,
+    // The ocean: blue where the light falls, sinking to navy on the far side.
+    const ocean = bodyCtx.createRadialGradient(
+      centre + radius * 0.5, centre - radius * 0.36, 0, centre + radius * 0.2, centre - radius * 0.15, radius * 1.3,
     );
-    light.addColorStop(0, "#14385a");
-    light.addColorStop(0.45, "#0e2138");
-    light.addColorStop(1, "#0a111b");
-    ctx.fillStyle = light;
-    ctx.beginPath();
-    ctx.arc(centre, centre, radius, 0, 2 * Math.PI);
-    ctx.fill();
+    ocean.addColorStop(0, "#1a4a78");
+    ocean.addColorStop(0.25, "#153c63");
+    ocean.addColorStop(0.5, "#102a47");
+    ocean.addColorStop(0.75, "#0d1c2f");
+    ocean.addColorStop(1, "#0b1420");
+    bodyCtx.fillStyle = ocean;
+    bodyCtx.beginPath();
+    bodyCtx.arc(centre, centre, radius, 0, 2 * Math.PI);
+    bodyCtx.fill();
+
+    // The same glow on the inside of the edge. Its circle is shifted away from the light, so it
+    // is strong on the lit side and only just keeps the outline on the dark side.
+    const x = centre - radius * 0.1;
+    const y = centre + radius * 0.07;
+    const air = bodyCtx.createRadialGradient(x, y, radius * 0.8, x, y, radius * 1.122);
+    air.addColorStop(0, tint(GLOW, 0));
+    air.addColorStop(0.4, tint(GLOW, 8));
+    air.addColorStop(0.75, tint(GLOW, 24));
+    air.addColorStop(0.93, tint(GLOW, 49));
+    air.addColorStop(0.975, tint(highlight, 52));
+    air.addColorStop(1, tint(ice, 63));
+    bodyCtx.fillStyle = air;
+    bodyCtx.fill();
   }
 
   function draw() {
@@ -114,10 +148,9 @@ export function mountEarth(canvas: HTMLCanvasElement, { onAnimated }: EarthOptio
     const [cosRoll, sinRoll, cosPitch, sinPitch] = [Math.cos(ROLL), Math.sin(ROLL), Math.cos(PITCH), Math.sin(PITCH)];
 
     ctx.clearRect(0, 0, size, size);
-    drawBody(centre, radius);
+    ctx.drawImage(body, 0, 0);
 
-    const landShades = Array.from({ length: SHADES }, () => new Path2D());
-    const sea = new Path2D();
+    const shades = Array.from({ length: SHADES }, () => new Path2D());
     for (const dot of dots) {
       const longitude = dot.longitude + angle;
       const x0 = dot.ring * Math.sin(longitude);
@@ -129,22 +162,21 @@ export function mountEarth(canvas: HTMLCanvasElement, { onAnimated }: EarthOptio
       const y = x0 * sinRoll + y1 * cosRoll;
 
       // Dots shrink towards the edge, as they would on a real sphere.
-      const r = dotSize * (0.4 + 0.6 * z) * (dot.land ? 1 : 0.5);
+      const r = dotSize * (0.4 + 0.6 * z);
       const light = Math.max(0, x * SUN[0] + y * SUN[1] + z * SUN[2]);
-      const path = dot.land ? landShades[Math.min(SHADES - 1, Math.floor(light * SHADES))] : sea;
+      const near = Math.min(1, z / FADE_DEPTH);
+      const opacity = (0.24 + 0.76 * light) * near * near * (3 - 2 * near);
+      const path = shades[Math.min(SHADES - 1, Math.floor(opacity * SHADES))];
       const px = centre + x * radius;
       const py = centre - y * radius;
       path.moveTo(px + r, py);
       path.arc(px, py, r, 0, 2 * Math.PI);
     }
 
-    ctx.fillStyle = accent;
-    ctx.globalAlpha = 0.22;
-    ctx.fill(sea);
-    landShades.forEach((path, shade) => {
-      const level = shade / (SHADES - 1);
-      ctx.globalAlpha = 0.24 + 0.76 * level;
-      ctx.fillStyle = level > 0.72 ? highlight : accent;
+    shades.forEach((path, shade) => {
+      const opacity = (shade + 0.5) / SHADES;
+      ctx.globalAlpha = opacity;
+      ctx.fillStyle = opacity > 0.78 ? highlight : accent;
       ctx.fill(path);
     });
     ctx.globalAlpha = 1;
@@ -174,6 +206,7 @@ export function mountEarth(canvas: HTMLCanvasElement, { onAnimated }: EarthOptio
     const size = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
     if (canvas.width === size) return;
     canvas.width = canvas.height = size;
+    if (size) drawBody();
     draw();
   }
 
