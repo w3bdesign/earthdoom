@@ -260,7 +260,7 @@ Vertical rhythm is generous and fluid: home sections are separated by 112px (`pt
 
 Tonal first, as in the parent: Abyss → Rail/Panel → Raised, with Sunken wells inside panels. The panel shadow (`--shadow-panel`) sits on every panel and table wrapper. The sticky header is the one translucent layer: 86% Abyss with a 12px blur, turning solid Rail while the mobile menu is open so page text never shows through. The mobile menu opens below the header with the parent's sheet shadow pointed downwards (`0 12px 32px -8px rgb(0 0 0 / 0.7)`) over a 60% black overlay that covers the page below the header.
 
-The marketing register adds one depth device: **artwork behind a scrim**. The hero places the dotted Earth under a navy gradient (75% → 65% at the end of the headline → clear; on phones it runs bottom-up, 100% → 90% → clear). The closing call places the same art at 55% opacity inside a panel with a horizontal mask (30% and vertical on phones). Besides the shading and rim light of the Earth itself, this is the only place gradients appear.
+The marketing register adds one depth device: **artwork behind a scrim**. The hero places the dotted Earth under a navy gradient (75% → 65% at the end of the headline → clear; on phones it runs bottom-up, 100% → 90% → clear). The closing call places the same art at 55% opacity inside a panel with a horizontal mask (30% and vertical on phones). Besides the shading and glow of the Earth itself, this is the only place gradients appear.
 
 ### Shadow Vocabulary
 - **Panel** (`--shadow-panel`, inherited): panels, table wrappers.
@@ -271,7 +271,7 @@ The marketing register adds one depth device: **artwork behind a scrim**. The he
 ### Named Rules
 **The Scrim Rule.** Text never sits directly on the artwork. The Earth and every use of the spaceship image have a solid-navy scrim or mask on the copy side strong enough for AA contrast, and the art stays a background layer (`z-index: -1/-2`, `alt=""` when decorative).
 
-**The Tone Before Shadow Rule (inherited).** No coloured glows, no zero-blur offset shadows; gradients are limited to scrims and masks over artwork. The one exception is the thin rim light on the hero Earth, which is part of the drawing, not UI.
+**The Tone Before Shadow Rule (inherited).** No coloured glows, no zero-blur offset shadows; gradients are limited to scrims and masks over artwork. The one exception is the glow around the hero Earth, which is part of the drawing, not UI.
 
 ## Shapes
 
@@ -311,7 +311,7 @@ One panel for the form: a table with a row per unit and a column per side, then 
 - **Footer:** Rail band over the full container width. From 1024px a brand block (wordmark and a 16px Soft pitch) takes 4 of 12 columns and two titled link columns (Explore, Manual) take the right half. Column titles are 18px/600 Ink at 112% width; links are 16px Soft, underlined at rest in Line Strong (Ink on hover), 44px tall. On smaller screens the two link columns sit side by side under the brand block. Copyright sits in a hairline-separated strip.
 
 ### Dotted Earth Hero (signature)
-A 2D canvas (`src/scripts/earth.ts`) draws the globe: land as Signal Cyan dots from a real land map (`src/data/land.ts`), sea as sparse faint dots, on a dark navy sphere lit from the upper right with a thin rim light on that side. It opens on Europe and Africa and makes one turn in 90 seconds. Behind it is a fixed field of small stars (inline SVG, generated at build time); one in three is slightly larger and brighter and twinkles, fading almost out and back over 4 to 9 seconds. From 1024px the globe fits inside the hero with a small margin above and below, sits right of centre and may be cropped by the right edge only; below that it sits above the copy.
+A 2D canvas (`src/scripts/earth.ts`) draws the globe: land as Signal Cyan dots from a real land map (`src/data/land.ts`), the sea left clear, on a sphere lit from the upper right: ocean blue under the light, sinking to navy on the far side. Land dots fade out towards the edge. The glow follows the GitHub globe: a thin icy-white line on the lit edge, with a deeper blue (`#2f7df6`, used nowhere else) fading outwards into space and inwards over the ocean. It dies away towards the dark side, leaving just enough to keep the outline. It opens on Europe and Africa and makes one turn in 90 seconds. Behind it is a fixed field of small stars (inline SVG, generated at build time); one in three is slightly larger and brighter and twinkles, fading almost out and back over 4 to 9 seconds. From 1024px the globe fits inside the hero with a small margin above and below, sits right of centre and may be cropped by the right edge only; below that it sits above the copy.
 
 A 40px pause button in the bottom-right corner stops both the globe and the stars (WCAG 2.2.2). The globe stops drawing off screen and in hidden tabs. Reduced motion shows one still frame and steady stars, with no pause button.
 
