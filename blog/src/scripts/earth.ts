@@ -4,14 +4,12 @@ import { LAND_BITS, LAND_ROWS } from "../data/land";
 const TURN_SECONDS = 90;
 /** Longitude facing the viewer at the start: Europe and Africa. */
 const START_LONGITUDE = 15;
-/** Globe radius as a share of half the canvas; the rest is room for the rim glow. */
+/** Globe radius as a share of half the canvas; the rest is a margin. */
 const RADIUS = 0.9;
 /** Dots are drawn in batches of equal opacity, which is much faster than one by one. */
 const SHADES = 16;
 /** Dots fade out towards the edge, starting at this depth (0 is the edge, 1 the point nearest the viewer). */
 const FADE_DEPTH = 0.45;
-/** Blue of the glow around the edge: deeper than the accent, so the white line stands out. */
-const GLOW = "#2f7df6";
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
@@ -69,7 +67,6 @@ export function mountEarth(canvas: HTMLCanvasElement, { onAnimated }: EarthOptio
   const styles = getComputedStyle(canvas);
   const accent = styles.getPropertyValue("--color-accent");
   const highlight = styles.getPropertyValue("--color-accent-strong");
-  const white = styles.getPropertyValue("--color-ink");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const dots = readDots();
 
@@ -84,32 +81,6 @@ export function mountEarth(canvas: HTMLCanvasElement, { onAnimated }: EarthOptio
     const size = (body.width = body.height = canvas.width);
     const centre = size / 2;
     const radius = centre * RADIUS;
-    const tint = (color: string, percent: number) => `color-mix(in srgb, ${color} ${percent}%, transparent)`;
-
-    // Plain white looks yellow next to this much blue, so the line gets some of the accent.
-    const ice = `color-mix(in srgb, ${white} 45%, ${highlight})`;
-
-    // Halo: a thin white line on the edge itself, then blue fading into space, on the lit side only.
-    const halo = bodyCtx.createRadialGradient(centre, centre, radius * 0.99, centre, centre, radius * 1.1);
-    halo.addColorStop(0, tint(ice, 63));
-    halo.addColorStop(0.1, tint(ice, 63));
-    halo.addColorStop(0.18, tint(highlight, 49));
-    halo.addColorStop(0.32, tint(GLOW, 41));
-    halo.addColorStop(0.55, tint(GLOW, 17));
-    halo.addColorStop(0.78, tint(GLOW, 5));
-    halo.addColorStop(1, tint(GLOW, 0));
-    bodyCtx.fillStyle = halo;
-    bodyCtx.fillRect(0, 0, size, size);
-    const fade = bodyCtx.createLinearGradient(
-      centre - radius * 0.6, centre + radius * 0.4, centre + radius * 0.75, centre - radius * 0.5,
-    );
-    fade.addColorStop(0, "transparent");
-    fade.addColorStop(1, "#000");
-    bodyCtx.globalCompositeOperation = "destination-in";
-    bodyCtx.fillStyle = fade;
-    bodyCtx.fillRect(0, 0, size, size);
-    bodyCtx.globalCompositeOperation = "source-over";
-
     // The ocean: blue where the light falls, sinking to navy on the far side.
     const ocean = bodyCtx.createRadialGradient(
       centre + radius * 0.5, centre - radius * 0.36, 0, centre + radius * 0.2, centre - radius * 0.15, radius * 1.3,
@@ -122,20 +93,6 @@ export function mountEarth(canvas: HTMLCanvasElement, { onAnimated }: EarthOptio
     bodyCtx.fillStyle = ocean;
     bodyCtx.beginPath();
     bodyCtx.arc(centre, centre, radius, 0, 2 * Math.PI);
-    bodyCtx.fill();
-
-    // The same glow on the inside of the edge. Its circle is shifted away from the light, so it
-    // is strong on the lit side and only just keeps the outline on the dark side.
-    const x = centre - radius * 0.1;
-    const y = centre + radius * 0.07;
-    const air = bodyCtx.createRadialGradient(x, y, radius * 0.8, x, y, radius * 1.122);
-    air.addColorStop(0, tint(GLOW, 0));
-    air.addColorStop(0.4, tint(GLOW, 8));
-    air.addColorStop(0.75, tint(GLOW, 24));
-    air.addColorStop(0.93, tint(GLOW, 49));
-    air.addColorStop(0.975, tint(highlight, 52));
-    air.addColorStop(1, tint(ice, 63));
-    bodyCtx.fillStyle = air;
     bodyCtx.fill();
   }
 
